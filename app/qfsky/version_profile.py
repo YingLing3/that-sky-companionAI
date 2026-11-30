@@ -125,3 +125,45 @@ def home_netversion(build=CURRENT_BUILD):
 
 def supported_builds():
     return tuple(sorted(PROFILES))
+
+
+# 2026-12-01 Claude：从服务器版补回（tf19 起 connection0167 依赖 expected_netversion_for_capture → 需要这些）
+def home_resource_tags(build=CURRENT_BUILD):
+    """该 build 允许出现的遇境 tag。
+
+    421629 额外接受 36851：线上还有一份只改了版本戳的 0.16.7 录制，
+    重录完成前不能让它开不了局。新录制应使用 home_resource_tag() 的 63789。
+    """
+    profile = home_profile(build)
+    if profile is None:
+        raise ValueError("unsupported_home_build")
+    tags = [profile["home_resource_tag"]]
+    if profile["build"] == CURRENT_BUILD:
+        for row in PROFILES.values():
+            tag = row["home_resource_tag"]
+            if tag not in tags:
+                tags.append(tag)
+    return tuple(tags)
+
+
+def home_netversion_candidates(build=CURRENT_BUILD):
+    """该 build 的加载器可接受的遇境 NetVersion（新值优先，旧戳兼容）。"""
+    profile = home_profile(build)
+    if profile is None:
+        raise ValueError("unsupported_home_build")
+    values = [tuple(profile["home_netversion"])]
+    if profile["build"] == CURRENT_BUILD:
+        for row in PROFILES.values():
+            value = tuple(row["home_netversion"])
+            if value not in values:
+                values.append(value)
+    return tuple(values)
+
+
+def is_known_home_netversion(value, build=CURRENT_BUILD):
+    if type(value) not in (tuple, list):
+        return False
+    try:
+        return tuple(value) in home_netversion_candidates(build)
+    except ValueError:
+        return False

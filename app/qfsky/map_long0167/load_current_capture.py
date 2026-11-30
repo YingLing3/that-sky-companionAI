@@ -187,3 +187,81 @@ def stored_capture_metadata(inputs):
         'live_native_context': False, 'offline_schema_revalidated': True,
         'native_address_restored': False, 'scope_is_native_lifecycle_counter': False,
         'capture_checks_refer_to_saved_record': True}
+
+
+# 2026-12-01 Claude：从服务器版补回 peek_current_capture / expected_netversion_for_capture。
+# tf19 起 connection0167.prepare_current_long 导入它，Windows 版缺失会 ImportError。只新增，不改原加载逻辑。
+from qfsky.version_profile import HOME_LEVEL_ID, is_known_home_netversion  # noqa: E402
+CAPTURE_SCHEMA = 'sky-current-scene-actor-pair'
+
+
+def _capture_directory(private_root, record_dir):
+    root = Path(private_root).resolve()
+    if (not root.is_dir() or type(record_dir) is not str or
+        not re.fullmatch('[A-Za-z0-9_-]+', record_dir)):
+        raise ValueError('stored_capture_private_location')
+    directory = root/record_dir
+    if directory.is_symlink() or not directory.is_dir() or directory.resolve().parent != root:
+        raise ValueError('stored_capture_private_directory')
+    evidence_path = directory/'capture_evidence.json'
+    if (evidence_path.is_symlink() or not evidence_path.is_file() or
+        not evidence_path.resolve().is_relative_to(root)):
+        raise ValueError('stored_capture_incomplete_record')
+    return root, directory
+
+
+def _read_record_json(root, directory):
+    raw = _bounded_file(root, directory, 'record.json', 65536)
+    try:
+        record = json.loads(raw.decode('utf-8'), object_pairs_hook=_reject_duplicates)
+    except (UnicodeError, json.JSONDecodeError):
+        raise ValueError('stored_capture_invalid_json') from None
+    if type(record) is not dict:
+        raise ValueError('stored_capture_record_object')
+    return raw, record
+
+
+def peek_current_capture(private_root, record_dir, *, expected_account_binding=None):
+    """只读录制头，供登记/加载在完整校验前确定录制自己的 netversion。
+
+    不把这里的结果当完整校验：返回后仍必须走 load_current_capture()。
+    """
+    root, directory = _capture_directory(private_root, record_dir)
+    raw, record = _read_record_json(root, directory)
+    if expected_account_binding is not None:
+        binding = record.get('account_binding')
+        if (type(binding) is not dict or type(binding.get('value')) is not str or
+                not hmac.compare_digest(binding['value'], expected_account_binding)):
+            raise ValueError('stored_capture_account_mismatch')
+    return {'record': record, 'record_sha256': hashlib.sha256(raw).hexdigest()}
+
+
+def expected_netversion_for_capture(private_root, record_dir, *, expected_netversion,
+                                    expected_scene, expected_level_id,
+                                    apk_build=421629, expected_account_binding=None):
+    """解析一份录制在 prepare 时应使用的 NetVersion。
+
+    规则：
+      * 录制自己的 netversion 是首选值；
+      * 与旧配置不同时，只有遇境且属于版本档案候选（421629: 63789/36851）
+        才接受——这正是“真实 0.16.8 新录制 + 旧 catalog_sources/配置”场景；
+      * 其它地图仍必须与显式期望值一致，不放宽。
+    """
+    peek = peek_current_capture(private_root, record_dir,
+                                expected_account_binding=expected_account_binding)
+    record = peek['record']
+    if (record.get('schema') != 1 or record.get('kind') != CAPTURE_SCHEMA or
+            record.get('apk_build') != apk_build):
+        raise ValueError('stored_capture_current_native_required')
+    if record.get('scene') != expected_scene or record.get('level_id') != expected_level_id:
+        raise ValueError('stored_capture_scene_or_version_mismatch')
+    nv = record.get('netversion_u16')
+    if (type(nv) is not list or len(nv) != 6 or
+            any(type(v) is not int or not 0 <= v <= 65535 for v in nv)):
+        raise ValueError('stored_capture_expected_netversion')
+    actual = tuple(nv)
+    if actual == tuple(expected_netversion):
+        return actual
+    if expected_level_id == HOME_LEVEL_ID and is_known_home_netversion(actual, apk_build):
+        return actual
+    raise ValueError('stored_capture_scene_or_version_mismatch')

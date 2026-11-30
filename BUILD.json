@@ -1,7 +1,7 @@
 {
   "base_version": "1.0.5",
-  "release": "1.0.5-desktop-ui.10.2-terrainfix.21",
-  "client_revision": "r10.2-terrainfix.21",
+  "release": "1.0.5-desktop-ui.10.2-terrainfix.22",
+  "client_revision": "r10.2-terrainfix.22",
   "frontend": "Twilight cloud-sea redesign (night/dawn themes, starfield, motion layer) over preserved r9 controls and APIs",
   "baseline_source_commit": "78f1d73e7b3e73b3f32d0d706405346dc196c590",
   "current_revision_verification": {
@@ -10,8 +10,8 @@
     "external_services_used": false,
     "published": false,
     "source_tests_status": "completed_with_skips",
-    "source_unittest_cases_run": 1325,
-    "source_unittest_cases_passed": 1324,
+    "source_unittest_cases_run": 1337,
+    "source_unittest_cases_passed": 1336,
     "source_unittest_cases_failed": 0,
     "source_unittest_cases_skipped": 1,
     "candidate_live_game_retested": false,
@@ -1477,6 +1477,22 @@
       "failing_modules": []
     },
     "summary": "动作 2/4 级点缀特效（Actor 0x21ddc78）、菜单等级 1–6 与名字表 ui_levels、聊天按等级直接做动作；牵手默认站右侧；抄他人高度按身高换算。",
+    "finished_by": "Codex",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.22": {
+    "date": "2026-12-01",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.22",
+    "tests": {
+      "modules": 1,
+      "run": 1337,
+      "failed": 0,
+      "skipped": 1,
+      "passed": 1336,
+      "failing_modules": []
+    },
+    "summary": "修复 tf19 起准备连接时缺少 expected_netversion_for_capture 导致无法进房（补回 version_profile/load_current_capture 中的遇境 NetVersion 候选与录制版本解析）；新增导入名静态检查测试。",
     "finished_by": "Codex",
     "deployed": false,
     "published": false

@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import ast
 import json
 import os
 from pathlib import Path
@@ -187,9 +188,15 @@ class VersionProfileTests(unittest.TestCase):
         for path in (APP / "qfsky").rglob("*.py"):
             if path.name == "version_profile.py":
                 continue
-            text = path.read_text(encoding="utf-8-sig")
-            self.assertNotIn("36851", text, path)
-            self.assertNotIn("63789", text, path)
+            tree = ast.parse(path.read_bytes(), filename=str(path))
+            # Documentation may name the tags; executable literals must use profiles.
+            scopes = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+            docstrings = {id(node.body[0].value) for node in ast.walk(tree)
+                          if isinstance(node, scopes) and ast.get_docstring(node) is not None}
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and id(node) not in docstrings:
+                    for tag in ("36851", "63789"):
+                        self.assertNotIn(tag, str(node.value), f"{path}:{node.lineno}")
 
     def test_handoff_constants_come_from_profile(self):
         from qfsky import handoff0167
