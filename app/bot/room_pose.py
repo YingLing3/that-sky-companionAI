@@ -70,12 +70,25 @@ WALK_MAX_CLIMB = 2.0               # 自己逛：目的地比现在高这么多�
 SOCIAL_MAX_SECONDS = 120.0         # 牵手/背背最长保持（对方按结束小光看不到时的兜底）
 SOCIAL_LOST_DISTANCE = 25.0        # 牵手时带路方离开这么远（传送/飞走）就松手（牵手已改成每帧贴身，正常跑不会拉开）
 HOLD_DISTANCE = 0.5                # 牵手跟在带路方身边的距离
+HOLD_SIDE_AMBIGUOUS = 0.3          # 牵手接手时横向偏移小于这个值视为正前/正后，按右侧牵
 # 2026-11-18 牵手腿歪：真机被牵方（gamemsg-1031-0358 04:01:40~50）整段牵手 0x21dd40c=0（“自己在走”标记）、
 # 姿态块码 0/0/0、code90=0，只用 0x21ddcc8 走路权重（走 31 / 停 0）。小光以前走 WALK_FORCE（0x21dd40c=1、
 # 站着 7/7/7），带路方客户端会把这一帧当成小光自己走，画到小光上报的坐标，下一帧又挂回手上 → 腿歪一下。
 # 关掉：CLAUDEWORK_HOLD_FOLLOWER_FLAGS=0。
 import os as _os
 HOLD_FOLLOWER_FLAGS = _os.environ.get("CLAUDEWORK_HOLD_FOLLOWER_FLAGS", "1") != "0"
+
+
+def _emote_fx_enabled():
+    return _os.environ.get("CLAUDEWORK_EMOTE_FX", "1") != "0"
+
+
+def _requested_emote_fx(cmd):
+    if not _emote_fx_enabled():
+        return None
+    return anim_pose.emote_fx_for_command(cmd.get("ui_level"), cmd.get("effect"))
+
+
 HOLD_MOVE_FORCE = {"0x21dd40c": 0, "0x21ddcc8": 31, "0x1715ed0": 0, "0x1715f48": 0, "0x1715f70": 0}
 HOLD_STILL_FORCE = {"0x21dd40c": 0, "0x21ddcc8": 0, "0x1715ed0": 0, "0x1715f48": 0, "0x1715f70": 0}
 CANDLE_REPLY_RANGE = 6.0           # 这么近的人对小光举蜡烛，小光就举起来回应
@@ -1293,13 +1306,16 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         event = self.event
         gate = getattr(self, "_solo_gate", None)
         if isinstance(event, anim_pose.ContinuousEmoteEvent):
-            # 重复同一 Enter 不重播、不自发退出。
+            # 同一 Enter 的同级不重播；同素材 1↔2 / 3↔4 更新选择量须启动新一代。
             if function.__name__ == "play" and args:
                 key = anim_pose.anim_key(args[0]) if isinstance(args[0], str) else args[0]
-                if key == event.key:
+                fx_selector = kwargs.get("fx_selector") if _emote_fx_enabled() else None
+                if key == event.key and (fx_selector is None or fx_selector == event.fx_selector):
                     return True
             if function.__name__ == "_apply" and args and args[0].get("pose") == "anim":
-                if anim_pose.anim_key(args[0].get("name", "")) == event.key:
+                fx_selector = _requested_emote_fx(args[0])
+                if anim_pose.anim_key(args[0].get("name", "")) == event.key and (
+                        fx_selector is None or fx_selector == event.fx_selector):
                     return True
             event = anim_pose.EmoteExitEvent(event.exit_key, event.stamp(), time.monotonic())
             self._solo_revision = getattr(self, "_solo_revision", 0) + 1
@@ -1475,7 +1491,7 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
                 except Exception as exc:
                     self.log("solo_emote_next_failed", action=function.__name__, error=str(exc)[:200])
 
-    def _solo_start(self, key, label):
+    def _solo_start(self, key, label, fx_selector=None):
         """返回 True 表示目录里的单人持续动作已处理；完全没有超时收尾。"""
         exit_key = SOLO_EMOTE_EXITS.get(key)
         if exit_key is None or self.social is not None or self._active_running():
@@ -1489,7 +1505,8 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             if getattr(self, "_solo_gate", None) is not None:
                 return True
             previous = self.event.stamp() if self.event is not None else anim_pose.read(self.seed)
-            self.event = anim_pose.ContinuousEmoteEvent(key, exit_key, previous, time.monotonic())
+            self.event = anim_pose.ContinuousEmoteEvent(key, exit_key, previous, time.monotonic(),
+                                                       fx_selector=fx_selector)
             self._set_override(self.base)
             self.state = {"pose": "anim", "anim": label, "continuous": True}
             self.log("anim_start", anim=label, generation=self.event.gen, continuous=True)
@@ -1717,10 +1734,29 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
                     continue
                 y = origins[slot][1]
                 if math.isfinite(float(y)):
-                    return float(y)
+                    return self._peer_y_as_own(slot, float(y))
         except Exception:
             return None
         return None
+
+    def _peer_y_as_own(self, slot, y):
+        """别人的原点 y → 小光自己的原点 y（同一块地面）。
+
+        2026-11-30：主人戴小个子面具离地只有 0.27 m，小光内部高度按录制体型 0.495 m 算；
+        牵手/贴地查不到地形时直接抄主人的 y，再叠加小个子出帧下移，小光陷进地里约 0.2 m。
+        换算：脚下地面 = 对方 y − 对方离地；小光 y = 地面 + 小光录制离地。对方离地未知时原样返回。
+        """
+        try:
+            with self.tracker.lock:
+                theirs = (getattr(self.tracker, "body_origin", None) or {}).get(slot)
+            if theirs is None or not math.isfinite(float(theirs)):
+                return y
+            own = float(self._body_origin_profile().recorded)
+            if not math.isfinite(own):
+                return y
+            return float(y) - float(theirs) + own
+        except Exception:
+            return y
 
     def _reground(self, why="terrain", ground_ref=None, allow_player_fallback=True,
                   allow_social=False):
@@ -2545,7 +2581,11 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         side = soc.get("hold_side")
         if side not in (1, -1):
             px, pz = pos[0] - o[0], pos[2] - o[2]
-            side = 1 if (px * -math.cos(r) + pz * math.sin(r)) >= 0 else -1
+            # 2026-11-30：主人去牵时游戏会把他转向正对小光，日志 40 次牵手横向偏移全在 ±0.07 m 内，
+            # 旧的“看在哪一侧”等于抛硬币；判成左边的那几次松手都换边了（游戏实际是右侧）。
+            # 只有明显在左边（横向 < -HOLD_SIDE_AMBIGUOUS）才牵左边，其余一律右侧。
+            lateral = px * -math.cos(r) + pz * math.sin(r)
+            side = -1 if lateral < -HOLD_SIDE_AMBIGUOUS else 1
             soc["hold_side"] = side
             self.log("hold_side", side=("right" if side == 1 else "left"), heading=round(h, 1),
                      rel=[round(px, 2), round(pz, 2)])
@@ -2559,7 +2599,7 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             hx, _hy, hz = self.home
             if (x - hx) ** 2 + (z - hz) ** 2 <= 9.0:
                 g = self._placement_wire_y
-        pos = (x, g if g is not None else o[1], z)
+        pos = (x, g if g is not None else self._peer_y_as_own(soc["slot"], o[1]), z)
         # 速度按带路方坐标更新之间算（对方坐标约 10 次/秒才来一次，两次之间保持上次的速度）
         prev = getattr(self, "hold_prev", None)
         v = getattr(self, "hold_v", None) or (0.0, 0.0, 0.0)
@@ -3081,15 +3121,19 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         return True if terrain is not None and getattr(adapter, "enabled", False) else None
 
     @_solo_action
-    def play(self, name_or_key, seconds=TAKE_CANDLE_SECONDS):
+    def play(self, name_or_key, seconds=TAKE_CANDLE_SECONDS, *, fx_selector=None):
         """持续表情原路；一次性动画保存请求代次，旧启动线程不抢新动作。"""
         key=anim_pose.anim_key(name_or_key) if isinstance(name_or_key,str) else name_or_key
+        if not _emote_fx_enabled():
+            fx_selector = None
+        fx_kwargs = {} if fx_selector is None else {"fx_selector": fx_selector}
         if key in SOLO_EMOTE_EXITS and self.social is None and not self._active_running():
             self._solo_revision=getattr(self,"_solo_revision",0)+1
-            return self._play(key,float(seconds),str(name_or_key),self._solo_revision)
+            return self._play(key,float(seconds),str(name_or_key),self._solo_revision,**fx_kwargs)
         revision=getattr(self,"_solo_revision",0)
+        thread_kwargs = {"kwargs": fx_kwargs} if fx_kwargs else {}
         threading.Thread(target=self._play,args=(key,float(seconds),str(name_or_key),revision,
-            getattr(self,"_command_seq",0)),daemon=True).start()
+            getattr(self,"_command_seq",0)),daemon=True,**thread_kwargs).start()
 
     def _is_home_map(self):
         map_id = getattr(self, "map_id", None)
@@ -3723,7 +3767,7 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         self._set_override(self.base)
         self.state = {"pose": "idle"}
 
-    def _play(self, key, seconds, label, _solo_revision=None, _once_request=None):
+    def _play(self, key, seconds, label, _solo_revision=None, _once_request=None, *, fx_selector=None):
         air=getattr(self,"_air_motion",None)
         if air is not None and self.motion is air:
             self.log("anim_skipped",anim=label,reason="air");return
@@ -3735,9 +3779,11 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         try:
             with self.__dict__.setdefault("_solo_lock",threading.RLock()):
                 if _solo_revision is not None and _solo_revision!=getattr(self,"_solo_revision",0):return
-                if self._solo_start(key,label):return
+                if not _emote_fx_enabled():fx_selector=None
+                fx_kwargs={} if fx_selector is None else {"fx_selector":fx_selector}
+                if self._solo_start(key,label,**fx_kwargs):return
                 prev=self.event.stamp() if self.event is not None else anim_pose.read(self.seed)
-                ev=anim_pose.EmoteOnceEvent(key,prev,time.monotonic(),seconds)
+                ev=anim_pose.EmoteOnceEvent(key,prev,time.monotonic(),seconds,**fx_kwargs)
                 action=self._once_begin(ev,"anim",label,_once_request)
                 if action is None:return
                 self.log("anim_start",anim=label,generation=ev.gen,seconds=round(seconds,2))
@@ -6630,7 +6676,11 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             self.holding = True
             self.state = {"pose": "candle", "target_slot": hex(slot), "target_origin": [round(v, 3) for v in origin]}
         elif cmd.get("pose") == "anim":
-            self.play(cmd["name"], cmd.get("seconds", TAKE_CANDLE_SECONDS))
+            fx_selector = _requested_emote_fx(cmd)
+            if fx_selector is None:
+                self.play(cmd["name"], cmd.get("seconds", TAKE_CANDLE_SECONDS))
+            else:
+                self.play(cmd["name"], cmd.get("seconds", TAKE_CANDLE_SECONDS), fx_selector=fx_selector)
             return
         elif cmd.get("pose") == "attitude":
             return self._set_attitude(int(cmd.get("value", 0)))

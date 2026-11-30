@@ -6,6 +6,8 @@
 catalog.json 的 seconds 是每级总时长；resolve_emote 的 seconds 是与 anims
 逐段对应的估计时长。多段按等时分配，最后一段吸收浮点余数，总时长保持不变。
 这些值只是播放调度估计，不是从游戏资源测得的动画长度。
+
+`levels` / `level` 仍指动画素材变体，`ui_levels` / `ui_level` 则是菜单等级。
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import xg_paths
 import re
 import unicodedata
 from typing import Any
+_NORMAL_EMOTE_FX = "kParticleFlags_Emote2"
 
 _CATALOG_PATH = xg_paths.name_table("catalog.json")
 _NUMBER = r"[+-]?\d+|[零〇一二两三四五六七八九十百千万]+"
@@ -128,19 +131,6 @@ def _integer(token: str) -> int | None:
     return total + section + digit
 
 
-def _level_for(entry: dict[str, Any], requested: int | None) -> str:
-    if requested is None:
-        return str(entry["default"])
-    levels = sorted((int(level), level) for level in entry["levels"])
-    # 越界夹到最小/最大有效级；如有缺档，使用不高于请求的最近有效级。
-    selected = levels[0][1]
-    for numeric, key in levels:
-        if numeric > requested:
-            break
-        selected = key
-    return str(selected)
-
-
 def _segment_seconds(total: int | float, count: int) -> list[int | float]:
     if count == 1:
         return [total]
@@ -148,11 +138,67 @@ def _segment_seconds(total: int | float, count: int) -> list[int | float]:
     return [share] * (count - 1) + [total - share * (count - 1)]
 
 
+def _ui_rows(entry: dict[str, Any]) -> dict[int, dict[str, Any]]:
+    if entry.get("ui_levels"):
+        return {int(level): row for level, row in entry["ui_levels"].items()}
+    # 回滚目录文件或新增未标定的动作时也能工作；只对动画变体作兜底。
+    variants = entry["levels"]
+    rows = {}
+    for level in (1, 2, 3, 4):
+        variant = "1" if level <= 2 else "2"
+        if variant not in variants:
+            variant = str(entry["default"])
+        rows[level] = {
+            "variant": variant, "effect": _NORMAL_EMOTE_FX if level in (2, 4) else None,
+            "source": "fallback_single_variant" if len(variants) == 1 else "fallback",
+        }
+    return rows
+
+
+def emote_ui_levels(entry: dict[str, Any]) -> list[int]:
+    """供 Android 等列表接口使用，不再从动画变体键猜测菜单档位。"""
+    return sorted(_ui_rows(entry))
+
+
+def _result(name, entry, variant, ui_level, row=None, *, explicit_ui_level=False):
+    anims = list(entry["levels"][variant])
+    effect_id = row.get("effect") if row else None
+    return {
+        "name": name, "level": variant, "variant": variant, "ui_level": ui_level,
+        "effect": {
+            "enabled": effect_id is not None, "id": effect_id,
+            "source": row.get("source", "fallback") if row else "legacy_variant",
+        },
+        "explicit_ui_level": explicit_ui_level,
+        "anims": anims,
+        "seconds": _segment_seconds(entry["seconds"][variant], len(anims)),
+    }
+
+
+def resolve_emote_variant(name: str, variant: str) -> dict[str, Any] | None:
+    """仅用于旧系统的显式素材键（如“磕头”），绝不据此隐式启用特效。"""
+    value = _input_text(name, "emotes")
+    catalog, indexes = _load_catalog()
+    canonical = indexes["emotes"].get(value)
+    if canonical is None:
+        return None
+    entry = catalog["emotes"][canonical]
+    variant = str(variant)
+    if variant not in entry["levels"]:
+        return None
+    candidates = [(level, row) for level, row in sorted(_ui_rows(entry).items())
+                  if row["variant"] == variant and row.get("effect") is None]
+    if candidates:
+        level, row = candidates[0]
+        return _result(canonical, entry, variant, level, row)
+    return _result(canonical, entry, variant, None)
+
+
 def resolve_emote(text: str) -> dict[str, Any] | None:
     """解析名称/别名及前后缀等级；未知输入返回 None。
 
     支持：鞠躬、弯腰、鞠躬3、鞠躬3级、鞠躬·2级、三级鞠躬、
-    [动作:鞠躬]。省略等级使用目录默认级；越界夹取到有效级。
+    [动作:鞠躬]。等级是菜单级；`level` 和 `variant` 仍返回动画变体键。
     """
     value = _input_text(text, "emotes")
     if value is None:
@@ -174,14 +220,26 @@ def resolve_emote(text: str) -> dict[str, Any] | None:
     if name is None:
         return None
     entry = catalog["emotes"][name]
-    level = _level_for(entry, requested)
-    anims = list(entry["levels"][level])
-    return {
-        "name": name,
-        "level": level,
-        "anims": anims,
-        "seconds": _segment_seconds(entry["seconds"][level], len(anims)),
-    }
+    rows = _ui_rows(entry)
+    levels = sorted(rows)
+    if requested is None:
+        preferred = next((i for i in levels if rows[i]["variant"] == str(entry["default"])
+                          and rows[i].get("effect") is None), levels[0])
+        level = int(entry.get("ui_default", preferred))
+    else:
+        level = max((i for i in levels if i <= requested), default=levels[0])
+    row = rows[level]
+    return _result(name, entry, row["variant"], level, row, explicit_ui_level=requested is not None)
+
+
+def emote_command(result: dict[str, Any], index: int = 0, *, src: str | None = None) -> dict[str, Any]:
+    """构造原 pose=anim 文件命令；一次动作的菜单特效只挂在第一段。"""
+    cmd = {"pose": "anim", "name": result["anims"][index], "seconds": float(result["seconds"][index])}
+    if index == 0 and result.get("ui_level") is not None:
+        cmd.update(ui_level=result["ui_level"], variant=result["variant"], effect=dict(result["effect"]))
+    if src is not None:
+        cmd["src"] = src
+    return cmd
 
 
 def resolve_stance(text: str) -> dict[str, Any] | None:

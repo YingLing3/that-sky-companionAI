@@ -3,9 +3,10 @@
 线上流程：旧格式 Actor 上用 native_take_candle_anim_v1 改动画 → migrate_actor_body_0167 逐 token 转 0.16.8
 → production_pose_lifecycle_0167 按时间表改当前姿态 code90。转换不改顺序，所以 0.16.8 里同一组字段：
   当前动画：generation 0x21ddbe0(raw4) · key 0x21ddbf0(raw8) · 起点 0x21ddc10(12 位) · mode 0x21ddc88(raw1)
-  历史动画：动画状态块 0x21defc0 里姿态之后的 [bool][generation raw4][key raw8][起点 9 位]
+  历史动画：动画状态块 0x21defc0 里姿态之后的 [generation raw4][key raw8][起点 9 位]
+  单人表情点缀：当前 0x21ddc78 和历史块末尾，各为 4 位（0..8）；正常 UI 1/3→0，2/4→1。
   当前姿态 code90：块 0x21def88 内 0x1715ed0（3 位）；“现在”的相位：同块内 0x1715e80（12 位）
-动画 key = FNV-1a64(动画名)。起点与“现在”同为 [0,3) 秒的 12 位相位码；历史起点是 9 位（=12 位 >> 3）。
+动画 key = FNV-1a64(动画名)。起点与“现在”同为 [0,3] 秒的 12 位相位码；历史起点是 9 位。
 """
 import struct
 import math
@@ -22,6 +23,7 @@ POSE90, CLOCK, POSE_END = "0x1715ed0", "0x1715e80", "0x1716a94"
 GEN, KEY, START, MODE = "0x21ddbe0", "0x21ddbf0", "0x21ddc10", "0x21ddc88"
 # 单人持续表情专用字段；只在 Enter/Exit 过渡中接管当前姿态。
 EMOTE_HOLD, EMOTE_STATE = "0x21ddc40", "0x1f80844"
+EMOTE_FX = "0x21ddc78"
 POSE_F48, POSE_F70 = "0x1715f48", "0x1715f70"
 # 朝向（2026-10-30 用路人 0x4f 的 351 个移动帧拟合）：heading = atan2(dx, dz)，0° 朝 +z
 YAW1, YAW2, FWD = "0x21dd1dc", "0x21dd234", "0x21dd350"
@@ -84,6 +86,7 @@ def _locate(o):
         "start": tok(only(START), "bits", 12), "mode": tok(only(MODE), "raw", 1),
         "emote_hold": tok(only(EMOTE_HOLD), "raw", 1),
         "emote_state": tok(only(EMOTE_STATE), "raw", 1),
+        "emote_fx": tok(only(EMOTE_FX), "bits", 4),
     }
     counts = dict(o._counts)
     # A valid Actor may carry no current POSE. Do not borrow the history POSE.
@@ -116,9 +119,11 @@ def _locate(o):
     if len(ends) != count.value:
         raise ValueError("anim_history_pose_count_shape")
     i = tok(ends[-1], "bits", 1) + 1 if ends else b + 7
-    if [(t.kind, t.extent) for t in o._tokens[i:i + 3]] != [("raw", 4), ("raw", 8), ("bits", 9)]:
+    if [(t.kind, t.extent) for t in o._tokens[i:i + 9]] != [
+        ("raw", 4), ("raw", 8), ("bits", 9), ("raw", 4), *[("raw", 1)] * 4, ("bits", 4)
+    ] or i + 9 != next(k for k, s in enumerate(starts) if s >= end):
         raise ValueError("anim_history_shape")
-    loc.update(h_gen=i, h_key=i + 1, h_start=i + 2)
+    loc.update(h_gen=i, h_key=i + 1, h_start=i + 2, h_emote_fx=i + 8)
     # 朝向：0x21dd1dc / 0x21dd234 首个 6 位 = 偏航角；0x21dd350 三个 5 位 = 前向单位向量 (x, y, z)
     loc.update(yaw1=tok(only(YAW1), "bits", 6), yaw2=tok(only(YAW2), "bits", 6))
     f0 = tok(only(FWD), "bits", 5)
@@ -134,9 +139,9 @@ FLOATS = {"ox", "oy", "oz", "ax", "ay", "az"}   # 其余字段按整数（raw �
 FIELD_NAMES = frozenset(FLOATS | {"gen", "key", "start", "mode", "code90", "clock",
     "h_gen", "h_key", "h_start", "yaw1", "yaw2", "yaw3", "fx", "fy", "fz",
     "vx", "vy", "vz", "seated", "sit_enter", "seat", "avatar_state",
-    "emote_hold", "emote_state", "code_f48", "code_f70"})
+    "emote_hold", "emote_state", "emote_fx", "h_emote_fx", "code_f48", "code_f70"})
 # Native inclusive ranges can be smaller than the storage code's bit capacity.
-FIELD_MAXIMUM = {"seat": 6657, "avatar_state": 25}
+FIELD_MAXIMUM = {"seat": 6657, "avatar_state": 25, "emote_fx": 8, "h_emote_fx": 8}
 
 
 def _val(name, t):
@@ -476,16 +481,36 @@ def _code(table, age):
     return next(code for at, code in table if age >= at)
 
 
+def emote_fx_for_command(ui_level, effect):
+    """只接受正常 UI 语义，不把命令里的任意值透传到 Actor。"""
+    if type(ui_level) is not int or not 1 <= ui_level <= 6 or not isinstance(effect, dict):
+        return None
+    enabled = ui_level % 2 == 0
+    if effect.get("enabled") is not enabled or effect.get("id") != ("kParticleFlags_Emote2" if enabled else None):
+        return None
+    return int(enabled)
+
+
+def _emote_history_start(start):
+    # 0x21ddc10 / 0x21dfca4: 同一相位分别就近量化到 0..4095 和 0..511。
+    # 只剩 12 位码时以其代表值重编码；临近 9 位桶边界时可能与原始时间差一码。
+    return (start * 511 + 2047) // 4095
+
+
 class AnimEvent:
     """一次性动画事件（按线上时间表）。post(body, now) 每帧调用，返回改好字段的 Actor。
 
     stamp 在第一次 post 时取“现在”的相位作为起点，此后钉住；历史记录写成事件前的动画。
     """
 
-    def __init__(self, key, previous, started, seconds=TAKE_CANDLE_SECONDS):
+    def __init__(self, key, previous, started, seconds=TAKE_CANDLE_SECONDS, *, fx_selector=None):
+        if fx_selector is not None and (type(fx_selector) is not int or fx_selector not in (0, 1)):
+            raise ValueError("anim_emote_fx_selector")
         self.key, self.prev, self.t0, self.seconds = key, previous, started, seconds
         self.gen = (previous["gen"] + 1) & 0xFFFFFFFF
         self.start = None
+        self.fx_selector = fx_selector
+        self._fx_frame_seen = False
 
     def phase(self, now):
         age = now - self.t0
@@ -502,7 +527,37 @@ class AnimEvent:
 
     def stamp(self):
         """事件结束后作为“上一个动画”的记录（供下一次事件写历史）。"""
-        return {"gen": self.gen, "key": self.key, "start": self.start or 0}
+        stamp = {"gen": self.gen, "key": self.key, "start": self.start or 0}
+        if self.fx_selector is not None:
+            stamp["emote_fx"] = self.fx_selector
+        return stamp
+
+    def _post_emote(self, body, **current):
+        previous = self.prev
+        h_start = previous["start"] >> 3
+        if self.fx_selector is not None:
+            # 该选择量是动画状态，不是脉冲：切换时历史仍是旧动画，后续跟随本代。
+            if self._fx_frame_seen:
+                previous = self.stamp()
+            h_start = _emote_history_start(previous["start"])
+            old_fx = previous.get("emote_fx")
+            if old_fx is None:
+                # 旧事件没显式设置时，只从身份匹配的底板新/旧记录继承。
+                base = read(body)
+                if (base["gen"], base["key"], base["start"]) == (
+                        previous["gen"], previous["key"], previous["start"]):
+                    old_fx = base["emote_fx"]
+                elif ((base["h_gen"], base["h_key"]) == (previous["gen"], previous["key"])
+                      and abs(base["h_start"] - h_start) <= 1):
+                    old_fx = base["h_emote_fx"]
+                    h_start = base["h_start"]
+                else:
+                    old_fx = 0
+            current.update(emote_fx=self.fx_selector, h_emote_fx=old_fx)
+        result = write(body, **current, h_gen=previous["gen"], h_key=previous["key"], h_start=h_start)
+        if self.fx_selector is not None:
+            self._fx_frame_seen = True
+        return result
 
 
 # 2026-11-16 真人多帧录制（高个子号，招手/后空翻/跳舞）：一次性表情 mode 始终 0，
@@ -534,9 +589,9 @@ class EmoteOnceEvent(AnimEvent):
             self.start = _required_clock(body)
             self.t0 = now
         playing, (c90, f) = self.codes(now)
-        return write(body, gen=self.gen, key=self.key, start=self.start, mode=0,
-                     code90=c90, code_f48=f, code_f70=f, emote_hold=1 if playing else 0, emote_state=0,
-                     h_gen=self.prev["gen"], h_key=self.prev["key"], h_start=self.prev["start"] >> 3)
+        return self._post_emote(body, gen=self.gen, key=self.key, start=self.start, mode=0,
+                                code90=c90, code_f48=f, code_f70=f,
+                                emote_hold=1 if playing else 0, emote_state=0)
 
 
 # 真人蝴蝶抓包：Enter 首帧后约 0.135 秒进入保持；Exit 的两个恢复边界。
@@ -549,8 +604,8 @@ EMOTE_EXIT_SECONDS = 1.03
 class ContinuousEmoteEvent(AnimEvent):
     """单人 Enter 无限保持；只有动作切换显式创建 Exit 才结束。"""
 
-    def __init__(self, key, exit_key, previous, started):
-        super().__init__(key, previous, started)
+    def __init__(self, key, exit_key, previous, started, *, fx_selector=None):
+        super().__init__(key, previous, started, fx_selector=fx_selector)
         self.exit_key = exit_key
 
     def phase(self, now):
@@ -563,10 +618,9 @@ class ContinuousEmoteEvent(AnimEvent):
             self.t0 = now
         phase, code90 = self.phase(now)
         other = 4 if phase == "entering" else 0
-        return write(body, gen=self.gen, key=self.key, start=self.start, mode=8,
-                     code90=code90, code_f48=other, code_f70=other,
-                     emote_hold=1, emote_state=2,
-                     h_gen=self.prev["gen"], h_key=self.prev["key"], h_start=self.prev["start"] >> 3)
+        return self._post_emote(body, gen=self.gen, key=self.key, start=self.start, mode=8,
+                                code90=code90, code_f48=other, code_f70=other,
+                                emote_hold=1, emote_state=2)
 
 
 class EmoteExitEvent(AnimEvent):
@@ -590,7 +644,10 @@ class EmoteExitEvent(AnimEvent):
         if phase == "idle":
             return body
         other = 0 if phase == "mode7" else 5
-        return write(body, emote_hold=0, emote_state=2, code_f48=other, code_f70=other)
+        old_fx = self.prev.get("emote_fx")
+        return write(body, emote_hold=0, emote_state=2, code_f48=other, code_f70=other,
+                     h_emote_fx=old_fx,
+                     h_start=_emote_history_start(self.prev["start"]) if old_fx is not None else None)
 
 
 class ClearEvent:

@@ -1,7 +1,7 @@
 {
   "base_version": "1.0.5",
-  "release": "1.0.5-desktop-ui.10.2-terrainfix.20",
-  "client_revision": "r10.2-terrainfix.20",
+  "release": "1.0.5-desktop-ui.10.2-terrainfix.21",
+  "client_revision": "r10.2-terrainfix.21",
   "frontend": "Twilight cloud-sea redesign (night/dawn themes, starfield, motion layer) over preserved r9 controls and APIs",
   "baseline_source_commit": "78f1d73e7b3e73b3f32d0d706405346dc196c590",
   "current_revision_verification": {
@@ -9,9 +9,9 @@
     "all_source_tests_executed": false,
     "external_services_used": false,
     "published": false,
-    "source_tests_status": "completed_with_missing_input_skip",
-    "source_unittest_cases_run": 1317,
-    "source_unittest_cases_passed": 1316,
+    "source_tests_status": "completed_with_skips",
+    "source_unittest_cases_run": 1325,
+    "source_unittest_cases_passed": 1324,
     "source_unittest_cases_failed": 0,
     "source_unittest_cases_skipped": 1,
     "candidate_live_game_retested": false,
@@ -1462,6 +1462,22 @@
     },
     "summary": "热修复：GitHub API 被限流（403/429）时改读 Release 页面跳转获取最新版本；桌面窗口启动失败时日志记录异常内容、原因链与堆栈（用户名/个人目录打码）；.NET 运行环境加载失败单独提示安装 .NET Framework 4.8 与 VC++ 运行库；桌面窗口组件（WebView2/.NET）无法加载时自动改用默认浏览器打开同一套本机界面，提示框保留期间小光照常运行。",
     "finished_by": "Claude",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.21": {
+    "date": "2026-12-01",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.21",
+    "tests": {
+      "modules": 1,
+      "run": 1325,
+      "failed": 0,
+      "skipped": 1,
+      "passed": 1324,
+      "failing_modules": []
+    },
+    "summary": "动作 2/4 级点缀特效（Actor 0x21ddc78）、菜单等级 1–6 与名字表 ui_levels、聊天按等级直接做动作；牵手默认站右侧；抄他人高度按身高换算。",
+    "finished_by": "Codex",
     "deployed": false,
     "published": false
   }

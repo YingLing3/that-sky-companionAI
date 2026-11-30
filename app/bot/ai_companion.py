@@ -289,7 +289,7 @@ EMOTE_ALIAS = {"磕头": ("鞠躬", 3)}
 
 import motion_catalog  # noqa: E402  Codex 做的动作/站姿目录（2026-11-01）
 import random  # noqa: E402
-FIXED_LEVEL = {"鞠躬"}                             # 不随机：鞠躬固定 2 级（3 级是磕头）
+FIXED_LEVEL = {"鞠躬"}                             # 不随机：保持目录默认素材；磕头是单独的旧别名
 
 
 STANCE_ASK_RE = re.compile(r"(换|改|变|用|来).{0,8}(站姿|姿势|姿态)|(站姿|姿势).{0,4}(换|改)|不要.{0,6}(站姿|姿势)")
@@ -329,23 +329,77 @@ def stance_from_request(said, account_id=None):
     return random.choice(choices) if choices else None
 
 
-def resolve_emote_all(name):
-    """中文动作名（可带等级）→ ([动画名, ...], [秒, ...])；多段按顺序。不认识返回 ([], [])。"""
-    if name in EMOTE_ALIAS:
-        base, lv = EMOTE_ALIAS[name]
-        name = f"{base}{lv}"
+def resolve_emote_plan(name):
+    """内部播放计划保留菜单等级及 FX 元数据，旧列表调用见 resolve_emote_all。"""
     try:
+        if name in EMOTE_ALIAS:
+            base, variant = EMOTE_ALIAS[name]
+            return motion_catalog.resolve_emote_variant(base, str(variant)) or _legacy_emote_plan(name)
         r = motion_catalog.resolve_emote(name)
-        if r and not re.search(r"[0-9一二三四五六七八九][级]?$|^[一二三四1-4]级", name) and r["name"] not in FIXED_LEVEL:
-            levels = list((motion_catalog._load_catalog()[0]["emotes"].get(r["name"]) or {}).get("levels") or {})
-            if len(levels) > 1:                          # 没说等级：随机一级（像真人不会每次都同一级）
-                r = motion_catalog.resolve_emote(r["name"] + random.choice(levels)) or r
+        if r and not r["explicit_ui_level"] and r["name"] not in FIXED_LEVEL:
+            entry = motion_catalog._load_catalog()[0]["emotes"].get(r["name"]) or {}
+            ui_levels = motion_catalog.emote_ui_levels(entry) if entry else []
+            if len(ui_levels) > 1:                       # 没说等级：在菜单 1–4 级里随机（2/4 级带点缀特效）
+                r = motion_catalog.resolve_emote(f"{random.choice(ui_levels)}级{r['name']}") or r
     except Exception:
         r = None
-    if r:
-        return list(r["anims"]), [float(x) for x in r["seconds"]]
+    return r or _legacy_emote_plan(name)
+
+
+_CN_LEVEL = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6}
+_LEVEL_EMOTE_WRAP = re.compile(r"^(?:请|帮我|给我|你)?(?:做|来|跳|摆|比)?(?:一个|一下|个)?(?P<body>.+?)(?:的)?(?:动作|表情)?(?:一下|吧|呗|～|~|!|！)*$")
+
+
+def parse_level_emote(text):
+    """`/嘲讽2` `/害羞4` `/做害羞4动作` `/二级鞠躬` → 带明确菜单等级的动作名；否则 None。"""
+    said = (text or "").strip().lstrip("/／").strip()
+    if not said or len(said) > 20:
+        return None
+    candidates = [said]
+    m = _LEVEL_EMOTE_WRAP.match(said)
+    if m:
+        candidates.append(m["body"].strip())
+    for cand in candidates:
+        try:
+            r = motion_catalog.resolve_emote(cand)
+        except Exception:
+            r = None
+        if r and r.get("explicit_ui_level"):
+            return cand
+    return None
+
+
+def _emote_with_user_level(emote, texts):
+    """模型标签没写等级、而对方原话给了这个动作的等级时，用对方的等级。"""
+    try:
+        r = motion_catalog.resolve_emote(emote)
+        if not r or r.get("explicit_ui_level"):
+            return emote
+        entry = motion_catalog._load_catalog()[0]["emotes"].get(r["name"]) or {}
+        spellings = sorted({r["name"], *entry.get("aliases", [])}, key=len, reverse=True)
+        for text in reversed([t for t in texts if isinstance(t, str)]):
+            for s in spellings:
+                e = re.escape(s)
+                m = (re.search(r"([1-6一二两三四五六])\s*级\s*(?:的)?\s*" + e, text)
+                     or re.search(e + r"\s*[·・.：:]?\s*(?:([1-6])(?![0-9])|([一二两三四五六])\s*级)", text))
+                if m:
+                    raw = next(g for g in m.groups() if g)
+                    level = _CN_LEVEL.get(raw) or int(raw)
+                    return f"{r['name']}{level}"
+    except Exception:
+        pass
+    return emote
+
+
+def _legacy_emote_plan(name):
     anim, seconds = resolve_emote_old(name)
-    return ([anim], [seconds]) if anim else ([], [])
+    return {"anims": [anim], "seconds": [seconds]} if anim else None
+
+
+def resolve_emote_all(name):
+    """兼容旧调用：([动画名, ...], [秒, ...])；不认识返回 ([], [])。"""
+    r = resolve_emote_plan(name)
+    return (list(r["anims"]), [float(x) for x in r["seconds"]]) if r else ([], [])
 
 
 def resolve_emote(name):
@@ -505,7 +559,8 @@ def situation(map_id, own_uuid=None):
             "动作要走过去、举起来才算完成，回复时说“来啦/我举起来”这种马上要做的，别说“举着呢/到了”这种已经做完的。"
             "想配合说话做个动作时，在回复末尾加一个标签，例如“[动作:挥手]”；只能从这些里选："
             + motion_catalog.prompt_lists()[0].replace(",", "、") + "。"
-            "动作有等级，可以在名字后加数字，如“[动作:后空翻2]”；不写等级由程序选取，实际等级以程序为准。"
+            "动作一般有 1–4 级（挥手、哭泣到 6 级，偶数级带点缀特效），可以在名字后加数字，如“[动作:后空翻2]”；"
+            "对方指定了几级（如“害羞4”“二级鞠躬”）时，标签里必须照写那个等级，如“[动作:害羞4]”；不写等级由程序选取。"
             "还可以用这些走动标签，对象都是正在跟你说话的这个人："
             "[动作:走过去]、[动作:跟着走]（一直跟着直到被叫停）、[动作:停下]、"
             "[动作:点火]（走过去举蜡烛帮他点亮）、[动作:放下蜡烛]、[动作:回去]、"
@@ -1188,6 +1243,12 @@ class Companion:
             used += len(content)
         return history
 
+        level_emote = parse_level_emote(content)
+        if level_emote:
+            # T110：明确带等级的动作（/嘲讽2、/二级鞠躬）直接播，不经过大模型以免丢等级。
+            log("level_emote_command", sender=sender[:8], ch=ch, cmd=content[:40], emote=level_emote)
+            self.emote(level_emote, sender)
+            return
     def _speaker_memory(self, sender):
         """Only reliably attributed stable notes about this speaker, not global chat summaries."""
         try:
@@ -1807,6 +1868,8 @@ class Companion:
             text = "这次没查到可靠资料，晚点再试试"
         tags = [] if turn["web"]["allowed"] else EMOTE_TAG.findall(text or "")
         emote = tags[-1] if tags else None      # 偶尔会连写两个（如 [走过去][点火]），以最后一个为准
+        if emote and emote not in MOVES:        # T110：对方说了几级而模型标签丢了等级，按对方原话补上
+            emote = _emote_with_user_level(emote, [m["text"] if isinstance(m, dict) else m for m in msgs])
         # 仅主人当前原文兜底；保留入口权限、联网禁动作及后续过滤。
         if sender == OWNER and not turn["web"]["allowed"]:
             intent, blocked = _chat_move_intent("\n".join(
@@ -2525,7 +2588,8 @@ class Companion:
         """让长连接进程播一个表情或走动（经姿态控制文件）。不认识的名字或冷却中就跳过。"""
         if name in MOVES:
             return self.move(MOVES[name], sender)
-        anims, secs = resolve_emote_all(name)
+        plan = resolve_emote_plan(name)
+        anims, secs = (plan["anims"], plan["seconds"]) if plan else ([], [])
         anim, seconds = (anims[0], secs[0]) if anims else (None, 0)
         now = time.monotonic()
         if anim is None:
@@ -2538,19 +2602,29 @@ class Companion:
         if self.dry_run:
             log("would_emote", name=name, anim=anim)
             return
+
+        def write_segment(index):
+            cmd = motion_catalog.emote_command(plan, index)
+            # Windows：替换被占用的 pose.json 会失败，照旧直接写（服务器版用原子替换）
+            POSE_CONTROL.write_text(json.dumps(cmd, ensure_ascii=False), encoding="utf-8")
+
         try:
             POSE_CONTROL.parent.mkdir(parents=True, exist_ok=True)
-            POSE_CONTROL.write_text(json.dumps({"pose": "anim", "name": anim, "seconds": seconds}), encoding="utf-8")
-            log("emote", name=name, anim=anim)
+            write_segment(0)
+            log("emote", name=name, anim=anim, ui_level=plan.get("ui_level"),
+                fx=bool((plan.get("effect") or {}).get("enabled")))
             # 目录同级列表明确给出 Enter/同名 Exit：持续动作只发 Enter，收尾由姿态进程按操作触发。
             continuous = anim.endswith("Enter") and anim[:-5] + "Exit" in anims[1:]
             if len(anims) > 1 and not continuous:  # 普通多段动作仍按原时序接着播
                 def rest():
                     prev = secs[0]
-                    for a, sec in zip(anims[1:], secs[1:]):
-                        time.sleep(max(0.5, prev))      # 上一段播完再接下一段
-                        POSE_CONTROL.write_text(json.dumps({"pose": "anim", "name": a, "seconds": sec}), encoding="utf-8")
-                        prev = sec
+                    try:
+                        for index, sec in enumerate(secs[1:], start=1):
+                            time.sleep(max(0.5, prev))      # 上一段播完再接下一段
+                            write_segment(index)
+                            prev = sec
+                    except OSError as exc:
+                        log("emote_failed", name=name, error=str(exc)[:120])
                 threading.Thread(target=rest, daemon=True).start()
         except OSError as exc:
             log("emote_failed", name=name, error=str(exc)[:120])

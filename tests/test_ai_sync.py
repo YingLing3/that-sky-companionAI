@@ -64,7 +64,12 @@ def load_subset(doc=None):
         're': re, 'json': json, 'POSE_STATE': pose, 'ROOT': pose,
         'POSE_CONTROL': MemoryPath(), 'OWNER': 'owner', 'OWNER_TITLE': '哥哥',
         'MAP_NAMES': {1: '测试地图'}, 'map_catalog': types.SimpleNamespace(all_maps=lambda: {}),
-        'motion_catalog': types.SimpleNamespace(prompt_lists=lambda: ('挥手,鞠躬', '默认')),
+        'motion_catalog': types.SimpleNamespace(
+            prompt_lists=lambda: ('挥手,鞠躬', '默认'),
+            emote_command=lambda plan, index: {
+                'pose': 'anim', 'name': plan['anims'][index], 'seconds': float(plan['seconds'][index]),
+            },
+        ),
         'game_context': types.SimpleNamespace(system_note=lambda *_: '', query_intent=lambda _: None),
         'travel_chat_v25': types.SimpleNamespace(route_pending=lambda *_: types.SimpleNamespace(handled=False, remaining=None)),
         'social_commands': types.SimpleNamespace(classify=lambda _: None, semantic_candidate=lambda _: False),
@@ -231,7 +236,7 @@ class AISyncTests(unittest.TestCase):
 
     def test_continuous_emote_has_no_timed_exit(self):
         env = load_subset()
-        env['resolve_emote_all'] = lambda _: (['BaskEnter', 'BaskExit'], [1, 1])
+        env['resolve_emote_plan'] = lambda _: {'anims': ['BaskEnter', 'BaskExit'], 'seconds': [1, 1]}
         bot = env['Companion']()
         bot.dry_run = False
         bot.emote('晒太阳')
@@ -240,7 +245,7 @@ class AISyncTests(unittest.TestCase):
 
     def test_noncontinuous_multistage_emote_keeps_sequence(self):
         env = load_subset()
-        env['resolve_emote_all'] = lambda _: (['First', 'Second'], [1, 2])
+        env['resolve_emote_plan'] = lambda _: {'anims': ['First', 'Second'], 'seconds': [1, 2]}
         bot = env['Companion']()
         bot.dry_run = False
         bot.emote('两段')
@@ -250,7 +255,7 @@ class AISyncTests(unittest.TestCase):
 
     def test_unmatched_enter_does_not_become_continuous(self):
         env = load_subset()
-        env['resolve_emote_all'] = lambda _: (['FirstEnter', 'OtherExit'], [1, 2])
+        env['resolve_emote_plan'] = lambda _: {'anims': ['FirstEnter', 'OtherExit'], 'seconds': [1, 2]}
         bot = env['Companion']()
         bot.dry_run = False
         bot.emote('两段')
