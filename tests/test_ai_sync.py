@@ -66,6 +66,7 @@ def load_subset(doc=None):
         'MAP_NAMES': {1: '测试地图'}, 'map_catalog': types.SimpleNamespace(all_maps=lambda: {}),
         'motion_catalog': types.SimpleNamespace(
             prompt_lists=lambda: ('挥手,鞠躬', '默认'),
+            ground_sit_enabled=lambda: True,
             emote_command=lambda plan, index: {
                 'pose': 'anim', 'name': plan['anims'][index], 'seconds': float(plan['seconds'][index]),
             },
@@ -127,6 +128,8 @@ class AISyncTests(unittest.TestCase):
     def test_pose_notes(self):
         note = load_subset()['_pose_action_note']
         for doc, expected in [({'sitting': True, 'seat': 123}, '座位号 123'), ({'pose': 'sit'}, '正坐着'),
+                              ({'pose': 'ground_sit', 'ground_sit_level': 1}, '不占座'),
+                              ({'pose': 'ground_sit', 'ground_sit_level': 3}, '正躺着'),
                               ({'pose': 'follow'}, '跟随中'), ({'pose': 'stand'}, '站着'),
                               ({'sitting': False}, '站着'), ({'pose': 'anim'}, '表情动作中'),
                               ({'pose': 'anim', 'name': 'BaskEnter'}, '持续性未确认')]:

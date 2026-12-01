@@ -1282,3 +1282,74 @@ if (document.readyState === "loading") {
 } else {
   skyLayer.mount();
 }
+
+// T116: read the local menu only when opened; choosing a level queues an intent.
+(() => {
+  const menu = document.getElementById('desktop-sit-menu');
+  if (!menu) return;
+  const name = document.getElementById('desktop-sit-name');
+  const levels = document.getElementById('desktop-sit-levels');
+  const note = document.getElementById('desktop-sit-note');
+  const api = '/api/special-actions';
+  let loading = false;
+  let posting = false;
+  async function read(path, options) {
+    const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...options });
+    const data = await response.json();
+    if (!response.ok || data.ok !== true) throw new Error(data.message || ('HTTP ' + response.status));
+    return data;
+  }
+  menu.addEventListener('toggle', async () => {
+    if (!menu.open || loading || posting) return;
+    loading = true;
+    levels.replaceChildren();
+    name.textContent = '原地坐姿';
+    note.textContent = '正在读取坐姿…';
+    try {
+      const data = await read(api);
+      const row = data.items.find(item => item.kind === 'emote' && item.en === 'GroundSit');
+      if (!row || !Array.isArray(row.level_list) || !row.level_list.length ||
+          !row.level_list.every(n => Number.isInteger(n) && n > 0)) throw new Error('缺少坐姿等级');
+      name.textContent = row.name;
+      if (row.icon === api + '/icon/' + row.en) {
+        const icon = document.createElement('img');
+        icon.alt = '';
+        icon.width = icon.height = 32;
+        icon.addEventListener('error', () => icon.remove(), { once: true });
+        icon.src = row.icon;
+        name.prepend(icon);
+      }
+      const enabled = row.app_enabled === true;
+      for (const level of row.level_list) {
+        const button = document.createElement('button');
+        button.className = 'btn btn-small';
+        button.type = 'button';
+        button.textContent = level + ' 级';
+        button.disabled = !enabled;
+        button.addEventListener('click', async () => {
+          if (posting || !enabled) return;
+          posting = true;
+          for (const b of levels.children) b.disabled = true;
+          note.textContent = '正在提交坐姿…';
+          try {
+            const result = await read(api + '/play', { method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: row.en, ui_level: level }) });
+            note.textContent = result.message || '坐姿已排队，实际姿态以房间状态为准。';
+          } catch (error) {
+            note.textContent = '坐姿提交未确认：' + error.message;
+          } finally {
+            posting = false;
+            for (const b of levels.children) b.disabled = !enabled;
+          }
+        });
+        levels.append(button);
+      }
+      note.textContent = enabled ? '坐姿在原地进行，不会去找椅子。' : '本地控制台未启用坐姿。';
+    } catch (error) {
+      note.textContent = '坐姿菜单暂不可用，可收起后重新展开：' + error.message;
+    } finally {
+      loading = false;
+    }
+  });
+})();

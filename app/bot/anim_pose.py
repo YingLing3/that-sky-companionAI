@@ -668,6 +668,90 @@ class ClearEvent:
         return {"gen": self.gen, "key": 0, "start": self.start or 0}
 
 
+class GroundSitEvent:
+    """Own Actor: one fresh generation and START per *published* stage.
+    Intervals are approximate human input intervals from 2103, not native timers.
+    A slow stream still emits every step instead of skipping an unseen stage.
+    """
+    MODES = {1: 2, 2: 1, 3: 3}
+    key = 0
+
+    def __init__(self, level, previous_event, seed):
+        if type(level) is not int or level not in self.MODES:
+            raise ValueError("ground_sit_stage")
+        self.level = level
+        self.underlay = previous_event
+        self.prev = previous_event.stamp() if previous_event is not None else read(seed)
+        self.published = 0
+        self.gen, self.start = self.prev["gen"], None
+        self.t0 = self.blend_at = None
+
+    def post(self, body, now):
+        first = not self.published
+        # Recompute the target as a level, not a named animation; attitude stays untouched.
+        delay = .13 if self.level == 2 else .24 if self.published == 1 else .25
+        change = first or (self.published < self.level and now - self.t0 >= delay)
+        if change:
+            clock = _required_clock(body)
+            if not first:
+                self.prev = self.stamp()
+            elif self.underlay is None:
+                self.prev = read(body)   # live outgoing actor, not a stale seed
+                self.gen = self.prev["gen"]
+            self.published += 1
+            self.gen, self.start = (self.gen + 1) & 0xffffffff, clock
+            self.t0 = now
+            if self.published == 2:
+                self.blend_at = now
+        history = self.prev if change else self.stamp()
+        if self.published == 1:
+            c90, cf = 7, 7
+        else:
+            age = max(0.0, now - self.blend_at)
+            c90 = cf = 6 if age < .03 else 3 if age < .10 else 0
+        return write(body, gen=self.gen, start=self.start, key=0, mode=self.MODES[self.published],
+                     emote_state=1, emote_hold=0, emote_fx=0,
+                     code90=c90, code_f48=cf, code_f70=cf,
+                     h_gen=history["gen"], h_key=history["key"], h_start=_emote_history_start(history["start"]),
+                     h_emote_fx=history.get("emote_fx", 0))
+
+    def stamp(self):
+        if not self.published:
+            return self.prev
+        return {"gen": self.gen, "key": 0, "start": self.start, "emote_fx": 0}
+
+
+class GroundGetUpEvent(AnimEvent):
+    """Leave only a posture actually published; keep the terminal KEY/GEN in idle.
+    2103 slot110, L1265-1289 / L1415-1432 / L1572-1592: observed MODE 7->0.
+    Durations approximate observed intervals, not universal native clip lengths.
+    """
+    def __init__(self, sit, now):
+        if sit.published not in (1, 2, 3):
+            raise ValueError("ground_sit_not_published")
+        super().__init__(anim_key("WakeNeutral" if sit.published == 3 else "GetUpR"),
+                         sit.stamp(), now, seconds=1.10 if sit.published == 1 else .90, fx_selector=0)
+        self.from_sit = sit.published
+
+    def phase(self, now):
+        age = max(0.0, now - self.t0)
+        if age < self.seconds:
+            return "mode7", (7 if age < .05 else 3 if age < .17 else 1 if age < .27 else 0) if self.from_sit == 1 else 0
+        if age < self.seconds + .42:
+            return "restoring", 1 if age < self.seconds + .15 else 4 if age < self.seconds + .33 else 6
+        return "idle", 7
+
+    def post(self, body, now):
+        if self.start is None:
+            self.start = _required_clock(body)
+            self.t0 = now
+        phase, c90 = self.phase(now)
+        cf = (6 if c90 == 7 else 3 if c90 == 3 else 0) if phase == "mode7" else (4 if c90 == 1 else 7)
+        return self._post_emote(body, gen=self.gen, key=self.key, start=self.start,
+                                mode=7 if phase == "mode7" else 0, emote_state=0, emote_hold=0,
+                                code90=c90, code_f48=cf, code_f70=cf)
+
+
 GO_SIT = anim_key("GoSit2")
 GET_UP = anim_key("GetUpL")
 GET_UP_SECONDS = 1.2            # 真人站起：GetUpL 播放（mode 7）约 1.2 秒后归 0

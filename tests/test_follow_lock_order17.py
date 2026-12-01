@@ -117,6 +117,7 @@ class Fixture:
         self.terrain = NS(surface=object())
         self.logs = []
         self.anim = NS(ContinuousEmoteEvent=type("ContinuousEmoteEvent", (), {}),
+                       GroundSitEvent=type("GroundSitEvent", (), {}),
                        AnimEvent=type("AnimEvent", (), {}), read_origin=fail, WALK_SPEED=0.25)
         guard = module("prop_motion_guard", math=math)
         src.execute(guard, "prop_motion_guard", *(

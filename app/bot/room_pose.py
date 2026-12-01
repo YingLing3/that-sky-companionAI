@@ -601,6 +601,13 @@ class RoomTracker:
                     status_previous = self.player_status.get(slot)
                     scan_status = (status_previous is None or
                                    now_mono - status_previous["observed_mono"] >= SEAT_SCAN_SECONDS)
+                minigame = getattr(self, "_minigame", None)
+                if minigame is not None and identity == minigame.owner:
+                    try:
+                        minigame.actor(self,slot,identity,slot_version,room_generation,
+                                       bytes(data[off+5:off+5+size]),now_mono)
+                    except (ValueError, IndexError, StopIteration):
+                        pass  # Bad/new Actor shape cannot become a game observation.
                 if scan_status:
                     # Separate monotonic throttle: wall-clock adjustment must not
                     # freeze the read-only feed or alter the existing social scan.
@@ -1068,7 +1075,23 @@ def _solo_action(function):
 
     @wraps(function)
     def guarded(self, *args, **kwargs):
+        # Keep named and positional command dispatch identical, including the
+        # old solo exit barrier and the ground-sit takeover check.
+        if function.__name__ == "_apply" and not args and "cmd" in kwargs:
+            kwargs = dict(kwargs)
+            args = (kwargs.pop("cmd"),)
         def invoke():
+            game = getattr(self, "_minigame", None)
+            if game is not None and game.active():
+                name = function.__name__
+                ctlpose = args[0].get("pose") if name == "_apply" and args else None
+                internal = name == "walk_to" and (args[1] if len(args)>1 else kwargs.get("label")) in ("minigame_arm","minigame_hide","minigame_seek")
+                # T116 hotfix：experimental 地面入口把小游戏走路改成 bounded_pilot 再执行原 walk_to；时间窗内不打断。
+                if (not internal and name == "walk_to" and (args[1] if len(args)>1 else kwargs.get("label")) == "bounded_pilot"
+                        and time.monotonic() < getattr(self, "_minigame_walk_until", 0.0)):
+                    internal = True
+                if not internal and not (name == "_apply" and ctlpose in ("voice","outfit","minigame")):
+                    game.stop(name if name in ("switch_map","reset","relocate") else "other_action")
             if function.__name__ == "_air_start":
                 return self._air_ground_start(function, args, kwargs)
             return function(self, *args, **kwargs)
@@ -1086,7 +1109,7 @@ def _solo_action(function):
             return invoke()
         if function.__name__ == "walk_to" and (args[1] if len(args) > 1 else kwargs.get("label")) == "bounded_pilot":
             gate = getattr(self, "_solo_gate", None)
-            if gate is not None or isinstance(self.event, anim_pose.ContinuousEmoteEvent):
+            if gate is not None or isinstance(self.event, (anim_pose.ContinuousEmoteEvent, anim_pose.GroundSitEvent)):
                 adapter = getattr(self, "_terrain_adapter", None)
                 prepared = getattr(adapter, "_prepared", None)
                 with self.__dict__.setdefault("_solo_lock", threading.RLock()):
@@ -1099,7 +1122,7 @@ def _solo_action(function):
         event = self.event
         solo_play = (function.__name__ == "play" and args and
                      (anim_pose.anim_key(args[0]) if isinstance(args[0], str) else args[0]) in SOLO_EMOTE_EXITS)
-        if (not solo_play and not isinstance(event, anim_pose.ContinuousEmoteEvent)
+        if (not solo_play and not isinstance(event, (anim_pose.ContinuousEmoteEvent, anim_pose.GroundSitEvent))
                 and getattr(self, "_solo_gate", None) is None):
             return invoke()
         lock = self.__dict__.setdefault("_solo_lock", threading.RLock())
@@ -1120,6 +1143,25 @@ def _home_seat_action(function):
     def guarded(self, *args, **kwargs):
         if function.__name__ == "_apply":
             cmd = args[0] if args else kwargs.get("cmd", {})
+            if cmd.get("pose") == "minigame":
+                game = getattr(self, "_minigame", None)
+                if not game:
+                    return False
+                if (cmd.get("action") != "leave" and _os.environ.get("CLAUDEWORK_MINIGAME") == "1"
+                        and (isinstance(self.event, anim_pose.GroundSitEvent) or
+                             isinstance((getattr(self, "_solo_gate", None) or {}).get("event"), anim_pose.GroundGetUpEvent))):
+                    with self.__dict__.setdefault("_solo_lock", threading.RLock()):
+                        if self._solo_defer(type(self)._apply, (cmd,), {}):
+                            return True
+                return game.command(cmd)
+            if cmd.get("pose") == "ground_sit":
+                # Bail before chair cancellation, solo exits, or any route mutation.
+                if (_os.environ.get("CLAUDEWORK_GROUND_SIT", "1") == "0" or
+                        type(cmd.get("ui_level")) is not int or cmd["ui_level"] not in (1, 2, 3)):
+                    return False
+                if self._ground_sit_busy():
+                    self.log("ground_sit_skipped", reason="moving_seated_or_busy")
+                    return False
             home_wander_sit = (cmd.get("pose") == "sit" and ("home_seat_context" in cmd
                                or (cmd.get("src") == "wander" and self._is_home_map())))
             if cmd.get("pose") == "_sit_now" and ("home_request" in cmd or self._is_home_map()):
@@ -1275,6 +1317,14 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         """换房接口保持同步；旧房已关闭时在新种子上完成 Exit，不恢复旧命令。"""
         event = self.event
         gate = getattr(self, "_solo_gate", None)
+        if isinstance(event, anim_pose.GroundSitEvent) or (gate is not None and
+                isinstance(gate.get("event"), anim_pose.GroundGetUpEvent)):
+            # Never replay an old ground action/queued walk against a new room clock.
+            self._solo_gate = None
+            if event is not None and isinstance(event, (anim_pose.GroundSitEvent, anim_pose.GroundGetUpEvent)):
+                self.event = None
+                self.state = {"pose": "idle"}
+            return function(self, *args, **kwargs)
         owned = isinstance(event, anim_pose.ContinuousEmoteEvent) or (
             gate is not None and event is gate["event"])
         if (not owned or getattr(self, "_solo_lifecycle_depth", 0)
@@ -1305,6 +1355,14 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             return False
         event = self.event
         gate = getattr(self, "_solo_gate", None)
+        if isinstance(event, anim_pose.GroundSitEvent):
+            pose = args[0].get("pose") if function.__name__ == "_apply" and args else None
+            if pose in ("voice", "outfit", "attitude", "face", "cancel_active_offer"):
+                return False
+            if pose == "ground_sit" and args[0].get("ui_level", 0) >= event.published:
+                return False     # same level or a further real step, no stand in between
+            self._leave_ground_sit()
+            gate = getattr(self, "_solo_gate", None)
         if isinstance(event, anim_pose.ContinuousEmoteEvent):
             # 同一 Enter 的同级不重播；同素材 1↔2 / 3↔4 更新选择量须启动新一代。
             if function.__name__ == "play" and args:
@@ -1357,7 +1415,7 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
     def _solo_ground_dispatch(self, dispatch, target, speed):
         """同锁保护地面/独立小跳的准备提交；非单人状态执行原分流一次。"""
         gate = getattr(self, "_solo_gate", None)
-        active = gate is not None or isinstance(self.event, anim_pose.ContinuousEmoteEvent)
+        active = gate is not None or isinstance(self.event, (anim_pose.ContinuousEmoteEvent, anim_pose.GroundSitEvent))
         adapter = getattr(self, "_terrain_adapter", None)
         prepared = getattr(adapter, "_prepared", None)
         # 锁顺序始终 solo -> air，避免 resume(跳跃) 与 ready(walk_to) 互等。
@@ -1461,12 +1519,17 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             self._solo_cancel_ground()
             # 完整 Exit 末帧已实际构造；保留普通 AnimEvent idle 的写入集合，
             # 但当前 key 退到 0，避免 T23-4 落地恢复 event 时重写已完成的 Exit。
-            idle = anim_pose.AnimEvent(0, gate["event"].stamp(), time.monotonic() - 1.0, seconds=0.0)
-            idle.start = gate["event"].start
-            self.event = idle
+            if isinstance(gate["event"], anim_pose.GroundGetUpEvent):
+                # Captured standing idle keeps the get-up GEN/KEY/START.
+                # Adding an idle event here would create a generation never on the wire.
+                self.event = gate["event"]
+            else:
+                idle = anim_pose.AnimEvent(0, gate["event"].stamp(), time.monotonic() - 1.0, seconds=0.0)
+                idle.start = gate["event"].start
+                self.event = idle
             self._solo_gate = None
             action = gate["pending"]
-            if self.state.get("phase") == "solo_exit":
+            if self.state.get("phase") in ("solo_exit", "ground_getup"):
                 self.state = {"pose": "idle"}
             if action is not None:
                 function, args, kwargs, _priority = action
@@ -1560,8 +1623,15 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         # （例如别人举烛后要播的鞠躬）如果在空中还逐帧 post，会在起飞/走位段
         # 把空中的动作字段盖回鞠躬，哥哥看到的就是“举着蜡烛鞠躬卡在空中”。
         # 空中只让 air clip 拥有这些字段；落地后再按地面状态继续。
-        if self.event is not None and not air_owns:
-            body = self.event.post(body, now)
+        event = self.event
+        if event is not None and not air_owns:
+            if isinstance(event, (anim_pose.GroundSitEvent, anim_pose.GroundGetUpEvent)):
+                # Capture the published stamp atomically against command/lifecycle takeover.
+                with self._solo_lock:
+                    if self.event is event:
+                        body = event.post(body, now)
+            else:
+                body = event.post(body, now)
         motion = self.motion
         terrain_sample = None
         if motion is not None and motion is getattr(self, "_terrain_motion", None):
@@ -1693,6 +1763,9 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         # Legacy motion and social-owned publication keep their existing rules.
         if terrain_sample is not None and heading is not None and not self._terrain_social_owns():
             self.heading = heading
+        game = getattr(self, "_minigame", None)
+        if game is not None and game.active():
+            body = game.render(body, now)
         self._solo_frame_end(solo_gate, body, now)
         return body
 
@@ -2839,7 +2912,8 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
     def _set_override(self, body, *, force=False):
         o = map_long_engine.POSE_OVERRIDE
         body = self.seed if body is None else body
-        idle = (self.event is None and self.motion is None and self.position == self.home
+        idle = (self.event is None and not (getattr(self, "_minigame", None) and self._minigame.active())
+                and self.motion is None and self.position == self.home
                 and self.heading is None and self.social is None and not self._active_running())
         # Mount before publishing. Keep the callback after removal so a seed read
         # just before the commit can still be corrected according to its mask.
@@ -3750,6 +3824,61 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             return True
         return False
 
+    def _ground_sit_busy(self):
+        return (self.sitting is not None or self.motion is not None or self.social is not None
+                or self._active_running() or self.follow is not None or self.holding
+                or bool(getattr(self, "_sit_pending", None) or getattr(self, "_home_sit_pending", None)
+                        or getattr(self, "after_arrive", None) or getattr(self, "route", None)
+                        or getattr(self, "candle_reply", None)))
+
+    def _enter_ground_sit(self, level):
+        with self.__dict__.setdefault("_solo_lock", threading.RLock()):
+            if self._ground_sit_busy():
+                return False
+            # Cancel the runner's timed owner through its usual cleanup; do not
+            # steal the animation or replay a finished clip under the new pose.
+            if getattr(self, "_once_action", None) is not None:
+                self._once_before_motion("ground_sit")
+            old = self.event
+            if isinstance(old, anim_pose.GroundSitEvent):
+                if level < old.published:
+                    return False  # must leave through the get-up barrier first
+                old.level = level
+            # Chair GetUpL owns no anim_lock and clears self.sitting immediately.
+            # Its playing AND restoring frames must finish before layering MODE.
+            elif (self.anim_lock.locked() or (
+                    old is not None and not isinstance(old, anim_pose.ClearEvent)
+                    and (not isinstance(old, anim_pose.AnimEvent)
+                         or old.phase(time.monotonic())[0] != "idle"
+                         or isinstance(old, anim_pose.EmoteOnceEvent) and old.start is None))):
+                self.log("ground_sit_skipped", reason="animation_busy")
+                return False
+            self._solo_revision = getattr(self, "_solo_revision", 0) + 1
+            self._command_seq = getattr(self, "_command_seq", 0) + 1
+            self._last_command_at = time.monotonic()
+            self.event = old if isinstance(old, anim_pose.GroundSitEvent) else anim_pose.GroundSitEvent(level, old, self.seed)
+            self.state = {"pose": "ground_sit", "ground_sit_level": level,
+                          "ground_sit_note": "正躺着" if level == 3 else "正坐地上"}
+            self._set_override(self.base)
+            self.log("pose_set", **self.state)
+            return True
+
+    def _leave_ground_sit(self):
+        with self.__dict__.setdefault("_solo_lock", threading.RLock()):
+            ground = self.event
+            if not isinstance(ground, anim_pose.GroundSitEvent):
+                return
+            if not ground.published:
+                self.event = ground.underlay
+                self.state = {"pose": "idle"}
+            else:
+                ev = anim_pose.GroundGetUpEvent(ground, time.monotonic())
+                self._solo_revision = getattr(self, "_solo_revision", 0) + 1
+                self.event = ev
+                self._solo_gate = {"event": ev, "pending": None, "first_frame": None, "worker": False}
+                self.state = {"pose": "anim", "phase": "ground_getup"}
+            self._set_override(self.base)
+
     def _stand(self):
         """站起：播 GetUpL（mode 7 约 1.2 秒），回到坐下前的站位。"""
         if getattr(self, "_prop_seat_state", None) is not None:
@@ -4146,7 +4275,10 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         while not self.stop.is_set():
             try:
+                game = getattr(self,"_minigame",None)
+                if game is not None: game.refresh()
                 self._poll()
+                if game is not None: game.service()
                 self._flush_chibi_outfit()
             except Exception as exc:
                 self.log("pose_error", error=str(exc)[:200])
@@ -6526,6 +6658,8 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
     @_solo_action
     @seat_command
     def _apply(self, cmd, *, _home_command=None):
+        if cmd.get("pose") == "ground_sit":
+            return self._enter_ground_sit(cmd["ui_level"])
         if (cmd.get("pose") == "sit" and "home_seat_context" in cmd
                 and not self._home_wander_context_matches(cmd["home_seat_context"])):
             self._reject_home_wander_sit("执行前房间已变化，放弃自动坐下")
@@ -6757,6 +6891,17 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             state["seat"] = self.sitting
         elif state.get("pose") == "sit":
             state["pose"] = "idle"
+        ground = self.event
+        if self.sitting is None and isinstance(ground, anim_pose.GroundSitEvent):
+            state.update(pose="ground_sit", ground_sit_level=ground.level,
+                         ground_sit_current_level=ground.published,
+                         ground_sit_note=("正躺着" if ground.published == 3 else
+                                          "正坐地上" if ground.published else "正在坐下"))
+        elif state.get("pose") == "ground_sit":
+            state["pose"] = "idle"
+            state.pop("ground_sit_current_level", None)
+            state.pop("ground_sit_level", None)
+            state.pop("ground_sit_note", None)
         state["sitting"] = self.sitting is not None
         state["sitting_seat"] = self.sitting
         pending = getattr(self, "_sit_pending", None)
@@ -6766,6 +6911,12 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         failure = getattr(self, "_last_sit_failure", None)
         if failure is not None and self.sitting is None:
             state["sit_failed"] = dict(failure)
+        game = getattr(self,"_minigame",None)
+        if game is not None:
+            with game.lock:
+                if game.public(): state["minigame"] = game.public()
+                if game.result and game.result.get("map_id")==getattr(self,"map_id",None):
+                    state["minigame_result"] = dict(game.result)
         if getattr(self, "_active_outcome", None) is not None:
             state["active_offer"] = self.active_offer_status()
         if getattr(self, "_active_result", None) is not None:
@@ -7348,6 +7499,11 @@ def install(control_path, seed, log, stop, map_id=None, own_uuid=None,
     SOCIAL_RPC_HOOKS[:] = [tracker.on_social_rpc]
     PLACEABLE_RPC_HOOKS[:] = [tracker.on_placeable_rpc]
     ctl = PoseController(control_path, seed, tracker, log, stop, account=account)
+    from minigame_runtime import Game as _MiniGame
+    ctl._minigame = _MiniGame(ctl, social_accept._send)
+    tracker._minigame = ctl._minigame
+    SOCIAL_RPC_HOOKS.append(ctl._minigame.rpc)
+    threading.Thread(target=ctl._minigame.tap_clock,daemon=True,name="minigame-local-taps").start()
     def on_room(engine, body):
         _apply_validated_room(tracker, ctl, engine, body)
     ROOM_HOOKS[:] = [on_room]

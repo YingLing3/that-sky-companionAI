@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 import json
+import os
 from pathlib import Path
 
 import xg_paths
@@ -38,8 +39,19 @@ _DIGITS = dict(zip("零〇一二两三四五六七八九", (0, 0, 1, 2, 2, 3, 4,
 _UNITS = {"十": 10, "百": 100, "千": 1000, "万": 10000}
 
 
+def ground_sit_enabled() -> bool:
+    return os.environ.get("CLAUDEWORK_GROUND_SIT", "1") != "0"
+
+
 def _normalise(value: str) -> str:
     return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", value)).strip().casefold()
+
+
+def _lookup_emote(index, spelling):
+    # The pre-T116 primary name 躺平 meant Wallow/打滚, not reclining.
+    if spelling == "躺平" and not ground_sit_enabled():
+        return index.get("wallow")
+    return index.get(spelling)
 
 
 def _input_text(text: Any, kind: str) -> str | None:
@@ -64,6 +76,9 @@ def _load_catalog() -> tuple[dict[str, Any], dict[str, dict[str, str]]]:
             catalog = json.load(handle)
     except (OSError, ValueError):
         catalog = {"emotes": {}, "stances": {}}
+    else:
+        from t116_catalog import merge_catalog
+        catalog = merge_catalog(catalog)  # merge with THIS installed Android data pack
     indexes: dict[str, dict[str, str]] = {"emotes": {}, "stances": {}}
     used: dict[str, tuple[str, str]] = {}
     for kind, index in indexes.items():
@@ -157,6 +172,8 @@ def _ui_rows(entry: dict[str, Any]) -> dict[int, dict[str, Any]]:
 
 def emote_ui_levels(entry: dict[str, Any]) -> list[int]:
     """供 Android 等列表接口使用，不再从动画变体键猜测菜单档位。"""
+    if entry.get("ground_sit") and not ground_sit_enabled():
+        return []
     return sorted(_ui_rows(entry))
 
 
@@ -164,6 +181,7 @@ def _result(name, entry, variant, ui_level, row=None, *, explicit_ui_level=False
     anims = list(entry["levels"][variant])
     effect_id = row.get("effect") if row else None
     return {
+        **({"pose": "ground_sit"} if entry.get("ground_sit") else {}),
         "name": name, "level": variant, "variant": variant, "ui_level": ui_level,
         "effect": {
             "enabled": effect_id is not None, "id": effect_id,
@@ -179,10 +197,12 @@ def resolve_emote_variant(name: str, variant: str) -> dict[str, Any] | None:
     """仅用于旧系统的显式素材键（如“磕头”），绝不据此隐式启用特效。"""
     value = _input_text(name, "emotes")
     catalog, indexes = _load_catalog()
-    canonical = indexes["emotes"].get(value)
+    canonical = _lookup_emote(indexes["emotes"], value)
     if canonical is None:
         return None
     entry = catalog["emotes"][canonical]
+    if entry.get("ground_sit") and not ground_sit_enabled():
+        return None
     variant = str(variant)
     if variant not in entry["levels"]:
         return None
@@ -192,6 +212,21 @@ def resolve_emote_variant(name: str, variant: str) -> dict[str, Any] | None:
         level, row = candidates[0]
         return _result(canonical, entry, variant, level, row)
     return _result(canonical, entry, variant, None)
+
+
+@lru_cache(maxsize=1)
+def _t116_ground_fallback():
+    from t116_catalog import merge_catalog
+    doc = merge_catalog({"emotes": {}, "stances": {}})
+    return doc, {_normalise(n): "坐姿" for n in ("坐姿", *doc["emotes"]["坐姿"]["aliases"])}
+
+
+def ground_sit_menu_entry():
+    """Return the same row used by emote resolution, even without a downloaded name table."""
+    catalog, _ = _load_catalog()
+    if "坐姿" not in catalog["emotes"]:
+        catalog, _ = _t116_ground_fallback()
+    return catalog["emotes"]["坐姿"]
 
 
 def resolve_emote(text: str) -> dict[str, Any] | None:
@@ -205,14 +240,16 @@ def resolve_emote(text: str) -> dict[str, Any] | None:
         return None
     catalog, indexes = _load_catalog()
     index = indexes["emotes"]
-    name = index.get(value)
+    if not index and ground_sit_enabled():
+        catalog, index = _t116_ground_fallback()
+    name = _lookup_emote(index, value)
     requested: int | None = None
     if name is None:
         for pattern in (_PREFIX_LEVEL, _SUFFIX_LEVEL):
             match = pattern.fullmatch(value)
             if not match:
                 continue
-            candidate = index.get(match["name"].strip())
+            candidate = _lookup_emote(index, match["name"].strip())
             number = _integer(match["number"])
             if candidate is not None and number is not None:
                 name, requested = candidate, number
@@ -220,6 +257,11 @@ def resolve_emote(text: str) -> dict[str, Any] | None:
     if name is None:
         return None
     entry = catalog["emotes"][name]
+    if entry.get("ground_sit"):
+        if not ground_sit_enabled():
+            return None
+        if requested is None:
+            requested = entry.get("alias_ui_levels", {}).get(value)
     rows = _ui_rows(entry)
     levels = sorted(rows)
     if requested is None:
@@ -234,6 +276,12 @@ def resolve_emote(text: str) -> dict[str, Any] | None:
 
 def emote_command(result: dict[str, Any], index: int = 0, *, src: str | None = None) -> dict[str, Any]:
     """构造原 pose=anim 文件命令；一次动作的菜单特效只挂在第一段。"""
+    if result.get("pose") == "ground_sit":
+        # Neither the material name nor its hash identifies this persistent state.
+        cmd = {"pose": "ground_sit", "ui_level": result["ui_level"]}
+        if src is not None:
+            cmd["src"] = src
+        return cmd
     cmd = {"pose": "anim", "name": result["anims"][index], "seconds": float(result["seconds"][index])}
     if index == 0 and result.get("ui_level") is not None:
         cmd.update(ui_level=result["ui_level"], variant=result["variant"], effect=dict(result["effect"]))
@@ -280,4 +328,7 @@ def resolve_stance(text: str) -> dict[str, Any] | None:
 def prompt_lists() -> tuple[str, str]:
     """返回仅含主名的动作/站姿提示词列表（英文逗号分隔）。"""
     catalog, _ = _load_catalog()
-    return ",".join(catalog["emotes"]), ",".join(catalog["stances"])
+    on = ground_sit_enabled()
+    names = ((n if on or e.get("en") != "Wallow" else "躺平") for n, e in catalog["emotes"].items()
+             if not e.get("ground_sit") or on)
+    return ",".join(names), ",".join(catalog["stances"])

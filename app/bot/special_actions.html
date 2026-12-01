@@ -1,0 +1,98 @@
+<!doctype html><html lang="zh-CN" data-theme="night"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>小光 · 特殊动作</title>
+<link rel="stylesheet" href="/static/desktop.css?v=account-ops-1">
+<script>try{const t=localStorage.getItem('xg.desktop.theme');if(t==='dawn'||(t==='auto'&&matchMedia('(prefers-color-scheme:light)').matches))document.documentElement.dataset.theme='dawn'}catch{}</script>
+<style>
+body{overflow:auto;max-width:40rem;margin:auto;padding:1.5rem 1rem 3rem}
+section{background:var(--surface-2);border:1px solid var(--stroke-2);border-radius:var(--r-lg);box-shadow:var(--shadow-md);padding:1rem;margin:1rem 0}
+img{vertical-align:middle;border-radius:8px;margin-right:.5em}button,select{margin:.25rem .35rem .25rem 0}
+p{margin:.5em 0}#result{min-height:1.5em}fieldset{min-width:0;border:0;border-top:1px solid var(--stroke-2);margin:1em 0 0;padding:.6em 0}legend{font-weight:600;padding-right:.5em}select{max-width:100%}.speed-note{color:var(--muted);font-size:.9em}
+</style></head><body><main>
+<h1>特殊动作</h1><p>“坐姿”在原地坐下或躺下，不会去找椅子。小游戏由小光根据当前房间处理。</p>
+<div id="menu"></div><p id="result" role="status" aria-live="polite"></p><a class="btn btn-quiet" href="/desktop">返回桌面控制台</a></main>
+<script>
+'use strict';
+const pane=document.querySelector('#menu'),statusBox=document.querySelector('#result'),api='/api/special-actions';
+async function call(action,payload){
+ try{
+   const r=await fetch(api+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const d=await r.json();statusBox.textContent=d.message||(d.ok?'已排队':'未排队');
+ }catch{statusBox.textContent='本地控制接口无响应。'}
+}
+function button(parent,label,action,data,enabled){
+ const b=document.createElement('button');b.type='button';b.className='btn btn-quiet';b.textContent=label;b.disabled=!enabled;
+ b.onclick=()=>call(action,data);parent.append(b);
+}
+function speedControls(card){
+ const el=(tag,text='')=>{const e=document.createElement(tag);e.textContent=text;return e;};
+ const wrap=el('fieldset'),current=el('p'),select=el('select'),label=el('label','档位：');
+ const save=el('button','保存档位'),reset=el('button','恢复环境/默认'),refresh=el('button','重新读取');
+ const notice=el('p'),info=el('p','调整下一局掰手腕的速度，不影响本局。每秒次数是目标范围；小光会偶尔短暂停顿。');
+ const names=['','很慢','慢','中','快','很快'];
+ for(const b of [save,reset,refresh]){b.type='button';b.className='btn btn-quiet';}
+ notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');info.className='speed-note';
+ select.id='arm-speed-level';label.htmlFor=select.id;
+ wrap.append(el('legend','连点速度'),current,label,select,save,reset,refresh,info,notice);card.append(wrap);
+ let busy=false,loaded=null;
+ function sync(){
+  select.disabled=busy||!loaded;refresh.disabled=busy;
+  const n=Number(select.value);
+  save.disabled=busy||!loaded||!Number.isInteger(n)||n<1||n>5||!!(loaded.setting&&loaded.setting.level===n);
+  reset.disabled=busy||!loaded||loaded.file_state==='missing';
+ }
+ function describe(d){
+  const range=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&a>=1&&b<=20&&a<=b;
+  if(!d||d.ok!==true||!Array.isArray(d.levels)||d.levels.length!==5)throw Error('速度接口返回格式不符');
+  const levels=d.levels.slice().sort((a,b)=>a.level-b.level);
+  if(levels.some((r,i)=>r.level!==i+1||!range(r.hz_min,r.hz_max)))throw Error('档位数据无效');
+  let summary,choice='';
+  if(d.source==='file'&&d.file_state==='valid'&&d.setting&&range(d.hz_min,d.hz_max)){
+   const lv=d.setting.level,hz=d.setting.hz;
+   if(Number.isInteger(lv)&&lv>=1&&lv<=5&&hz===undefined){choice=String(lv);summary='第 '+lv+' 档 · '+names[lv];}
+   else if(Number.isFinite(hz)&&hz>=1&&hz<=20&&lv===undefined){summary='自定义目标 '+hz+' 次/秒';}
+   else throw Error('设置值无效');
+   summary='已保存：'+summary+'（约 '+d.hz_min+'–'+d.hz_max+' 次/秒）';
+  }else if(d.source==='runner_env_or_default'&&d.setting===null&&['missing','invalid'].includes(d.file_state)){
+   summary=(d.file_state==='invalid'?'设置文件无效，已回退':'未设置专用速度')+'：使用 runner 的环境设置；未配置时默认 5–8 次/秒。';
+  }else throw Error('设置来源未知');
+  current.textContent=summary;select.textContent='';
+  const option=(value,title)=>{const opt=el('option',title);opt.value=value;select.append(opt);};
+  option('','选择新档位…');
+  for(const r of levels)option(String(r.level),r.level+' · '+names[r.level]+'（约 '+r.hz_min+'–'+r.hz_max+' 次/秒）');
+  select.value=choice;loaded=d;
+ }
+ async function request(payload){
+  if(busy)return;
+  busy=true;sync();const writing=payload!==undefined;
+  notice.textContent=writing?'正在保存…':'正在读取速度…';
+  try{
+   const opts={method:writing?'POST':'GET',credentials:'same-origin',cache:'no-store'};
+   if(writing){opts.headers={'Content-Type':'application/json'};opts.body=JSON.stringify(payload);}
+   const r=await fetch(api+'/speed',opts),d=await r.json();
+   if(!r.ok||!d.ok)throw Error(d.message||d.error||('HTTP '+r.status));
+   describe(d);notice.textContent=writing?'已保存，下局生效。':'';
+  }catch(e){
+   loaded=null;current.textContent='当前设置尚未确认。';
+   notice.textContent=(writing?'保存未确认：':'读取失败：')+(e.message||'本地接口无响应')+'。可重新读取。';
+  }finally{busy=false;sync();}
+ }
+ select.onchange=()=>{sync();notice.textContent=save.disabled?'':'所选档位尚未保存。';};
+ save.onclick=()=>save.disabled?undefined:request({level:Number(select.value)});
+ reset.onclick=()=>reset.disabled?undefined:request({reset:true});
+ refresh.onclick=()=>request();
+ request(); // 首次打开只读；不覆盖环境设置或其他端保存的自定义 hz。
+}
+fetch(api).then(r=>r.json()).then(d=>{
+ if(!Array.isArray(d.items))throw Error('menu');
+ for(const row of d.items){
+  const card=document.createElement('section'),heading=document.createElement('h2'),im=document.createElement('img');
+  im.alt='';im.width=im.height=40;im.src=row.icon;im.onerror=()=>im.remove();heading.append(im,document.createTextNode(row.name));card.append(heading);pane.append(card);
+  if(row.kind==='emote') for(const i of row.level_list)button(card,i===3?'3 级 · 躺下':i+' 级','play',{name:row.en,ui_level:i},row.app_enabled);
+  else {button(card,'发起','play',{name:row.en},row.app_enabled);button(card,'加入','join',{game:row.en},row.app_enabled);button(card,'离开','leave',{game:row.en},row.app_enabled);}
+  if(row.kind==='minigame'&&row.en==='ArmWrestle')speedControls(card);
+  if(!row.app_enabled){const hint=document.createElement('p');hint.textContent='此动作未在 App 控制进程启用。';card.append(hint);}
+ }
+ const on=d.items.some(x=>x.kind==='minigame'&&x.app_enabled);
+ button(pane,'来加入（当前局）','join',{},on);button(pane,'离开当前局','leave',{},on);
+}).catch(()=>{statusBox.textContent='菜单不可用，请从已登录的本地控制面板进入。'});
+</script></body></html>
+

@@ -1,0 +1,80 @@
+{
+  "emotes": {
+    "坐姿": {
+      "en": "GroundSit",
+      "icon": "UiEmoteSitAnim",
+      "ground_sit": true,
+      "collectible": "sit",
+      "max_collectible_level": 1,
+      "levels": {
+        "1": [
+          "idleSitNeutral"
+        ],
+        "2": [
+          "idleSquatNeutral"
+        ],
+        "3": [
+          "idleSleepNeutral"
+        ]
+      },
+      "default": "1",
+      "seconds": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "aliases": [
+        "坐地上",
+        "席地坐",
+        "就地坐",
+        "躺下",
+        "躺平",
+        "GroundSit"
+      ],
+      "alias_ui_levels": {
+        "躺下": 3,
+        "躺平": 3
+      },
+      "note": "三个按钮阶段，不是收藏品解锁等级。levels 仅列默认站姿的展示素材；不作为 Actor KEY 发送。保持至下一动作。",
+      "ui_levels": {
+        "1": {
+          "variant": "1",
+          "effect": null,
+          "source": "421629-SocialSitDown-stage"
+        },
+        "2": {
+          "variant": "2",
+          "effect": null,
+          "source": "421629-SocialSitDown-stage"
+        },
+        "3": {
+          "variant": "3",
+          "effect": null,
+          "source": "421629-SocialSitDown-stage"
+        }
+      },
+      "ui_default": 1,
+      "max_ui_level": 3
+    }
+  },
+  "minigames": {
+    "躲猫猫": {
+      "en": "Seek",
+      "icon": "UiEmoteHideSeek",
+      "collectible": "seek",
+      "event": "SocialSeek",
+      "needs_capture": false,
+      "feature_flag": "CLAUDEWORK_MINIGAME",
+      "pending_capture": "seek_timeout_and_detection"
+    },
+    "掰手腕": {
+      "en": "ArmWrestle",
+      "icon": "UiEmoteAP32ArmWrestleA",
+      "collectible": "armwrestle",
+      "event": "SocialArmWrestle",
+      "needs_capture": false,
+      "feature_flag": "CLAUDEWORK_MINIGAME",
+      "pending_capture": "tie_and_disconnect"
+    }
+  }
+}

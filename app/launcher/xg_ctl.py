@@ -71,6 +71,10 @@ def runner_env(deadline=None, map_id=None, extra=None):
             except OSError:
                 continue
     env = dict(os.environ)
+    # T116: explicit parent or extra values win; AUTOJOIN remains opt-in.
+    env.setdefault("CLAUDEWORK_MINIGAME", "1")
+    env.setdefault("CLAUDEWORK_MINIGAME_SEEK_FIND", "1")
+    env.setdefault("CLAUDEWORK_GROUND_SIT", "1")
     parts = [str(xg_paths.OVERLAY), str(xg_paths.QFSKY_CODE.parent), str(xg_paths.BOT_CODE),
              str(xg_paths.SRC), str(xg_paths.APP)]
     old = env.get("PYTHONPATH")

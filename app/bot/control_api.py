@@ -558,6 +558,35 @@ def _start_parent_watchdog(stop_evt):
 
 
 # ------------------------------------------------------------------ HTTP
+def _special_home_link(body):
+    """只装饰内存中的已鉴权首页；不改旧文件。找不到可信 <body> 起点则原样返回。"""
+    from html.parser import HTMLParser
+    if b"data-xg-special-nav" in body:
+        return body
+    class BodyStart(HTMLParser):
+        mark = None
+        def handle_starttag(self, tag, attrs):
+            if tag == "body" and self.mark is None:
+                line, col = self.getpos()
+                self.mark = line, col + len(self.get_starttag_text())
+    try:
+        page = body.decode("utf-8")
+        scan = BodyStart(convert_charrefs=False)
+        scan.feed(page)
+        scan.close()
+        if scan.mark is None:
+            return body
+        line, col = scan.mark
+        start = sum(len(s)+1 for s in page.split("\n", line-1)[:line-1]) + col
+        link = ('<nav data-xg-special-nav aria-label="动作菜单" style="position:fixed;right:1rem;'
+                'bottom:1rem;z-index:1200"><a href="/special-actions" style="display:inline-block;'
+                'padding:.4em .8em;border:1px solid #516780;border-radius:1em;background:white;'
+                'color:#18344e">特殊动作</a></nav>')
+        return (page[:start] + link + page[start:]).encode("utf-8")
+    except (ValueError, AssertionError):
+        return body
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "xiaoguang-local"
     protocol_version = "HTTP/1.1"
@@ -583,11 +612,13 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             pass
 
-    def reply_file(self, path, ctype, headers=None):
+    def reply_file(self, path, ctype, headers=None, *, home_link=False):
         try:
             body = Path(path).read_bytes()
         except OSError:
             return self.reply(404, {"error": "not_found"})
+        if home_link:
+            body = _special_home_link(body)
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
@@ -658,7 +689,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html", "/xiaoguang"):
             if not consent_ok():
                 return self.reply_file(WEB / "risk.html", "text/html; charset=utf-8")
-            return self.reply_file(WEB / "xiaoguang.html", "text/html; charset=utf-8")
+            return self.reply_file(WEB / "xiaoguang.html", "text/html; charset=utf-8", home_link=self.authed())
 
         if path in ("/desktop", "/desktop/"):
             return self.reply_file(WEB / "desktop.html", "text/html; charset=utf-8")
@@ -678,6 +709,28 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {"error": "forbidden"})
 
         api = path[len("/xiaoguang"):] if path.startswith("/xiaoguang") else path
+        if api == "/api/special-actions/speed":
+            if not self.same_origin():
+                return self.reply(403, {"error": "origin"})
+            import special_actions as special
+            try:
+                result = special.read_arm_speed(xg_paths.CONTROL / "pose.json")
+            except OSError:
+                return self.reply(503, {"ok": False, "message": "本地掰手腕速度设置不可读"})
+            return self.reply(200, result)
+        if api in ("/special-actions", "/api/special-actions") or api.startswith("/api/special-actions/icon/"):
+            import special_actions as special
+            if api == "/special-actions":
+                return self.reply_file(Path(__file__).with_name("special_actions.html"), "text/html; charset=utf-8",
+                                       {"X-Content-Type-Options":"nosniff", "Referrer-Policy":"no-referrer"})
+            if api == "/api/special-actions":
+                return self.reply(200, special.menu())
+            en = api.removeprefix("/api/special-actions/icon/")
+            if en not in special.NAMES:
+                return self.reply(404, {"error":"unknown_icon"})
+            # Only the fixed file inside the installed icon pack. No client path, unpacking or remote fetch.
+            icon = Path(xg_paths.DATA) / "game/0.16.8-421629/icons/emote" / (en + ".webp")
+            return self.reply_file(icon, "image/webp", {"X-Content-Type-Options":"nosniff"})
         if api == "/api/wizard/cleanup/task":
             if not self.same_origin():
                 return self.reply(403, {"error": "origin"})
@@ -763,10 +816,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         u = urlsplit(self.path)
         path = u.path
+        speed_route = path in ("/api/special-actions/speed", "/xiaoguang/api/special-actions/speed")
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            raw = self.rfile.read(n) if 0 <= n <= 2 * 1024 * 1024 else b""
-            data = json.loads(raw or b"{}")
+            raw = self.rfile.read(n) if 0 <= n <= (4096 if speed_route else 2 * 1024 * 1024) else b""
+            # Speed has its own small, duplicate-key-rejecting decoder after the
+            # standard cookie/origin/LOCK gates. Leave other endpoints unchanged.
+            data = {} if speed_route else json.loads(raw or b"{}")
         except (ValueError, OSError):
             return self.reply(400, {"error": "bad_json"})
 
@@ -830,6 +886,29 @@ class Handler(BaseHTTPRequestHandler):
         if not LOCK.acquire(blocking=False):
             return self.reply(409, {"error": "busy", "message": "上一个操作还没完成"})
         try:
+            if speed_route:
+                import special_actions as special
+                try:
+                    length = self.headers.get("Content-Length") or ""
+                    if not length.isascii() or not length.isdigit() or n != len(raw):
+                        raise ValueError("掰手腕速度请求长度无效")
+                    result = special.save_arm_speed(xg_paths.CONTROL / "pose.json", special.parse_speed_json(raw))
+                except ValueError as exc:
+                    return self.reply(400, {"ok": False, "message": str(exc)})
+                except OSError:
+                    return self.reply(503, {"ok": False, "message": "本地掰手腕速度设置未保存"})
+                return self.reply(200, result)
+            if api in ("/api/special-actions/play", "/api/special-actions/join", "/api/special-actions/leave"):
+                import special_actions as special
+                try:
+                    result = special.queue(xg_paths.CONTROL / "pose.json", api.rsplit("/",1)[1], data)
+                except special.NotEnabled as exc:
+                    return self.reply(409, {"ok":False, "message":str(exc)})
+                except ValueError as exc:
+                    return self.reply(400, {"ok":False, "message":str(exc)})
+                except OSError:
+                    return self.reply(503, {"ok":False, "message":"本地控制文件不可写，未排队"})
+                return self.reply(202, result)
             if api == "/chat/trigger":
                 # Keep legacy all-chat mode readable/writable; the desktop only
                 # exposes explicit-prefix replies. Never coerce an empty prefix.
