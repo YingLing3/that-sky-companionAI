@@ -211,17 +211,30 @@ class Client:
             raise AuthError("invalid_delete_receipt")
         return {"ok": True, "deleted": True, "not_found": False, "account_id": identity}
 
-    def renew(self, identity):
+    def renew(self, identity, *, deadline=None, stopped=None):
+        # The optional, caller-wide deadline is used for the optional pre-online check.
+        # Existing manual + passive callers keep their original 330 s poll window.
+        def budget():
+            if stopped is not None and stopped():
+                raise AuthError("renew_timeout")
+            if deadline is None:
+                return 30
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise AuthError("renew_timeout")
+            return min(30., left)
+
         current = cache_get(identity) or {}
         job = self.request("POST", "/v1/accounts/" + identity + "/renew",
-                           {"credential_version": current.get("credential_version")})
-        deadline = time.monotonic() + 330
-        while job["status"] == "running" and time.monotonic() < deadline:
-            time.sleep(1)
-            job = self.request("GET", "/v1/renew-jobs/" + job["job_id"])
+                           {"credential_version": current.get("credential_version")}, timeout=budget())
+        poll_until = deadline if deadline is not None else time.monotonic() + 330
+        while job["status"] == "running" and time.monotonic() < poll_until:
+            time.sleep(min(1., budget()))
+            job = self.request("GET", "/v1/renew-jobs/" + job["job_id"], timeout=budget())
         if job["status"] != "ready":
+            budget()
             raise AuthError(job.get("error", "renew_in_progress"), 409)
-        return self.session(identity)
+        return self.session(identity, timeout=budget())
 
 
 FIELDS = {"id", "alias", "server", "channel", "platform", "user_uuid", "session", "session2", "session3",

@@ -246,6 +246,10 @@ def startup_failure():
             row = json.loads(line)
         except ValueError:
             continue
+        if isinstance(row, dict) and row.get("step") == "startup_auth_failed":
+            from account_renewal import startup_error
+            code, message = startup_error(row.get("error"))
+            return {"code": code, "message": message, "attempt": attempt["started_at"]}
         if isinstance(row, dict) and row.get("step") == "lease" and row.get("status") in ("failed", "stopped", None):
             failed = True
     if not failed:
@@ -313,21 +317,17 @@ def live(owner):
     }
 
 
-def go(map_id):
+def go(map_id, *, fresh_online=True):
     """让小光去 map_id（后台执行，立即返回）。"""
     maps = {m["id"]: m for m in startable_maps()}
     if int(map_id) not in maps:
         raise ValueError("这张图现在还去不了")
     if going():
         raise RuntimeError("上一次换图还在进行中，稍等一下")
-    from xg_auth_client import Client, AuthError
-    try:
-        Client().session(xg_account.active_id())
-    except AuthError as exc:
-        raise RuntimeError(exc.code) from None
+    identity = xg_account.active_id()
     xg_paths.write_json(GO, {"map": int(map_id), "name": maps[int(map_id)]["name"],
                              "since": time.strftime("%H:%M:%S"), "started_at": time.time(),
-                             "account": xg_account.active_id(),
+                             "account": identity,
                              "log_offset": GO_LOG.stat().st_size if GO_LOG.exists() else 0,
                              "runner_log_offset": (OUT / "candidate-runner.out").stat().st_size
                              if (OUT / "candidate-runner.out").exists() else 0})
@@ -335,7 +335,8 @@ def go(map_id):
     with GO_LOG.open("ab") as log:
         log.write(f"\n== {time.strftime('%F %T')} go {map_id} {maps[int(map_id)]['scene']}\n".encode())
     xg_proc.spawn_detached([xg_paths.python_exe(), "-B", str(xg_paths.LAUNCHER / "start_home_capture.py"),
-                            "auto", str(map_id)],
+                            "auto", str(map_id), "--selected-account", identity,
+                            *([] if fresh_online else ["--skip-renew"])],
                            cwd=xg_paths.APP, stdout=GO_LOG, stderr=GO_LOG)
     return maps[int(map_id)]
 

@@ -176,6 +176,11 @@ def start(map_id=None, hours=3.0, join=None, wait=60.0, account=None, capture_on
         xg_paths.require_engine_deps(xg_paths.ENGINE, "走路引擎")
     except xg_paths.NodeResolutionError as exc:
         return {"ok": False, "code": exc.code, "message": exc.message}
+    import account_renewal
+    still_selected = None if account else lambda: xg_account.active_id() == acc
+    account_renewal.preflight(acc, still_selected=still_selected)
+    if still_selected is not None and not still_selected():
+        return {"ok": False, "error": "account_selection_changed", "message": "已切换游戏号，请重新上线。"}
     deadline = int(time.time() + float(hours) * 3600)
     xg_paths.write_json(xg_paths.CONTROL / "escort_travel.enabled.json",
                         {"enabled": True, "session_deadline": deadline, "version": 1})
@@ -272,10 +277,13 @@ def restart_chat(account=None):
 
 def go(map_id, wait=0.0):
     """restart_home.sh：停当前窗口，按号的 manifest 在目标图重新开局。"""
+    account = _account()
+    switching = bool(runner_rows())
     stop()
     log = xg_paths.LOGS / "xg_go.log"
     proc, ident = xg_proc.spawn_detached(
-        [xg_paths.python_exe(), "-B", str(xg_paths.LAUNCHER / "start_home_capture.py"), "auto", str(int(map_id))],
+        [xg_paths.python_exe(), "-B", str(xg_paths.LAUNCHER / "start_home_capture.py"), "auto", str(int(map_id)),
+         "--selected-account", account, *(["--skip-renew"] if switching else [])],
         cwd=xg_paths.APP, stdout=log, stderr=log)
     return {"ok": True, "pid": proc.pid, "identity": ident, "map": int(map_id)}
 

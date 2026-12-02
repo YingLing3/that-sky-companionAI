@@ -110,7 +110,7 @@ class EscortAcceptanceTests(unittest.TestCase):
         source = (BOT / 'ai_companion.py').read_text(encoding='utf-8')
         cls = next(n for n in ast.parse(source).body if isinstance(n, ast.ClassDef) and n.name == 'Companion')
         node = copy.deepcopy(cls)
-        node.body = [copy.deepcopy(n) for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in ('_respond_locked', 'send')]
+        node.body = [copy.deepcopy(n) for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in ('_respond_locked', '_post_game_chat', 'send')]
         env = {'travel_chat_v25': travel,
                'time': types.SimpleNamespace(monotonic=lambda: self.clock.mono, sleep=self.clock.sleep),
                'FORBIDDEN_WORDS': {}, '_pose_sitting': lambda _: True, '_pose_state': lambda: {},

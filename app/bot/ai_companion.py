@@ -1,6 +1,6 @@
 """光遇 AI 陪伴角色：监听账号 WebSocket 的聊天推送，用大模型生成回复后发回游戏。
 
-长连接（角色在线）由 long_runner.py 单独负责；本进程只管 WS 收消息、生成回复、过滤、限频、发送。
+房间连接由 long_runner.py 负责；本进程维持账号 WS，接收好友事件和指令。只有 AI 回复依赖模型配置。
 2026-10-31 重写聊天部分：
   - 只回以“/”开头的消息（全角“／”也算），房间里其它话照样记进记忆；
   - 长期记忆（bot/memory.py）：最近原话 + 房间滚动摘要 + 每人档案 + 事件，落盘；
@@ -25,6 +25,9 @@ import time
 from pathlib import Path
 
 import xg_paths
+import chat_relay_policy
+from chat_local_store import ChatStore
+from relay_core import ChatRelay, active_gate
 
 ROOT = xg_paths.DATA
 RT = ROOT / "runtime"
@@ -43,6 +46,7 @@ import map_catalog  # noqa: E402  地图中文名（录到哪张就有哪张）
 import wander  # noqa: E402  闲着时自己逛（DeepSeek 决定做什么）
 import textcheck  # noqa: E402  国服聊天审核规则（发言前自查）
 import web_tools  # noqa: E402  按需联网，独立限额和隐私检查
+import chat_presence
 import chat_runtime  # noqa: E402  同账号单实例与脱敏发送诊断
 import game_context  # noqa: E402  当前房间的只读外观/社交观测
 import social_commands  # noqa: E402  当前说话人的主动互动邀请（轻量，无native依赖）
@@ -677,7 +681,7 @@ def find_friend_codes(text):
 
 
 # 发出前的兜底过滤：命中就不发
-BANNED = re.compile(r"(微信|vx|qq号|加我(微信|vx|qq|v信|电话)|手机号|电话|转账|红包|充值|代练|外挂|政治|色情|约炮|赌博|http|www\.|\.com)", re.I)
+BANNED = chat_relay_policy.BANNED
 MAX_LEN = 50
 MAX_PARTS = 3
 LONG_DECIMAL_RE = re.compile(r"(\d+\.)(\d{5,})")     # 审核拦下时可以缩短的长小数
@@ -769,9 +773,7 @@ def offer_name(type_id):
 GENERIC_NICKS = {"新朋友", "查装扮"}           # 默认备注：加 uuid 前缀区分
 import owner_title as _owner_title  # noqa: E402  2026-11-06：称呼后台可改（control/owner_title，默认“哥哥”）
 OWNER_TITLE = _owner_title.get()              # 对主号的称呼（“主人”是游戏聊天违规词，后台改称呼时会按审核规则校验）
-FORBIDDEN_WORDS = {"主人": OWNER_TITLE}        # 发出去之前兜底替换
-if OWNER_TITLE != "哥哥" and "哥哥" not in OWNER_TITLE:
-    FORBIDDEN_WORDS["哥哥"] = OWNER_TITLE      # 模型或旧文案里残留的“哥哥”也换成新称呼
+FORBIDDEN_WORDS = chat_relay_policy.forbidden_words(OWNER_TITLE)
 RESERVED_NAME_WORDS = tuple(dict.fromkeys(("主人", "哥哥", OWNER_TITLE, "师父", "师傅", "小光", "烁光", "小烁")))   # 别人的昵称里不能有（防冒充）
 RULES = RULES.replace("哥哥", OWNER_TITLE)
 _personas_active = personas.active
@@ -797,6 +799,39 @@ def _owner():
 
 
 OWNER = _owner()
+
+
+# Explicit owner-only switches. These are not poses or aliases for MOVES["举蜡烛"].
+_CANDLE_HOLD = {
+    "举没火的蜡烛": ("unlit", "已设为举没点火的蜡烛。"),
+    "举明火": ("lit", "已设为举明火蜡烛。"),
+    "收蜡烛": ("off", "已关闭手持蜡烛开关。"),
+}
+
+
+def _owner_candle_command(bot, sender, raw, ch):
+    text = raw.strip()
+    if not text.startswith(("/", "／")):
+        return False
+    command = _CANDLE_HOLD.get(text[1:].strip())
+    if command is None:
+        return False
+    # Re-read the owner's local setting only for a reserved command. An empty
+    # owner must never match an empty sender. Do not forward a stranger's exact
+    # command to the model or an unrelated movement handler.
+    owner = _owner()
+    if not owner or sender != owner:
+        return True
+    mode, answer = command
+    try:
+        from candle_flag import set_mode
+        set_mode(mode)
+    except (ImportError, OSError, ValueError):
+        log("candle_hold_failed", mode=mode)
+        answer = "蜡烛设置没保存，请稍后再试。"
+    bot.send(answer, ch, recipient=sender)
+    return True
+
 NAMES_REFRESH = 300.0     # 好友名单（决定谁能看到小光的文字）每 5 分钟刷新
 TOOL_ROUNDS = 4           # 一次回复里最多几轮工具调用
 # 像在要求改昵称时给模型一句提醒（测试里“以后叫我蓝蓝吧”模型只嘴上答应不调工具）；是否真改仍由模型按整句判断
@@ -934,14 +969,20 @@ class LLM:
         return self.settings.configured
 
     def chat(self, messages, tools=None, max_tokens=300, temperature=0.85, timeout=30):
+        if not self.configured:
+            raise RuntimeError("ai_not_configured")
         return self._client.chat(messages, tools=tools, max_tokens=max_tokens,
                                  temperature=temperature, timeout=timeout)
 
     def complete(self, prompt):
         """记忆整理用：低温度、长一点。"""
+        if not self.configured:
+            raise RuntimeError("ai_not_configured")
         return self._client.complete(prompt)
 
     def models(self):
+        if not self.configured:
+            raise RuntimeError("ai_not_configured")
         return self._client.models()
 
 
@@ -984,7 +1025,9 @@ class Companion:
         self.client.level_id = str(map_id)
 
 
-        self.memory = memory_mod.Memory(llm.complete, log)
+        # 未设模型时仍保留原话、事件、人物；不排摘要/印象任务，也不启动空转 worker。
+        self.memory = memory_mod.Memory(llm.complete if llm.configured else None, log)
+        self._llm_skip_logged = False
         self._chat_rows = []        # bounded visible current-room observations, channel labeled
         self._chat_scope = None
         self._chat_generated_at = None
@@ -1000,7 +1043,7 @@ class Companion:
             threading.Thread(target=self.tier_sweep_loop, daemon=True, name="tier-sweep").start()
         self.send_lock = threading.RLock()
         self.reply_local = threading.local()
-        self.web = web_tools.WebTools(llm, root=ROOT)
+        self.web = web_tools.WebTools(llm, root=ROOT) if llm.configured else None
         self.own_code = skycode.try_uuid_to_short_code(account["user_uuid"])
         self.invites = {}                                     # sender -> 发给他的好友码 token（一次性）
         self.outfits = {}                                     # uid -> (读取时间, 装扮文字, 身高五项)
@@ -1017,7 +1060,6 @@ class Companion:
         self.magic_pending = None   # T23-3：等哥哥同意的魔法 {"magic","requested_by","asked","ch"}
         self._magic_timer = None
         self.magic_lock = threading.RLock()
-        self.outfit_lock = threading.RLock()
 
     # ---------- 好友名单 / 称呼 ----------
 
@@ -1296,9 +1338,14 @@ class Companion:
         # 房间可能换过：/service 的身高/礼包查询要用当前图，不然会被判 Invalid Request
         self.client.level_id = str(self.map_id)
         log("heard", sender=sender[:8], name=name, ch=ch, msg=msg)
+        relay = getattr(self, "chat_relay", None)
+        if relay is not None:
+            relay.record("other", name, ch, msg)
         line_id = self.memory.add_line("user", sender, name, msg, channel=ch, map_id=self.map_id,
                                        account_id=self.account["user_uuid"])
         self._remember_chat_context(sender, name, msg, ch, line_id)
+        if _owner_candle_command(self, sender, msg, ch):
+            return
         m = trigger_match(msg)
         content = m.group(1).strip() if m else ""
         # 也接受主人明确的无斜杠短句；不做包含式匹配，不从普通对白推断游戏输入。
@@ -1309,6 +1356,8 @@ class Companion:
         if getattr(self, "wanderer", None) is not None and m:
             self.wanderer.heard()                              # 有人跟她说话：先别乱跑
         if sender == OWNER and m and content in WANDER_ON + WANDER_OFF:
+            if content in WANDER_ON and not self.llm.configured:
+                return self.send("自由活动需要设置 AI Key。", ch, recipient=sender)
             wander.set_enabled(content in WANDER_ON)
             log("wander_switch", on=content in WANDER_ON)
             return self.send("那我去逛会儿" if content in WANDER_ON else "那我待这儿", ch, recipient=sender)
@@ -1328,7 +1377,10 @@ class Companion:
         if getattr(self, "magic_pending", None) and self.handle_magic_approval(sender, content, ch, visible):
             return
         # 整条斜杠指令精确匹配，不把“你躺下了吗”截成命令。
-        ground = motion_catalog.resolve_emote(content)
+        try:
+            ground = motion_catalog.resolve_emote(content)
+        except (OSError, KeyError, ValueError, TypeError, IndexError):
+            ground = None
         if ground and ground.get("pose") == "ground_sit":
             if visible:
                 self.emote(content, sender)
@@ -1432,8 +1484,12 @@ class Companion:
         return xg_account.state_dir((self.account or {}).get("id"))
 
     def _wardrobe(self):
-        if getattr(self, "wardrobe", None) is None:
-            self.wardrobe = wardrobe_mod.Wardrobe(self.client, root=ROOT, control_dir=self.state_dir())
+        cached = getattr(self, "wardrobe", None)
+        if cached is None or (isinstance(cached, wardrobe_mod.Wardrobe) and cached.client is not self.client):
+            identity = (self.account or {}).get("id")
+            if not identity:
+                raise RuntimeError("outfit_scope_required")
+            self.wardrobe = wardrobe_mod.Wardrobe(self.client, root=ROOT, control_dir=xg_account.state_dir(identity))
         return self.wardrobe
 
     def _send_lines(self, lines, ch, recipient):
@@ -1498,8 +1554,7 @@ class Companion:
     def _apply_outfit_plan(self, plan, sender, ch):
         """备份 → set_outfit → 读回核对；成功后写 control/pose.json 的 outfit 命令让房间里的 Actor 同步。"""
         try:
-            with self.outfit_lock:              # 换装串行，避免两个整套写回互相盖
-                res = self._wardrobe().apply(plan)
+            res = self._wardrobe().apply(plan)  # account-wide transaction in Wardrobe
         except Exception as exc:
             log("outfit_failed", sender=sender[:8], error=str(exc)[:160])
             self.send("换装失败了，等会儿再试", ch, recipient=sender)
@@ -1553,8 +1608,7 @@ class Companion:
     def _apply_voice_plan(self, plan, sender, ch):
         """备份 → set_outfit（只改 voice）→ 读回核对；成功后写 control/pose.json 的 voice 命令。"""
         try:
-            with self.outfit_lock:              # 和换装串行：都是整套 set_outfit
-                res = self._wardrobe().apply_voice(plan)
+            res = self._wardrobe().apply_voice(plan)
         except Exception as exc:
             log("voice_failed", sender=sender[:8], error=str(exc)[:160])
             self.send("换叫声失败了，等会儿再试", ch, recipient=sender)
@@ -1789,6 +1843,39 @@ class Companion:
             finally:
                 self.reply_local.context = None
 
+    def _local_motion_without_model(self, sender, said):
+        """已通过能见度/触发词/限频检查。仅认整条命令、当前目录；不推断自然语言。"""
+        if said == "叫他来":
+            if OWNER and sender == OWNER:
+                self.move("approach", sender)
+            return True
+        stance = re.fullmatch(r"(?:换站姿|站姿)[：:\s]*(.{1,16})", said)
+        if stance:
+            name = stance.group(1).strip()
+            try:
+                rows = motion_catalog._load_catalog()[0]["stances"]
+            except (OSError, KeyError, ValueError, TypeError, IndexError):
+                return False
+            for canonical, row in rows.items():
+                if name == canonical or name in (row.get("aliases") or ()):
+                    self.set_stance(canonical)
+                    return True
+            return False
+        if not said or len(said) > 24:
+            return False
+        action = re.sub(r"^动作[：:\s]*", "", said).strip()
+        if action in MOVES and MOVES[action] not in ("wander", "no_wander"):
+            self.emote(action, sender)
+            return True
+        try:
+            catalog_action = action and motion_catalog.resolve_emote(action)
+        except (OSError, KeyError, ValueError, TypeError, IndexError):
+            catalog_action = None
+        if action and (catalog_action or action in EMOTES or action in EMOTE_ALIAS):
+            self.emote(action, sender)
+            return True
+        return False
+
     def _respond_locked(self, sender, ch):
         with self.lock:
             msgs = self.pending.pop((sender, ch), [])
@@ -1813,7 +1900,8 @@ class Companion:
             return
         if travel.remaining is not None:
             msgs = list(travel.remaining)
-        who = self.name_of(sender)
+        if not msgs:
+            return
         said = " ".join(m["text"] if isinstance(m, dict) else m for m in msgs)
         excluded = [m["line_id"] for m in msgs if isinstance(m, dict) and m.get("line_id")]
         ch = msgs[-1].get("ch", ch) if isinstance(msgs[-1], dict) else ch
@@ -1823,6 +1911,16 @@ class Companion:
         local_topic = game_context.query_intent(said)
         if local_topic:
             return self._reply_game_state(sender, ch, local_topic)
+        if not self.llm.configured:
+            if len(msgs) == 1 and self._local_motion_without_model(sender, said):
+                self.last_reply[sender] = self.global_last = time.monotonic()
+                return
+            # respond() holds response_lock, so simultaneous speakers share one diagnostic.
+            if not self._llm_skip_logged:
+                self._llm_skip_logged = True
+                log("llm_not_configured_skip")
+            return
+        who = self.name_of(sender)
         if social_commands.semantic_candidate(said):
             try:
                 semantic_intent, ticket = social_commands.interpret(said, sender, self.llm.chat)
@@ -1972,7 +2070,7 @@ class Companion:
             return [re.sub(r"^\s*(?:[-*•]\s+|[0-9]+[.、]\s+)", "", p).strip()
                     for p in re.split(r"[\r\n]+", value or "") if p.strip()]
         parts = parts_of(raw)
-        if len(parts) > MAX_PARTS or any(len(p) > MAX_LEN for p in parts):
+        if self.llm.configured and (len(parts) > MAX_PARTS or any(len(p) > MAX_LEN for p in parts)):
             context = getattr(self.reply_local, "context", None) or {}
             messages = [{"role": "system", "content": (context.get("system") or personas.active()["prompt"] + RULES)
                          + "\n只压缩下面的待发送文字，保留原意、否定和事实数值，禁止补充问题或新事实。"
@@ -2021,6 +2119,8 @@ class Companion:
         return out
 
     def tool_search_web(self, turn, query):
+        if self.web is None:
+            return {"ok": False, "error": "ai_not_configured"}
         result = self.web.search_web(turn["web"], query)
         turn["web_success"] = bool(result.get("ok") and result.get("sources")) or turn.get("web_success", False)
         log("web_search", ok=result.get("ok"), source_count=len(result.get("sources", [])),
@@ -2028,6 +2128,8 @@ class Companion:
         return result
 
     def tool_open_web(self, turn, url):
+        if self.web is None:
+            return {"ok": False, "error": "ai_not_configured"}
         result = self.web.open_web(turn["web"], url)
         turn["web_success"] = bool(result.get("ok") and result.get("content")) or turn.get("web_success", False)
         log("web_open", ok=result.get("ok"))
@@ -2154,6 +2256,8 @@ class Companion:
                     "secrethandshake":"来，对个暗号～"}.get(family, "好呀，我来配合你～")
         if turn.get("social_kind") == "cancel":
             fallback = "好呀，我先停一下～"
+        if not self.llm.configured:
+            return fallback
         try:
             prompt = (personas.active()["prompt"] +
                       "\n只生成一句不超过30字的人设自然回应，不要工具、动作标签或解释。"
@@ -2627,12 +2731,20 @@ class Companion:
         if sid is None:
             log("stance_unknown", name=name)
             return
+        if self.dry_run:
+            log("stance_apply", status="dry", value=sid)
+            return
         try:
-            r = stance_mod.set_stance(sid) if not self.dry_run else {"dry": True}
-            log("stance_server", name=name, id=sid, after=r.get("after"))
-        except Exception as exc:
-            log("stance_server_failed", name=name, error=str(exc)[:160])
-        self.control({"pose": "attitude", "value": sid}, kind="stance", target=name)
+            from stance_runtime import apply_desktop
+            status, reply = apply_desktop(sid)
+            log("stance_apply", status="queued" if status == 202 else
+                ("applied" if status == 200 and reply.get("ok") else "error"),
+                value=sid, code=reply.get("error") or reply.get("status"))
+            return reply
+        except (OSError, ValueError, RuntimeError) as exc:
+            log("stance_apply", status="error", value=sid, code=type(exc).__name__)
+            return {"ok": False, "error": "stance_apply_failed"}
+
 
     def emote(self, name, sender=""):
         """让长连接进程播一个表情或走动（经姿态控制文件）。不认识的名字或冷却中就跳过。"""
@@ -2684,7 +2796,7 @@ class Companion:
         except OSError as exc:
             log("emote_failed", name=name, error=str(exc)[:120])
 
-    REVIEW_GROUPS = ("shield", "intercept", "replace")      # 屏蔽（别人看不到）/ 拦截 / 替换成星号
+    REVIEW_GROUPS = chat_relay_policy.REVIEW_GROUPS      # 屏蔽（别人看不到）/ 拦截 / 替换成星号
 
     def pass_review(self, text):
         """Review/rephrase with current persona and local dialogue; never invent numeric data."""
@@ -2710,7 +2822,7 @@ class Companion:
             log("text_blocked", msg=text, tried=[], hits=hits[:5], why="含数字，不让模型改写")
             return ""
         context = getattr(self.reply_local, "context", None) or {}
-        while hits and len(tried) <= 2:
+        while hits and self.llm.configured and len(tried) <= 2:
             log("text_flagged", msg=text, hits=hits[:5])
             try:
                 system = context.get("system") or (personas.active()["prompt"] + RULES + situation(self.map_id, self.account["user_uuid"]))
@@ -2738,6 +2850,18 @@ class Companion:
         if len(tried) > 1:
             log("text_rephrased", before=tried[0], after=text)
         return text
+
+    def _post_game_chat(self, text, ch, map_id, *, once=False):
+        """The one account-scoped transport path used for AI and owner speech."""
+        path, body = "/account/chat/send", {"msg": text, "ch": ch}
+        if once:
+            # post(attempts=1) expands to five attempts on HTTP 422. Relay uses
+            # the very same terminal SkyClient call, but must not replay an intent.
+            r = self.client._post_once(path, body, True, str(map_id), None, 10)
+        else:
+            r = self.client.post(path, body, level_id=str(map_id), attempts=1, timeout=10)
+        result = r.get("result")
+        return not r.get("error") and result in (None, "ok", "success"), result
 
     def send(self, text, ch="local", *, recipient=None, escort_acceptance_guard=None,
              unaccepted_travel_payloads=None, escort_rejection=None):
@@ -2772,15 +2896,16 @@ class Companion:
                 log("would_say", msg=text)
                 return {"ok": True, "status": "dry_run", "text": text}
             try:
-                r = self.client.post("/account/chat/send", {"msg": text, "ch": ch},
-                                     level_id=str(self.map_id), attempts=1, timeout=10)
-                result = r.get("result")
-                if r.get("error") or result not in (None, "ok", "success"):
+                accepted, result = self._post_game_chat(text, ch, self.map_id)
+                if not accepted:
                     log("send_not_accepted", result=result)
                     return {"ok": False, "status": "rejected", "text": text}
                 context = getattr(self.reply_local, "context", None) or {}
                 recipient = recipient or context.get("sender")
                 name = personas.active().get("display_name") or "小光"
+                relay = getattr(self, "chat_relay", None)
+                if relay is not None:
+                    relay.record("xiaoguang", name, ch, text)
                 self.memory.add_line("assistant", "", name, text,
                                      recipient=recipient, recipient_name=self.name_of(recipient) if recipient else None,
                                      channel=ch, map_id=self.map_id, account_id=self.account["user_uuid"], delivery="submitted")
@@ -2819,7 +2944,6 @@ class ChatWs(skyws.WsSession):
         while self.alive:
             try:
                 first = self._recv_exact(2)
-                self.last_frame = time.monotonic()
                 opcode, length = first[0] & 0x0F, first[1] & 0x7F
                 if length == 126:
                     length = struct.unpack(">H", self._recv_exact(2))[0]
@@ -2827,18 +2951,19 @@ class ChatWs(skyws.WsSession):
                     length = struct.unpack(">Q", self._recv_exact(8))[0]
                 mask = self._recv_exact(4) if (first[1] & 0x80) else None
                 data = self._recv_exact(length)
+                self.last_frame = time.monotonic()
                 if mask:
                     data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
                 if opcode == 0x9:
                     self._send(data, 0xA)
                 elif opcode == 0x8:
-                    log("ws_closed", detail=data[2:].decode("utf-8", "replace"))
+                    log("ws_closed")
                     self.alive = False
                 elif opcode == 0x1:
                     try:
                         self.on_event(json.loads(data.decode("utf-8")))
                     except Exception as exc:
-                        log("event_error", error=str(exc)[:120])
+                        log("event_error", error=type(exc).__name__)
             except socket.timeout:
                 # 看门狗（2026-11-01）：连接会悄悄断（00:44 起 4 分钟收不到任何消息、也没报错），
                 # 服务器平时约 15 秒就有一条消息；这么久一条都没有就当断了、重连
@@ -2847,7 +2972,7 @@ class ChatWs(skyws.WsSession):
                     self.alive = False
                 continue
             except Exception as exc:
-                log("ws_error", error=str(exc)[:120])
+                log("ws_error", error=type(exc).__name__)
                 self.alive = False
 
 
@@ -2860,9 +2985,9 @@ def main():
     args = ap.parse_args()
     load_secrets()
     llm = LLM()
-    if not llm.configured:
-        raise SystemExit(llm_providers.config_error(llm.settings))
     if args.list_models:
+        if not llm.configured:
+            raise SystemExit("ai_not_configured")
         print(llm.models())
         return
     from xg_auth_client import Client, heartbeat
@@ -2872,8 +2997,8 @@ def main():
         log("chat_duplicate_instance", map_id=args.map, dry_run=args.dry_run)
         return
     cancel = threading.Event()
-    heartbeat(args.account, cancel, log, refresh_session=False)
     try:
+        heartbeat(args.account, cancel, log, refresh_session=False)
         return _run_chat(args, llm, account, cancel)
     finally:
         cancel.set()
@@ -2882,23 +3007,34 @@ def main():
 
 def _run_chat(args, llm, account, cancel):
     bot = Companion(account, args.map, llm, dry_run=args.dry_run)
+    import xg_account
+    import xg_proc
+    import xg_runtime
+
+    def runner_epoch():
+        rows = xg_proc.find_any_script(xg_runtime.RUN_SCRIPTS)
+        return tuple(sorted((r["pid"], r.get("create_time") or 0) for r in rows
+                            if xg_proc.argv_flag(r.get("argv", []), "--account", args.account) == args.account))
+
+    relay = bot.chat_relay = ChatRelay(bot, lambda: ChatStore(xg_account.state_dir(args.account)),
+                                     active_gate(xg_account.active_id, args.account, runner_epoch), log)
     bot.refresh_names()
     if cancel.is_set():
         return
     if not args.dry_run:
         threading.Thread(target=bot.watch_offers, daemon=True, name="offers").start()
         bot.owner = OWNER
-        bot.wanderer = wander.Wanderer(
-            bot, log, llm=llm, persona=lambda: personas.active()["prompt"] + RULES,
-            situation=lambda: situation(bot.map_id, bot.account["user_uuid"]), emotes=[x.strip() for x in motion_catalog.prompt_lists()[0].split(",")], resolve_emote=resolve_emote,
-            seats_for=lambda: bool(_pose_state().get("seats_here")))
-        bot.wanderer.start()
+        if llm.configured:
+            bot.wanderer = wander.Wanderer(
+                bot, log, llm=llm, persona=lambda: personas.active()["prompt"] + RULES,
+                situation=lambda: situation(bot.map_id, bot.account["user_uuid"]), emotes=[x.strip() for x in motion_catalog.prompt_lists()[0].split(",")], resolve_emote=resolve_emote,
+                seats_for=lambda: bool(_pose_state().get("seats_here")))
+            bot.wanderer.start()
 
         def watch_memory_reset():
             """后台“清空记忆”：control/memory_reset 出现就照做（{"scope": "chat"|"all"}）。"""
             f = ROOT / "control/memory_reset"
-            while True:
-                time.sleep(2)
+            while not cancel.wait(2):
                 try:
                     scope = json.loads(f.read_text(encoding="utf-8")).get("scope", "chat")
                     f.unlink()
@@ -2921,13 +3057,15 @@ def _run_chat(args, llm, account, cancel):
             threading.Thread(target=bot.refresh_names, daemon=True).start()
         else:
             # move = 服务器推的入服票据（被牵着过图/回遇境时应该靠它跟过去）：完整记下来研究
-            log("ws_event", type=t, raw=json.dumps(ev, ensure_ascii=False)[:300 if t != "move" else 4000])
+            log("ws_event", type="move" if t == "move" else "other")
             if t == "move":
                 with open(ROOT / "logs/ws_move.jsonl", "a", encoding="utf-8") as f:
                     f.write(json.dumps({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), **ev}, ensure_ascii=False) + "\n")
 # 跟随由 runner 自己处理（room_level + friend_ticket），这里不再抢跑
 
     ua = cn_user_agent(bot.client.client_version or "", bot.client.fp_key)
+    presence = chat_presence.Presence(xg_account.state_dir(args.account))
+    presence.publish(False)
     backoff = 5
     while not cancel.is_set():
         fresh = load_account(args.account)             # 每次连之前用最新会话（续期后旧会话就不能用了）
@@ -2941,16 +3079,21 @@ def _run_chat(args, llm, account, cancel):
         ws = ChatWs(uid=bot.client.uid, session=bot.client.session, ua=ua,
                     access_key=_fp.build_access_key(), on_event=on_event)
         if ws.connect():
+            presence.publish(True)
             log("ws_open")
             backoff = 5
             while ws.alive and not cancel.wait(1):
+                relay.tick(lambda: ws.alive and not cancel.is_set())
+                presence.publish(True)
                 try:
                     bot._poll_minigame_result()
                 except (ValueError, OSError, RuntimeError) as exc:
                     log("minigame_feedback_failed", error=str(exc)[:100])
+            presence.publish(False)
+            relay.close()
             ws.close()
         else:
-            log("ws_connect_failed", error=ws.error[:120])
+            log("ws_connect_failed", reason="auth_rejected" if (" 401 " in ws.error or " 403 " in ws.error) else "transport")
             if " 401 " in ws.error or " 403 " in ws.error:
                 # 会话过期：长连接进程会自动续期并写回账号库，这里重读最新 session 再连
                 fresh = load_account(args.account)
@@ -2961,7 +3104,7 @@ def _run_chat(args, llm, account, cancel):
                     log("session_reloaded")
                     backoff = 5
                 elif "禁止登录" in (fresh.get("status_note") or ""):
-                    log("account_banned", note=fresh.get("status_note", "")[:120])
+                    log("account_banned")
                     return                                     # 号被封：别再反复连
         if cancel.wait(backoff):
             return

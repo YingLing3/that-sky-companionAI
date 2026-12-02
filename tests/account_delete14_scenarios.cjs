@@ -19,7 +19,7 @@ function fixture(){
   const state={activeAccountId:A,accounts:[{id:A},{id:B}],status:{runner:false,online:false,chat:false,changing:false,going:null}};
   const ctx=vm.createContext({Map,Set,String,Array,Error,document:{},state,
     window:{confirm:(text)=>{confirms.push(text);return true;}},
-    el:(...args)=>new Element(...args),isAccountActive:a=>a.id===state.activeAccountId,
+    statusText:v=>v||'未知',el:(...args)=>new Element(...args),isAccountActive:a=>a.id===state.activeAccountId,
     ApiError:Error,messageFrom:(raw,fallback)=>raw.message||fallback,friendlyError:e=>e.message,
     showToast:(...v)=>toasts.push(v),loadAccounts:async()=>{},refreshStatus:async()=>{},renderAccounts:()=>{},
     request:async(p,o)=>{calls.push([p,o]);return {ok:true,deleted:true,account:o.body.account};},

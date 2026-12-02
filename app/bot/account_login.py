@@ -10,7 +10,7 @@ import time
 
 import xg_paths
 import account_preferences
-from xg_auth_client import Client, AuthError, atomic, cache_update, cache_delete, cache_is_deleted, cache_pending_deletions, cache_mark_delete_pending, cache_finish_delete
+from xg_auth_client import Client, AuthError, _account_id, atomic, cache_update, cache_delete, cache_is_deleted, cache_pending_deletions, cache_mark_delete_pending, cache_finish_delete
 
 
 AUTH_ERROR_MESSAGES = {
@@ -33,7 +33,9 @@ AUTH_ERROR_MESSAGES = {
     "not_found": "没有找到该账号，请刷新列表后重新登录。",
     "auth_service_not_configured": "请先配置私有登录服务",
     "unauthorized": "服务令牌无效或已撤销",
-    "account_in_use": "该账号正在另一客户端使用",
+    "account_in_use": "这个号正在另一台设备上运行，请先在那边让小光下线，或等它自己续期。",
+    "renew_backoff": "刚续期失败过，请过几分钟再试。",
+    "renew_timeout": "续期等待超时，请稍后刷新账号列表。",
     "verification_required": "请继续完成安全验证",
     "reauth_required": "账号需要重新完成登录验证",
     "auth_service_unavailable": "暂时连接不上私有登录服务",
@@ -70,8 +72,9 @@ def active_id():
         return ""
 
 
-def view(account):
-    remark = account_preferences.nickname(account.get("id", ""))
+def view(account, *, label=None, scope=None):
+    remark = label if label is not None else (account.get("remark") or account_preferences.nickname(
+        account.get("id", ""), scope=scope, pending_only="remark" in account))
     return {**account, "alias": remark or account.get("alias", ""),
             "nickname": remark, "service_alias": account.get("alias", ""),
             "active": account.get("id") == active_id(), "remember": True,
@@ -112,11 +115,53 @@ def result(job, client):
     return error_result(error, "登录未完成，请检查当前登录方式的账号信息并保留错误码排查。")
 
 
+def _post_remark(client, identity, value, *, migrate=False):
+    identity = _account_id(identity)
+    payload = {"remark": value}
+    if migrate:
+        payload["only_if_empty"] = True
+    reply = client.request("POST", "/v1/accounts/" + identity + "/remark", payload)
+    accepted = reply.get("remark") if isinstance(reply, dict) else None
+    try:
+        canonical = account_preferences.normalize(accepted)
+    except ValueError:
+        raise AuthError("invalid_remark_receipt") from None
+    if reply.get("ok") is not True or accepted != canonical or (not migrate and accepted != value):
+        raise AuthError("invalid_remark_receipt")
+    return accepted
+
+
+def _list_view(client, row, scope, migration):
+    identity = row["id"]
+    if not isinstance(row.get("remark"), str):  # Old broker: display local labels, no speculative POST.
+        return view(row, scope=scope)
+    value = row["remark"]
+    try:
+        if not value:
+            legacy = account_preferences.nickname(identity, scope=scope, pending_only=True)
+            if legacy:
+                if migration["paused"]:
+                    return view(row, label=legacy)
+                try:
+                    value = _post_remark(client, identity, account_preferences.normalize(legacy), migrate=True)
+                except (AuthError, ValueError) as exc:
+                    # Keep the legacy label pending. Retry on the next successful list.
+                    if isinstance(exc, AuthError) and (exc.status == 429 or exc.status >= 500 or exc.status == 0):
+                        migration["paused"] = True
+                    return view(row, label=legacy)
+        account_preferences.save(identity, value, scope=scope, synced=True)
+    except (ValueError, AuthError, OSError):
+        pass  # Receipt/list is authoritative even if the local cache could not be written.
+    return view({**row, "remark": value}, label=value)
+
+
 def cmd_list(_req):
     pending = cache_pending_deletions()
     remote_error = None
     try:
-        out = Client().request("GET", "/v1/accounts")
+        client = Client()
+        scope = account_preferences.cache_scope(getattr(client, "config", None))
+        out = client.request("GET", "/v1/accounts")
     except AuthError as exc:
         if not pending:
             raise
@@ -130,7 +175,9 @@ def cmd_list(_req):
                 raise
     # A delayed list reply from before deletion must not re-display the old ID.
     pending = cache_pending_deletions()
-    rows = [view(a) for a in out["accounts"] if not cache_is_deleted(a["id"]) and a["id"] not in pending]
+    migration = {"paused": False}
+    rows = [_list_view(client, a, scope, migration) for a in out["accounts"]
+            if not cache_is_deleted(a["id"]) and a["id"] not in pending]
     rows.extend({"id": identity, "alias": "本地清理待重试", "status": "cleanup_pending",
                  "cleanup_pending": True, "active": False, "remember": False}
                 for identity in pending)
@@ -282,11 +329,50 @@ def cmd_owner(req):
 
 
 def cmd_remark(req):
-    identity = str(req.get("account") or "")
+    identity = _account_id(req.get("account") or "")
     row = account_preferences.known_account(identity)
-    account_preferences.save(identity, req.get("nickname", ""))
+    value = account_preferences.normalize(req.get("nickname", ""))
     safe = {k: row.get(k) for k in ("id", "alias", "platform", "status", "created_at")}
-    return {"ok": True, "account": view(safe), "message": "备注已保存" if req.get("nickname", "").strip() else "已恢复原名称"}
+    synced = True
+    try:
+        c = Client()
+        scope = account_preferences.cache_scope(getattr(c, "config", None))
+        try:
+            accepted = _post_remark(c, identity, value)
+        except AuthError as exc:
+            if (exc.status, exc.code) != (404, "not_found"):
+                raise
+            # A generic 404 alone is not proof of an old broker OR ownership.
+            listing = c.request("GET", "/v1/accounts")
+            owned = next((a for a in listing.get("accounts", []) if a.get("id") == identity), None)
+            if owned is None:
+                raise AuthError("account_not_found", 404) from None
+            if "remark" in owned:
+                raise
+            accepted, synced = value, False
+    except AuthError as exc:
+        failure = error_result(exc.code)
+        if exc.code == "rate_limited":
+            failure["message"] = "本分钟修改备注次数过多，请稍后再试。（错误码：rate_limited）"
+        elif exc.code == "invalid_remark_receipt":
+            failure["message"] = "服务返回的备注确认无效。（错误码：invalid_remark_receipt）"
+        failure["message"] += " 未收到服务端保存确认，本机备注未更改；请刷新列表后重试。"
+        return failure
+    if synced:
+        safe["remark"] = accepted
+    account = view(safe, label=accepted)
+    try:
+        account_preferences.save(identity, accepted, scope=scope, synced=synced)
+    except (OSError, ValueError, AuthError):
+        if not synced:
+            return error_result("local_remark_write_failed", "当前服务暂不支持同步，写入本机备注失败。")
+        return {"ok": True, "account": account, "cache_updated": False,
+                "message": "服务端已保存，但本机缓存未更新；请刷新账号列表。"}
+    if not synced:
+        message = "当前服务暂不支持同步，本次更改仅保存在本机。"
+    else:
+        message = "备注已同步" if accepted else "已同步清除备注，恢复原名称"
+    return {"ok": True, "account": account, "message": message}
 
 
 def cmd_renew(req):

@@ -50,7 +50,7 @@ class Memory:
         self._fold_pending = None
         self._notes_pending = set()
         self._load()
-        if start_worker:
+        if start_worker and complete is not None:
             threading.Thread(target=self._worker, daemon=True, name="memory").start()
 
     def _load(self):
@@ -125,7 +125,7 @@ class Memory:
                 n = self.pending_notes.get(uid, 0) + 1
                 self.pending_notes[uid] = n
                 key = (self.generation, uid)
-                if n >= NOTE_EVERY and key not in self._notes_pending:
+                if self.complete is not None and n >= NOTE_EVERY and key not in self._notes_pending:
                     self.pending_notes[uid] = 0
                     self._notes_pending.add(key)
                     self.jobs.put(("notes", uid, self.generation))
@@ -135,7 +135,7 @@ class Memory:
 
     def _schedule_fold_locked(self):
         rows = self.data["recent"]
-        if len(rows) <= RECENT_MAX or self._fold_pending is not None:
+        if self.complete is None or len(rows) <= RECENT_MAX or self._fold_pending is not None:
             return
         end = FOLD
         # Keep the answer attached to the question at the fold boundary.

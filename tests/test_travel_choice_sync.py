@@ -478,7 +478,7 @@ class AITravelReplyIntegrationTests(TravelCase):
                 return {"tool_calls": [{"id": "tool-1", "function": {"name": "list_maps", "arguments": "{}"}}]}
             if supersede: bot._travel_ingress_revision += 1
             return {"content": model}
-        bot.llm = types.SimpleNamespace(chat=chat)
+        bot.llm = types.SimpleNamespace(configured=True, chat=chat)
         bot.format_reply = lambda raw: list(parts) if parts is not None else [raw]
         sent = []
         def send(part, *args, **kwargs):

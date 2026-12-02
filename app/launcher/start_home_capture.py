@@ -116,15 +116,38 @@ def _spawn_supervisor(lease, payload):
     return proc
 
 
+def authorize_launch(account, *, fresh_online):
+    from xg_auth_client import AuthError, Client
+    import account_renewal
+    still_selected = lambda: account == xg_account.active_id()
+    try:
+        if not still_selected():
+            raise AuthError("account_selection_changed")
+        if fresh_online:
+            account_renewal.preflight(account, still_selected=still_selected)
+        if not still_selected():
+            raise AuthError("account_selection_changed")
+        Client().session(account)  # Required even if renew was disabled, skipped or failed.
+        if not still_selected():
+            raise AuthError("account_selection_changed")
+        return True
+    except AuthError as exc:
+        code, _ = account_renewal.startup_error(exc.code)
+        print(json.dumps({"step": "startup_auth_failed", "error": code}), flush=True)
+        return False
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("sha", nargs="?", default="auto")
     ap.add_argument("map", nargs="?", default="")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--selected-account")
+    ap.add_argument("--skip-renew", action="store_true", help="已有连接换图时不重复续期检查")
     ap.add_argument("--wait", type=float, default=240.0)
     a = ap.parse_args(argv)
 
-    account = _account()
+    account = a.selected_account or _account()
     manifest, why = resolve_manifest(account)
     if manifest is not None:
         sha = hashlib.sha256(manifest.read_bytes()).hexdigest() if a.sha in ("", "auto") else a.sha
@@ -150,6 +173,8 @@ def main(argv=None):
         print(json.dumps(out, ensure_ascii=False), flush=True)
         return 0
 
+    if not authorize_launch(account, fresh_online=not a.skip_renew):
+        return 1
     xg_paths.ensure_dirs()
     xg_paths.write_json(xg_paths.CONTROL / "escort_travel.enabled.json",
                         {"enabled": True, "session_deadline": D2, "version": 1})

@@ -955,118 +955,19 @@ class _OnceSocialEvent(_DanceLoop):
 
 
 def _control_dir_for(control_path, account=None):
-    """按号状态目录：5b12/没传 account 时用 pose.json 所在目录（老位置），其它号用
-    xg_account.state_dir(account)（control/accounts/<id>/）。取不到就退回老位置。"""
+    """A known account must never fall back to another account's appearance directory."""
     base = Path(control_path).resolve().parent
     if account:
-        try:
-            import xg_account
-            return xg_account.state_dir(account)
-        except Exception:
-            return base
+        import xg_account
+        return xg_account.state_dir(account)
     return base
 
 
 
 # 仅接管目录明确列出的单人 Enter/Exit，绝不根据双人动作名称猜测。
-SOLO_EMOTE_EXITS = {
-    anim_pose.anim_key('AmazedEmote_1Enter'): anim_pose.anim_key('AmazedEmote_1Exit'),
-    anim_pose.anim_key('AmazedEmote_2Enter'): anim_pose.anim_key('AmazedEmote_2Exit'),
-    anim_pose.anim_key('ApologizeEmote_1Enter'): anim_pose.anim_key('ApologizeEmote_1Exit'),
-    anim_pose.anim_key('ApologizeEmote_2Enter'): anim_pose.anim_key('ApologizeEmote_2Exit'),
-    anim_pose.anim_key('ArmWaveEmote_1Enter'): anim_pose.anim_key('ArmWaveEmote_1Exit'),
-    anim_pose.anim_key('ArmWaveEmote_2Enter'): anim_pose.anim_key('ArmWaveEmote_2Exit'),
-    anim_pose.anim_key('BalanceEmote_1Enter'): anim_pose.anim_key('BalanceEmote_1Exit'),
-    anim_pose.anim_key('BalanceEmote_2Enter'): anim_pose.anim_key('BalanceEmote_2Exit'),
-    anim_pose.anim_key('BallTrickEmote_1Enter'): anim_pose.anim_key('BallTrickEmote_1Exit'),
-    anim_pose.anim_key('BallTrickEmote_2Enter'): anim_pose.anim_key('BallTrickEmote_2Exit'),
-    anim_pose.anim_key('BaskEmote_1Enter'): anim_pose.anim_key('BaskEmote_1Exit'),
-    anim_pose.anim_key('BaskEmote_2Enter'): anim_pose.anim_key('BaskEmote_2Exit'),
-    anim_pose.anim_key('BellyScratchEmote_1Enter'): anim_pose.anim_key('BellyScratchEmote_1Exit'),
-    anim_pose.anim_key('BellyScratchEmote_2Enter'): anim_pose.anim_key('BellyScratchEmote_2Exit'),
-    anim_pose.anim_key('BreakDanceEmote_1Enter'): anim_pose.anim_key('BreakDanceEmote_1Exit'),
-    anim_pose.anim_key('BreakDanceEmote_2Enter'): anim_pose.anim_key('BreakDanceEmote_2Exit'),
-    anim_pose.anim_key('ButterflyEmote_1Enter'): anim_pose.anim_key('ButterflyEmote_1Exit'),
-    anim_pose.anim_key('ButterflyEmote_2Enter'): anim_pose.anim_key('ButterflyEmote_2Exit'),
-    anim_pose.anim_key('ColdEmote_1Enter'): anim_pose.anim_key('ColdEmote_1Exit'),
-    anim_pose.anim_key('ColdEmote_2Enter'): anim_pose.anim_key('ColdEmote_2Exit'),
-    anim_pose.anim_key('ComeWithMeEmote_1Enter'): anim_pose.anim_key('ComeWithMeEmote_1Exit'),
-    anim_pose.anim_key('ComeWithMeEmote_2Enter'): anim_pose.anim_key('ComeWithMeEmote_2Exit'),
-    anim_pose.anim_key('ConductEmote_1Enter'): anim_pose.anim_key('ConductEmote_1Exit'),
-    anim_pose.anim_key('ConductEmote_2Enter'): anim_pose.anim_key('ConductEmote_2Exit'),
-    anim_pose.anim_key('CrabwalkEmote_1Enter'): anim_pose.anim_key('CrabwalkEmote_1Exit'),
-    anim_pose.anim_key('CrabwalkEmote_2Enter'): anim_pose.anim_key('CrabwalkEmote_2Exit'),
-    anim_pose.anim_key('CuteclapEmote_1Enter'): anim_pose.anim_key('CuteclapEmote_1Exit'),
-    anim_pose.anim_key('CuteclapEmote_2Enter'): anim_pose.anim_key('CuteclapEmote_2Exit'),
-    anim_pose.anim_key('DizzyEmote_1Enter'): anim_pose.anim_key('DizzyEmote_1Exit'),
-    anim_pose.anim_key('DizzyEmote_2Enter'): anim_pose.anim_key('DizzyEmote_2Exit'),
-    anim_pose.anim_key('DozeEmote_1Enter'): anim_pose.anim_key('DozeEmote_1Exit'),
-    anim_pose.anim_key('DozeEmote_2Enter'): anim_pose.anim_key('DozeEmote_2Exit'),
-    anim_pose.anim_key('DrawEmote_1Enter'): anim_pose.anim_key('DrawEmote_1Exit'),
-    anim_pose.anim_key('DrawEmote_2Enter'): anim_pose.anim_key('DrawEmote_2Exit'),
-    anim_pose.anim_key('DuckEmote_1Enter'): anim_pose.anim_key('DuckEmote_1Exit'),
-    anim_pose.anim_key('DuckEmote_2Enter'): anim_pose.anim_key('DuckEmote_2Exit'),
-    anim_pose.anim_key('FaintEmote_1Enter'): anim_pose.anim_key('FaintEmote_1Exit'),
-    anim_pose.anim_key('FaintEmote_2Enter'): anim_pose.anim_key('FaintEmote_2Exit'),
-    anim_pose.anim_key('FloatEmote_1Enter'): anim_pose.anim_key('FloatEmote_1Exit'),
-    anim_pose.anim_key('FloatEmote_2Enter'): anim_pose.anim_key('FloatEmote_2Exit'),
-    anim_pose.anim_key('GriefEmote_1Enter'): anim_pose.anim_key('GriefEmote_1Exit'),
-    anim_pose.anim_key('GriefEmote_2Enter'): anim_pose.anim_key('GriefEmote_2Exit'),
-    anim_pose.anim_key('HandstandEmote_1Enter'): anim_pose.anim_key('HandstandEmote_1Exit'),
-    anim_pose.anim_key('HandstandEmote_2Enter'): anim_pose.anim_key('HandstandEmote_2Exit'),
-    anim_pose.anim_key('HeadbobEmote_1Enter'): anim_pose.anim_key('HeadbobEmote_1Exit'),
-    anim_pose.anim_key('HeadbobEmote_2Enter'): anim_pose.anim_key('HeadbobEmote_2Exit'),
-    anim_pose.anim_key('HypedanceEmote_1Enter'): anim_pose.anim_key('HypedanceEmote_1Exit'),
-    anim_pose.anim_key('HypedanceEmote_2Enter'): anim_pose.anim_key('HypedanceEmote_2Exit'),
-    anim_pose.anim_key('JellyDanceEmote_1Enter'): anim_pose.anim_key('JellyDanceEmote_1Exit'),
-    anim_pose.anim_key('JellyDanceEmote_2Enter'): anim_pose.anim_key('JellyDanceEmote_2Exit'),
-    anim_pose.anim_key('JollyDanceEmote_1Enter'): anim_pose.anim_key('JollyDanceEmote_1Exit'),
-    anim_pose.anim_key('JollyDanceEmote_2Enter'): anim_pose.anim_key('JollyDanceEmote_2Exit'),
-    anim_pose.anim_key('LoopDanceEmote_1Enter'): anim_pose.anim_key('LoopDanceEmote_1Exit'),
-    anim_pose.anim_key('LoopDanceEmote_2Enter'): anim_pose.anim_key('LoopDanceEmote_2Exit'),
-    anim_pose.anim_key('MarchingEmote_1Enter'): anim_pose.anim_key('MarchingEmote_1Exit'),
-    anim_pose.anim_key('MarchingEmote_2Enter'): anim_pose.anim_key('MarchingEmote_2Exit'),
-    anim_pose.anim_key('OuchEmote_1Enter'): anim_pose.anim_key('OuchEmote_1Exit'),
-    anim_pose.anim_key('OuchEmote_2Enter'): anim_pose.anim_key('OuchEmote_2Exit'),
-    anim_pose.anim_key('PeekEmote_1Enter'): anim_pose.anim_key('PeekEmote_1Exit'),
-    anim_pose.anim_key('PeekEmote_2Enter'): anim_pose.anim_key('PeekEmote_2Exit'),
-    anim_pose.anim_key('PenguinDanceEmote_1Enter'): anim_pose.anim_key('PenguinDanceEmote_1Exit'),
-    anim_pose.anim_key('PointEmote_1Enter'): anim_pose.anim_key('PointEmote_1Exit'),
-    anim_pose.anim_key('PointEmote_2Enter'): anim_pose.anim_key('PointEmote_2Exit'),
-    anim_pose.anim_key('PointupEmote_1Enter'): anim_pose.anim_key('PointupEmote_1Exit'),
-    anim_pose.anim_key('PointupEmote_2Enter'): anim_pose.anim_key('PointupEmote_2Exit'),
-    anim_pose.anim_key('PrayEmote_1Enter'): anim_pose.anim_key('PrayEmote_1Exit'),
-    anim_pose.anim_key('PrayEmote_2Enter'): anim_pose.anim_key('PrayEmote_2Exit'),
-    anim_pose.anim_key('PullupEmote_1Enter'): anim_pose.anim_key('PullupEmote_1Exit'),
-    anim_pose.anim_key('PullupEmote_2Enter'): anim_pose.anim_key('PullupEmote_2Exit'),
-    anim_pose.anim_key('RaiseTheRoofEmote_1Enter'): anim_pose.anim_key('RaiseTheRoofEmote_1Exit'),
-    anim_pose.anim_key('RaiseTheRoofEmote_2Enter'): anim_pose.anim_key('RaiseTheRoofEmote_2Exit'),
-    anim_pose.anim_key('ReadingEmote_1Enter'): anim_pose.anim_key('ReadingEmote_1Exit'),
-    anim_pose.anim_key('ReadingEmote_2Enter'): anim_pose.anim_key('ReadingEmote_2Exit'),
-    anim_pose.anim_key('RhythmicClapEmote_1Enter'): anim_pose.anim_key('RhythmicClapEmote_1Exit'),
-    anim_pose.anim_key('RhythmicClapEmote_2Enter'): anim_pose.anim_key('RhythmicClapEmote_2Exit'),
-    anim_pose.anim_key('SaluteEmote_1Enter'): anim_pose.anim_key('SaluteEmote_1Exit'),
-    anim_pose.anim_key('SaluteEmote_2Enter'): anim_pose.anim_key('SaluteEmote_2Exit'),
-    anim_pose.anim_key('SlouchEmote_1Enter'): anim_pose.anim_key('SlouchEmote_1Exit'),
-    anim_pose.anim_key('SlouchEmote_2Enter'): anim_pose.anim_key('SlouchEmote_2Exit'),
-    anim_pose.anim_key('SparklerEmote_1Enter'): anim_pose.anim_key('SparklerEmote_1Exit'),
-    anim_pose.anim_key('SparklerEmote_2Enter'): anim_pose.anim_key('SparklerEmote_2Exit'),
-    anim_pose.anim_key('SpinTrickEmote_1Enter'): anim_pose.anim_key('SpinTrickEmote_1Exit'),
-    anim_pose.anim_key('SpinTrickEmote_2Enter'): anim_pose.anim_key('SpinTrickEmote_2Exit'),
-    anim_pose.anim_key('ThumbsUpEmote_2Enter'): anim_pose.anim_key('ThumbsUpEmote_2Exit'),
-    anim_pose.anim_key('UseTheForceEmote_1Enter'): anim_pose.anim_key('UseTheForceEmote_1Exit'),
-    anim_pose.anim_key('UseTheForceEmote_2Enter'): anim_pose.anim_key('UseTheForceEmote_2Exit'),
-    anim_pose.anim_key('VoilaEmote_1Enter'): anim_pose.anim_key('VoilaEmote_1Exit'),
-    anim_pose.anim_key('VoilaEmote_2Enter'): anim_pose.anim_key('VoilaEmote_2Exit'),
-    anim_pose.anim_key('WaitEmote_1Enter'): anim_pose.anim_key('WaitEmote_1Exit'),
-    anim_pose.anim_key('WaitEmote_2Enter'): anim_pose.anim_key('WaitEmote_2Exit'),
-    anim_pose.anim_key('WelcomeEmote_1Enter'): anim_pose.anim_key('WelcomeEmote_1Exit'),
-    anim_pose.anim_key('WelcomeEmote_2Enter'): anim_pose.anim_key('WelcomeEmote_2Exit'),
-    anim_pose.anim_key('WindPoseEmote_1Enter'): anim_pose.anim_key('WindPoseEmote_1Exit'),
-    anim_pose.anim_key('WindPoseEmote_2Enter'): anim_pose.anim_key('WindPoseEmote_2Exit'),
-    anim_pose.anim_key('WriteEmote_1Enter'): anim_pose.anim_key('WriteEmote_1Exit'),
-    anim_pose.anim_key('WriteEmote_2Enter'): anim_pose.anim_key('WriteEmote_2Exit'),
-}
+import solo_emotes
+SOLO_EMOTE_EXITS = {anim_pose.anim_key(enter): anim_pose.anim_key(exit_name)
+                    for enter, exit_name in solo_emotes.ENTER_TO_EXIT.items()}
 
 
 def _solo_action(function):
@@ -1120,7 +1021,7 @@ def _solo_action(function):
                         return None
                     return invoke()
         event = self.event
-        solo_play = (function.__name__ == "play" and args and
+        solo_play = (function.__name__ == "play" and args and not kwargs.get("one_shot_only") and
                      (anim_pose.anim_key(args[0]) if isinstance(args[0], str) else args[0]) in SOLO_EMOTE_EXITS)
         if (not solo_play and not isinstance(event, (anim_pose.ContinuousEmoteEvent, anim_pose.GroundSitEvent))
                 and getattr(self, "_solo_gate", None) is None):
@@ -1143,13 +1044,24 @@ def _home_seat_action(function):
     def guarded(self, *args, **kwargs):
         if function.__name__ == "_apply":
             cmd = args[0] if args else kwargs.get("cmd", {})
+            if not isinstance(cmd, dict):
+                return False
+            if cmd.get("pose") == "stop_emote":
+                # Handle before seat/route/game wrappers: a menu stop owns only its animation.
+                return self._stop_menu_emote()
+            if cmd.get("pose") == "anim" and cmd.get("menu_emote"):
+                game = getattr(self, "_minigame", None)
+                if ((game and game.active()) or self.social is not None or self._active_running()
+                        or self.sitting is not None or (cmd.get("name") in solo_emotes.ENTER_TO_EXIT and
+                        (self.motion is not None or self.follow is not None))):
+                    return False
             if cmd.get("pose") == "minigame":
                 game = getattr(self, "_minigame", None)
                 if not game:
                     return False
                 if (cmd.get("action") != "leave" and _os.environ.get("CLAUDEWORK_MINIGAME") == "1"
-                        and (isinstance(self.event, anim_pose.GroundSitEvent) or
-                             isinstance((getattr(self, "_solo_gate", None) or {}).get("event"), anim_pose.GroundGetUpEvent))):
+                        and (isinstance(self.event, (anim_pose.GroundSitEvent, anim_pose.ContinuousEmoteEvent)) or
+                             getattr(self, "_solo_gate", None) is not None)):
                     with self.__dict__.setdefault("_solo_lock", threading.RLock()):
                         if self._solo_defer(type(self)._apply, (cmd,), {}):
                             return True
@@ -1241,6 +1153,9 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         # account 由 long_runner 传进来；没传（老调用/离线测试）就沿用 pose.json 所在目录。
         global CONTROL_DIR
         CONTROL_DIR = _control_dir_for(control_path, account)
+        import uuid
+        self._desktop_account = account
+        self._desktop_room = uuid.uuid4().hex
         self.raw_seed = seed               # 录制原样（引擎没有覆盖时发的就是它）
         seed = with_appearance(social_pose.stand(seed))     # 归成站立；站姿/装扮按 control/attitude + control/outfit.json
         self.path, self.seed, self.tracker, self.log, self.stop = Path(control_path), seed, tracker, log, stop
@@ -1249,6 +1164,16 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         self._remember_chibi(seed)
         self.base = seed                   # 姿态底板（待机或举烛），动画字段由 post 按时间表覆盖
         self.last_mtime = None
+        self._stance_boot_ns = time.time_ns()
+        self._confirmed_attitude = None
+        try:
+            saved = int((CONTROL_DIR / "attitude").read_text(encoding="utf-8").strip())
+            if 0 <= saved <= 14 and attitude_of(seed) == saved:
+                self._confirmed_attitude = saved
+        except (OSError, ValueError, TypeError, IndexError):
+            pass
+        from stance_runtime import for_controller
+        self._stance_bridge = for_controller(account, stop, map_long_engine.POSE_OVERRIDE, attitude_of, log, self._desktop_generation)
         self.state = {"pose": "idle"}
         self.anim_lock = threading.Lock()
         self.event = None                  # 最近一次动画事件；结束后保持其“延续”状态，generation 只增不减
@@ -1368,12 +1293,14 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             if function.__name__ == "play" and args:
                 key = anim_pose.anim_key(args[0]) if isinstance(args[0], str) else args[0]
                 fx_selector = kwargs.get("fx_selector") if _emote_fx_enabled() else None
-                if key == event.key and (fx_selector is None or fx_selector == event.fx_selector):
+                if not kwargs.get("one_shot_only") and key == event.key and (fx_selector is None or fx_selector == event.fx_selector):
                     return True
-            if function.__name__ == "_apply" and args and args[0].get("pose") == "anim":
+            if (function.__name__ == "_apply" and args and args[0].get("pose") == "anim"
+                    and not args[0].get("one_shot_only")):
                 fx_selector = _requested_emote_fx(args[0])
                 if anim_pose.anim_key(args[0].get("name", "")) == event.key and (
                         fx_selector is None or fx_selector == event.fx_selector):
+                    solo_emotes.tag(event, args[0])
                     return True
             event = anim_pose.EmoteExitEvent(event.exit_key, event.stamp(), time.monotonic())
             self._solo_revision = getattr(self, "_solo_revision", 0) + 1
@@ -1553,6 +1480,51 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
                         function(self, *args, **kwargs)
                 except Exception as exc:
                     self.log("solo_emote_next_failed", action=function.__name__, error=str(exc)[:200])
+
+    def _desktop_generation(self):
+        """Controller identity plus confirmed tracker room. No replay while entering/changing rooms."""
+        tracker = getattr(self, "tracker", None)
+        if (getattr(tracker, "ready", False) is not True or
+                not getattr(self, "_desktop_room", None) or self.stop.is_set()):
+            return None
+        return format(int(self._desktop_room, 16) ^ tracker.room_generation, "032x")
+
+    def _stop_menu_emote(self):
+        with self.__dict__.setdefault("_solo_lock", threading.RLock()):
+            gate = getattr(self, "_solo_gate", None)
+            if self.social is not None or self._active_running():
+                return False
+            if isinstance(self.event, anim_pose.ContinuousEmoteEvent):
+                # Reuse the existing Exit barrier. No fake idle, timer or general pose=stop.
+                self._solo_defer(type(self)._stop_menu_emote, (), {})
+                return True
+            if gate and self.event is gate.get("event"):
+                work = gate.get("pending")
+                if work:
+                    fn, args, _, _ = work
+                    if fn.__name__ == "play" or (fn.__name__ == "_apply" and args and
+                            isinstance(args[0], dict) and args[0].get("pose") == "anim"):
+                        gate["pending"] = None  # stop a pending menu clip, not a deferred walk/game
+                return False
+            # Invalidate a once-only emote worker not yet started; never invoke broad
+            # movement cleanup or change the ground-sit cycle / candle state.
+            self._solo_revision = getattr(self, "_solo_revision", 0) + 1
+            once = getattr(self, "_once_action", None)
+            if once and once.get("kind") == "anim" and self.event is once.get("event"):
+                return self._once_finish(once, "menu_stop")
+            return False
+
+    def _menu_selection(self):
+        ev = self.event
+        if self.social is not None or self._active_running() or self.sitting is not None:
+            return None, None
+        if isinstance(ev, anim_pose.GroundSitEvent) and ev.published in (1, 2, 3):
+            return "坐姿", ev.published
+        if not isinstance(ev, anim_pose.ContinuousEmoteEvent) or ev.start is None:
+            return None, None
+        # Only publish actual controller ownership after at least one animation frame.
+        selection = getattr(ev, "menu_selection", None)
+        return selection or solo_emotes.catalog_selection(self.state.get("anim"))
 
     def _solo_start(self, key, label, fx_selector=None):
         """返回 True 表示目录里的单人持续动作已处理；完全没有超时收尾。"""
@@ -2130,23 +2102,32 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
 
     @_appearance_write
     def _set_attitude(self, value):
-        """在线换站姿：改种子和当前底板里装扮块的站姿值，马上开始发。"""
-        if not 0 <= value <= 14:
-            return
-        (CONTROL_DIR / "attitude").write_text(str(value), encoding="utf-8")
+        """Commit appearance only. Preserve an interaction's motion, hand and seating layers."""
+        if type(value) is not int or not 0 <= value <= 14:
+            return False
         old_seed = self.seed
-        self.seed = with_attitude(old_seed)
-        if self.base is old_seed or self.base == old_seed:
-            self.base = self.seed
-        else:
-            self.base = with_attitude(self.base)
-        self._set_override(map_long_engine.POSE_OVERRIDE.get("seed") if self.holding or self.social else self.base)
-        if not (self.holding or self.social):
-            self._set_override(self.base)
+        active = map_long_engine.POSE_OVERRIDE.get("seed") if self.holding or self.social else None
+        def updated(body):
+            out = _patch_attitude(body, value)
+            if attitude_of(out) != value:
+                raise ValueError("stance_actor_failed")
+            return set_outfit_counter(out)
+        seed = updated(old_seed)
+        base = seed if self.base == old_seed else updated(self.base)
+        live = updated(active) if active is not None and active != old_seed and active != self.base else (
+            seed if active == old_seed else base)
+        CONTROL_DIR.mkdir(parents=True, exist_ok=True)
+        _write_appearance_json(CONTROL_DIR / "attitude", value)
+        self._confirmed_attitude = value
+        self.seed, self.base = seed, base
+        self._set_override(live)
         sent = map_long_engine.POSE_OVERRIDE.get("seed") or self.raw_seed
-        self.log("attitude_set", value=value, sent_attitude=attitude_of(sent), sent_counter=outfit_counter_of(sent),
+        observed = attitude_of(sent)
+        self.log("attitude_set", value=value, sent_attitude=observed, sent_counter=outfit_counter_of(sent),
                  holding=bool(self.holding), social=self.social is not None, walking=self.motion is not None,
-                 override=("seed" in map_long_engine.POSE_OVERRIDE))   # 诊断：实际在发的那份 Actor
+                 override=("seed" in map_long_engine.POSE_OVERRIDE))
+        return observed == value
+
 
     @_appearance_write
     def _set_voice(self, value):
@@ -2203,6 +2184,13 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
     def _voice_counter_commit(self, gen):
         """voice 帧发出 0.45 s 后补一次外观计数 +1（真人节奏；gen 变了说明期间换图/又换声，作废）。"""
         try:
+            if (getattr(self, "stop", None) and self.stop.is_set()):
+                return
+            account = getattr(self, "_desktop_account", None)
+            if account:
+                import xg_account
+                if account != xg_account.active_id() or CONTROL_DIR != xg_account.state_dir(account):
+                    return
             if getattr(self, "_voice_gen", None) != gen:
                 return
             before = outfit_counter_of(self.seed)
@@ -2912,6 +2900,22 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
     def _set_override(self, body, *, force=False):
         o = map_long_engine.POSE_OVERRIDE
         body = self.seed if body is None else body
+        confirmed = getattr(self, "_confirmed_attitude", None)
+        if confirmed is not None:
+            # The same immutable Actor seed is frequently republished. Cache only the
+            # most recent identity; leave unfamiliar non-outfit body layouts intact.
+            cached = getattr(self, "_stance_seed_cache", None)
+            if cached and cached[0] == confirmed and cached[1] is body:
+                body = cached[2]
+            else:
+                original = body
+                try:
+                    got = attitude_of(body)
+                    if got is not None and got != confirmed:
+                        body = set_outfit_counter(_patch_attitude(body, confirmed))
+                except (ValueError, TypeError, IndexError, KeyError):
+                    body = original
+                self._stance_seed_cache = (confirmed, original, body)
         idle = (self.event is None and not (getattr(self, "_minigame", None) and self._minigame.active())
                 and self.motion is None and self.position == self.home
                 and self.heading is None and self.social is None and not self._active_running())
@@ -3195,16 +3199,18 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         return True if terrain is not None and getattr(adapter, "enabled", False) else None
 
     @_solo_action
-    def play(self, name_or_key, seconds=TAKE_CANDLE_SECONDS, *, fx_selector=None):
+    def play(self, name_or_key, seconds=TAKE_CANDLE_SECONDS, *, fx_selector=None, one_shot_only=False):
         """持续表情原路；一次性动画保存请求代次，旧启动线程不抢新动作。"""
         key=anim_pose.anim_key(name_or_key) if isinstance(name_or_key,str) else name_or_key
         if not _emote_fx_enabled():
             fx_selector = None
         fx_kwargs = {} if fx_selector is None else {"fx_selector": fx_selector}
-        if key in SOLO_EMOTE_EXITS and self.social is None and not self._active_running():
+        if not one_shot_only and key in SOLO_EMOTE_EXITS and self.social is None and not self._active_running():
             self._solo_revision=getattr(self,"_solo_revision",0)+1
             return self._play(key,float(seconds),str(name_or_key),self._solo_revision,**fx_kwargs)
         revision=getattr(self,"_solo_revision",0)
+        if one_shot_only:
+            fx_kwargs["one_shot_only"] = True
         thread_kwargs = {"kwargs": fx_kwargs} if fx_kwargs else {}
         threading.Thread(target=self._play,args=(key,float(seconds),str(name_or_key),revision,
             getattr(self,"_command_seq",0)),daemon=True,**thread_kwargs).start()
@@ -3896,7 +3902,7 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         self._set_override(self.base)
         self.state = {"pose": "idle"}
 
-    def _play(self, key, seconds, label, _solo_revision=None, _once_request=None, *, fx_selector=None):
+    def _play(self, key, seconds, label, _solo_revision=None, _once_request=None, *, fx_selector=None, one_shot_only=False):
         air=getattr(self,"_air_motion",None)
         if air is not None and self.motion is air:
             self.log("anim_skipped",anim=label,reason="air");return
@@ -3910,7 +3916,7 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
                 if _solo_revision is not None and _solo_revision!=getattr(self,"_solo_revision",0):return
                 if not _emote_fx_enabled():fx_selector=None
                 fx_kwargs={} if fx_selector is None else {"fx_selector":fx_selector}
-                if self._solo_start(key,label,**fx_kwargs):return
+                if not one_shot_only and self._solo_start(key,label,**fx_kwargs):return
                 prev=self.event.stamp() if self.event is not None else anim_pose.read(self.seed)
                 ev=anim_pose.EmoteOnceEvent(key,prev,time.monotonic(),seconds,**fx_kwargs)
                 action=self._once_begin(ev,"anim",label,_once_request)
@@ -4168,7 +4174,13 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
 
     def _shout_spawn(self, kind, action=None):
         """延迟光晕沿用原时序；已取消事件的Timer不再发旧SpawnShout。"""
+        room_epoch = LAST_EPOCH
+        room_generation = getattr(getattr(self, "tracker", None), "room_generation", None)
         def current():
+            if getattr(getattr(self, "tracker", None), "room_generation", None) != room_generation:
+                return False
+            if (getattr(self, "stop", None) and self.stop.is_set()) or LAST_EPOCH != room_epoch:
+                return False
             return action is None or (getattr(self,"_once_action",None) is action
                 and not action["cancel"].is_set() and self.event is action["event"])
         def send():
@@ -6646,13 +6658,24 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             self._set_outfit(*pending)
 
     def _poll(self):
+        bridge = getattr(self, "_stance_bridge", None)
+        if bridge is not None:
+            bridge.poll(self._set_attitude)
+        import desktop_actions
+        desktop_actions.poll_voice(self, CONTROL_DIR)
         if not self.path.exists():
             return
-        mtime = self.path.stat().st_mtime
+        mtime = self.path.stat().st_mtime_ns
         if mtime == self.last_mtime:
             return
         self.last_mtime = mtime
-        self._apply(json.loads(self.path.read_text(encoding="utf-8")))
+        cmd = json.loads(self.path.read_text(encoding="utf-8"))
+        if cmd.get("pose") in ("attitude", "voice", "shout", "desktop_voice") and mtime < getattr(self, "_stance_boot_ns", 0):
+            return  # A previous generation's one-shot command is not a new preference.
+        if "desktop_room" in cmd:
+            if not desktop_actions.current(self, cmd):
+                return
+        self._apply(cmd)
 
     @_home_seat_action
     @_solo_action
@@ -6811,13 +6834,19 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             self.state = {"pose": "candle", "target_slot": hex(slot), "target_origin": [round(v, 3) for v in origin]}
         elif cmd.get("pose") == "anim":
             fx_selector = _requested_emote_fx(cmd)
-            if fx_selector is None:
-                self.play(cmd["name"], cmd.get("seconds", TAKE_CANDLE_SECONDS))
-            else:
-                self.play(cmd["name"], cmd.get("seconds", TAKE_CANDLE_SECONDS), fx_selector=fx_selector)
+            opts = {} if fx_selector is None else {"fx_selector": fx_selector}
+            if cmd.get("one_shot_only") is True:
+                opts["one_shot_only"] = True
+            self.play(cmd["name"], cmd.get("seconds", TAKE_CANDLE_SECONDS), **opts)
+            if cmd.get("menu_emote"):
+                with self.__dict__.setdefault("_solo_lock", threading.RLock()):
+                    event = self.event
+                    if (isinstance(event, anim_pose.ContinuousEmoteEvent)
+                            and event.key == anim_pose.anim_key(cmd["name"])):
+                        solo_emotes.tag(event, cmd)
             return
         elif cmd.get("pose") == "attitude":
-            return self._set_attitude(int(cmd.get("value", 0)))
+            return self._set_attitude(cmd.get("value"))
         elif cmd.get("pose") == "outfit":
             return self._set_outfit(cmd.get("outfit") or {}, cmd.get("changes"))
         elif cmd.get("pose") == "explore":
@@ -6902,6 +6931,11 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             state.pop("ground_sit_current_level", None)
             state.pop("ground_sit_level", None)
             state.pop("ground_sit_note", None)
+        state["active_emote"], state["active_level"] = self._menu_selection()
+        state.update(desktop_room=self._desktop_generation(),
+                     desktop_account=getattr(self, "_desktop_account", None),
+                     desktop_voice_result=getattr(self, "_desktop_voice_result", None),
+                     attitude=getattr(self, "_confirmed_attitude", None))
         state["sitting"] = self.sitting is not None
         state["sitting_seat"] = self.sitting
         pending = getattr(self, "_sit_pending", None)
@@ -7102,7 +7136,10 @@ def attitude_of(body):
     import synth_capture
     o = _actor_obs(body)
     ids = synth_capture._index(o).get(OUTFIT_GROUP)
-    return o._tokens[ids[-1 - ATTITUDE_FROM_END]].value if ids else None
+    if not ids or len(ids) < 6:
+        return None
+    token = o._tokens[ids[-1 - ATTITUDE_FROM_END]]
+    return token.value if token.kind == "bits" and token.extent == 4 else None
 
 
 def voice_of(body):
@@ -7260,7 +7297,7 @@ def _owned_voice_ids():
     （红线：Actor 里也绝不出现小光没拥有的叫声，就算有人直接写 control/pose.json。）"""
     try:
         doc = json.loads((CONTROL_DIR / "voices_owned.json").read_text(encoding="utf-8"))
-        ids = {int(v) for v in doc.get("owned", []) if 0 <= int(v) <= 15}
+        ids = {int(v) for v in doc.get("owned", []) if type(v) is int and 0 <= v <= 15 and v not in (7, 11, 13, 15)}
     except (OSError, ValueError, TypeError, AttributeError):
         ids = set()
     return ids | {0}

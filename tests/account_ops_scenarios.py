@@ -61,7 +61,9 @@ class Cases(unittest.TestCase):
 
     def test_remark_response_never_contains_credentials(self):
         self.row.update(session='SECRET_SESSION',password='SECRET_PASSWORD')
-        result=login.cmd_remark({'account':'fixture-a','nickname':'测试号'})
+        client=Mock(config={});client.request.return_value={'ok':True,'remark':'测试号'}
+        with patch.object(login,'Client',return_value=client):
+            result=login.cmd_remark({'account':'fixture-a','nickname':'测试号'})
         self.assertTrue(result['ok']);self.assertNotIn('SECRET',json.dumps(result))
 
     def test_renew_exact_id_no_account_switch_or_secret_response(self):
@@ -77,16 +79,17 @@ class Cases(unittest.TestCase):
             with self.assertRaises(ValueError):login.cmd_renew({'account':'missing'})
             client.assert_not_called()
 
-    def test_live_account_is_not_renewed(self):
-        with patch.object(api.xg_account,'account_by_id',return_value=self.row),patch.object(api.xg_proc,'find_any_script',return_value=[{'pid':1}]),patch.object(api.xg_proc,'argv_of',return_value=['python','runner','--account','fixture-a']),patch.object(api,'account_cmd') as command:
+    def test_live_account_renewal_defers_to_broker_lease(self):
+        with patch.object(api.xg_account,'account_by_id',return_value=self.row),patch.object(api,'account_cmd',return_value={'ok':False,'error':'account_in_use'}) as command:
             result=api.renew_account('fixture-a')
-            self.assertFalse(result['ok']);self.assertIn('先让小光下线',result['message']);command.assert_not_called()
+            self.assertFalse(result['ok']);self.assertEqual(result['error'],'account_in_use')
+            command.assert_called_once_with('renew',{'account':'fixture-a'})
 
     def test_other_online_account_is_not_stopped(self):
         argv={1:['runner','--account=fixture-b'],2:['chat','--account','fixture-a'],3:['chat','--account','fixture-b']}
         with patch.object(api.xg_account,'account_by_id',return_value=self.row),patch.object(api.xg_proc,'find_any_script',return_value=[{'pid':1}]),patch.object(api.xg_proc,'find_script',return_value=[{'pid':2},{'pid':3}]),patch.object(api.xg_proc,'argv_of',side_effect=lambda pid:argv[pid]),patch.object(api.xg_proc,'terminate') as terminate,patch.object(api,'account_cmd',return_value={'ok':True}) as command,patch.object(api.xg_account,'cache_clear'):
             self.assertTrue(api.renew_account('fixture-a')['ok'])
-            terminate.assert_called_once_with(2,grace=3.0)
+            terminate.assert_not_called()
             command.assert_called_once_with('renew',{'account':'fixture-a'})
 
     def attempt(self,account='fixture-a',log_offset=0,started_at=None):
@@ -119,7 +122,8 @@ class Cases(unittest.TestCase):
             runtime.go(row['id'])
             attempt=paths.read_json(runtime.GO,{})
             self.assertEqual(attempt['account'],'fixture-a');self.assertGreater(attempt['started_at'],0)
-            client.return_value.session.assert_called_once_with('fixture-a');spawn.assert_called_once()
+            client.assert_not_called();spawn.assert_called_once()
+            self.assertEqual(spawn.call_args.args[0][-2:],['--selected-account','fixture-a'])
 
     def test_live_failure_hidden_during_new_start(self):
         with patch.object(runtime,'pids',return_value=[]),patch.object(runtime,'_json',return_value={}),patch.object(runtime,'startable_maps',return_value=[]),patch.object(runtime,'_records',return_value={}),patch.object(runtime,'going',return_value={'map':1}),patch.object(runtime,'startup_failure') as failure:

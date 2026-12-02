@@ -12,8 +12,6 @@ from pathlib import Path
 
 import xg_paths
 
-sys.path.insert(0, str(xg_paths.BOT_CODE))
-import long_runner as L  # noqa: E402
 from qfsky import outfit as O  # noqa: E402
 from qfsky.skyapi import SkyClient  # noqa: E402
 import xg_account  # noqa: E402  T24-2：备份按号存
@@ -44,8 +42,9 @@ def resolve(name):
     return ALIASES.get(name)
 
 
-def client():
-    a = L.load_account((ROOT / "control/active_account").read_text(encoding="utf-8").strip())
+def client(account_id=None):
+    from xg_auth_client import Client
+    a = Client().session(account_id or (ROOT / "control/active_account").read_text(encoding="utf-8").strip())
     return SkyClient(a["user_uuid"], a["session"], a["session2"], a.get("data_version") or "")
 
 
@@ -54,12 +53,52 @@ def current(c):
     return r, O.outfit_set(r)
 
 
+def set_checked(value, account_id, valid):
+    """Account-scoped checked profile update. No transport/cached identity fallback, no raw reply in results."""
+    if type(value) is not int or value not in STANCES:
+        raise RuntimeError("bad_stance")
+    from outfit_transaction import transaction
+    with transaction(xg_account.state_dir(account_id)):
+        if not valid():
+            raise RuntimeError("stance_stale")
+        c = client(account_id)
+        if not valid():
+            raise RuntimeError("stance_stale")
+        _reply, before = current(c)
+        if not isinstance(before, dict):
+            raise RuntimeError("outfit_read_failed")
+        updated = copy.deepcopy(before)
+        updated["attitude"] = value
+        if not valid():
+            raise RuntimeError("stance_stale")
+        reply = c.post(O.P_SET_OUTFIT, {"outfit": updated})
+        if (not isinstance(reply, dict) or reply.get("error") or reply.get("ok") is False
+                or reply.get("success") is False or reply.get("status") in ("error", "failed", "denied")
+                or reply.get("result") not in (None, "ok", "success")):
+            raise RuntimeError("outfit_rejected")
+        if not valid():
+            raise RuntimeError("stance_stale")
+        _reply, after = current(c)
+        if (not isinstance(after, dict) or isinstance(after.get("attitude"), bool)
+                or str(after.get("attitude")) != str(value)):
+            raise RuntimeError("outfit_mismatch")
+        if any(after.get(k) != before.get(k) for k, _ in O.OUTFIT_SLOTS):
+            raise RuntimeError("outfit_changed")
+
+
 def set_stance(value):
-    c = client()
+    from outfit_transaction import transaction
+    account = xg_account.active_id()
+    with transaction(xg_account.state_dir(account)):
+        return _set_legacy(value, account)
+
+
+def _set_legacy(value, account):
+    c = client(account)
     r, o = current(c)
     if o is None:
         raise RuntimeError("读不到当前装扮")
-    bk = xg_account.state_dir() / f"outfit_backup_{time.strftime('%m%d%H%M%S')}.json"
+    bk = xg_account.state_dir(account) / f"outfit_backup_{time.strftime('%m%d%H%M%S')}.json"
     bk.parent.mkdir(parents=True, exist_ok=True)
     bk.write_text(json.dumps(o, ensure_ascii=False), encoding="utf-8")
     new = copy.deepcopy(o)

@@ -255,7 +255,12 @@ def _account_view(a, active_id):
 
 
 def accounts_payload():
-    return account_cmd("list")
+    import account_renewal
+    result = account_cmd("list")
+    preference = account_renewal.enabled()
+    for account in result.get("accounts", []):
+        account["auto_renew_enabled"] = preference
+    return result
 
 
 def account_status():
@@ -303,7 +308,14 @@ def logs(limit):
 def status():
     owner = xg_account.owner_uuid()
     lv = xg_runtime.live(owner)
-    chat = chat_running()
+    from chat_presence import connected
+    chat_rows = xg_proc.find_script("bot/ai_companion.py")
+    chat = bool(chat_rows)
+    aid = xg_account.active_id()
+    try:
+        chat_connected = bool(aid and connected(xg_account.state_dir(aid), chat_rows, aid))
+    except (OSError, ValueError, TypeError):
+        chat_connected = False
     ai = ai_status()
     maps = [{"id": m["id"], "name": m["name"], "region": m["region"], "scene": m["scene"], "ready": True}
             for m in xg_runtime.startable_maps()]
@@ -311,7 +323,7 @@ def status():
     room = st.get("room") or {}
     offers = st.get("offers") or []
     return {
-        "online": lv["online"], "runner": lv["runner"], "chat": chat,
+        "online": lv["online"], "runner": lv["runner"], "chat": chat, "chatConnected": chat_connected,
         "startupError": lv.get("startupError"),
         "phase": "observing" if lv["online"] else None,
         "map": lv["map"], "mapName": lv["mapName"], "followOwner": True,
@@ -412,16 +424,14 @@ def delete_account(identity, confirm=False):
 
 
 def renew_account(identity):
-    # Rotate offline credentials only; never silently disconnect a live game.
+    # The broker decides lease ownership (also permits this device's live account).
+    if not isinstance(identity, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", identity):
+        return {"ok": False, "error": "invalid_account_id", "message": "账号标识无效，请刷新账号列表"}
     if not xg_account.account_by_id(identity):
-        return {"ok": False, "message": "没有这个账号，请先刷新账号列表"}
-    running = xg_proc.find_any_script(xg_runtime.RUN_SCRIPTS + xg_runtime.GO_SCRIPTS)
-    if any(account_process_matches(row, identity) for row in running):
-        return {"ok": False, "message": "该账号正在上线、换图或在线，请先让小光下线，再续期。"}
-    # A failed runner may leave its chat retry loop alive. Stop only this account's chat.
-    for row in xg_proc.find_script("bot/ai_companion.py"):
-        if account_process_matches(row, identity):
-            xg_proc.terminate(row["pid"], grace=3.0)
+        return {"ok": False, "error": "account_not_found", "message": "没有这个账号，请先刷新账号列表"}
+    pending = xg_runtime.going()
+    if pending and pending.get("account") == identity:
+        return {"ok": False, "error": "renew_in_progress", "message": "该账号正在上线或换图，请等待此次启动结束后再续期。"}
     out = account_cmd("renew", {"account": identity})
     if out.get("ok"):
         xg_account.cache_clear()
@@ -451,10 +461,11 @@ def stop_little_light():
 
 
 def go_map(map_id):
-    if xg_proc.find_script("bot/long_runner.py"):
+    switching = bool(xg_proc.find_script("bot/long_runner.py"))
+    if switching:
         stop_little_light()
         time.sleep(1)
-    return xg_runtime.go(int(map_id))
+    return xg_runtime.go(int(map_id), fresh_online=not switching)
 
 
 # ------------------------------------------------------------------ 生命周期
@@ -709,6 +720,21 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {"error": "forbidden"})
 
         api = path[len("/xiaoguang"):] if path.startswith("/xiaoguang") else path
+        if api in ("/api/chat/history", "/api/chat/status"):
+            if not self.same_origin():
+                return self.reply(403, {"error": "origin"})
+            from desktop_chat import handle_get
+            code, doc = handle_get(api.rsplit("/", 1)[1], parse_qs(u.query, keep_blank_values=True),
+                                   xg_account.active_id, xg_account.state_dir, None)
+            return self.reply(code, doc)
+        if api in ("/api/candle", "/api/stance", "/api/voices", "/api/actions", "/api/actions/state"):
+            if not self.same_origin():
+                return self.reply(403, {"error": "origin"})
+            import desktop_actions
+            try:
+                return self.reply(*desktop_actions.read_route(api, q))
+            except (OSError, ValueError, ImportError, RuntimeError):
+                return self.reply(503, {"ok": False, "message": "未能读取动作或房间状态"})
         if api == "/api/special-actions/speed":
             if not self.same_origin():
                 return self.reply(403, {"error": "origin"})
@@ -761,6 +787,9 @@ class Handler(BaseHTTPRequestHandler):
                                     "stored_key": ai_status().get("key_hint")})
         if api == "/status":
             return self.reply(200, status())
+        if api == "/api/accounts/auto-renew":
+            import account_renewal
+            return self.reply(*account_renewal.preference("get", {}))
         if api == "/accounts":
             return self.reply(200, accounts_payload())
         if api == "/api/device":
@@ -816,13 +845,20 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         u = urlsplit(self.path)
         path = u.path
+        action_route = path.removeprefix("/xiaoguang") in ("/api/candle", "/api/stance", "/api/voice",
+                                                               "/api/actions/stop", "/api/actions/play")
+        chat_send = path in ("/api/chat/send", "/xiaoguang/api/chat/send")
         speed_route = path in ("/api/special-actions/speed", "/xiaoguang/api/special-actions/speed")
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            raw = self.rfile.read(n) if 0 <= n <= (4096 if speed_route else 2 * 1024 * 1024) else b""
+            limit = 4096 if chat_send or action_route or speed_route else 2 * 1024 * 1024
+            if (action_route or chat_send) and not 0 < n <= limit:
+                self.close_connection = True
+                return self.reply(400, {"error": "bad_length"})
+            raw = self.rfile.read(n) if 0 <= n <= limit else b""
             # Speed has its own small, duplicate-key-rejecting decoder after the
             # standard cookie/origin/LOCK gates. Leave other endpoints unchanged.
-            data = {} if speed_route else json.loads(raw or b"{}")
+            data = {} if chat_send or speed_route or action_route else json.loads(raw or b"{}")
         except (ValueError, OSError):
             return self.reply(400, {"error": "bad_json"})
 
@@ -886,6 +922,37 @@ class Handler(BaseHTTPRequestHandler):
         if not LOCK.acquire(blocking=False):
             return self.reply(409, {"error": "busy", "message": "上一个操作还没完成"})
         try:
+            if api == "/api/chat/send":
+                from desktop_chat import decode_send, handle
+                try:
+                    data = decode_send(raw, n)
+                except (UnicodeError, ValueError):
+                    return self.reply(400, {"error": "invalid_request"})
+                from chat_presence import connected
+                def relay_online(aid):
+                    return connected(xg_account.state_dir(aid), xg_proc.find_script("bot/ai_companion.py"), aid)
+                code, doc = handle("send", data, xg_account.active_id, xg_account.state_dir, relay_online,
+                                   expected=self.headers.get("X-XG-Chat-Stream"))
+                return self.reply(code, doc)
+            if action_route:
+                try:
+                    def unique(items):
+                        doc = dict(items)
+                        if len(doc) != len(items):
+                            raise ValueError("duplicate")
+                        return doc
+                    if len(raw) != n or not self.headers["Content-Length"].isascii() or not self.headers["Content-Length"].isdigit():
+                        raise ValueError("length")
+                    data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+                    if not isinstance(data, dict):
+                        raise ValueError("not_object")
+                except (ValueError, RecursionError):
+                    return self.reply(400, {"error": "bad_json", "message": "动作请求格式不正确"})
+                import desktop_actions
+                try:
+                    return self.reply(*desktop_actions.write_route(api, data))
+                except (OSError, ImportError, ValueError, RuntimeError):
+                    return self.reply(503, {"ok": False, "message": "动作或控制状态未保存"})
             if speed_route:
                 import special_actions as special
                 try:
@@ -1106,15 +1173,34 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200 if ok else 500, {
                     "ok": ok, "message": "聊天已重启，新设置已生效" if ok else "重启聊天失败",
                     "detail": re.sub(r"\s+", " ", out)[-300:] if not ok else ""})
+            if api in ("/api/accounts/auto-renew", "/accounts/remark", "/accounts/renew", "/renew"):
+                def unique_fields(pairs):
+                    result = dict(pairs)
+                    if len(result) != len(pairs):
+                        raise ValueError("duplicate field")
+                    return result
+                try:
+                    if n < 0 or n > 4096 or n != len(raw):
+                        raise ValueError("invalid length")
+                    data = json.loads(raw or b"{}", object_pairs_hook=unique_fields)
+                except (ValueError, UnicodeError):
+                    return self.reply(400, {"ok": False, "error": "invalid_request"})
+            if api == "/api/accounts/auto-renew":
+                import account_renewal
+                return self.reply(*account_renewal.preference("set", data))
             if api in ("/renew", "/accounts/renew"):
-                identity = str(data.get("account") or xg_account.active_id()) if api == "/renew" else str(data.get("account") or "")
+                if (set(data) != {"account"} and not (api == "/renew" and not data)):
+                    return self.reply(400, {"ok": False, "error": "invalid_request", "message": "续期请求参数不正确"})
+                identity = data["account"] if "account" in data else xg_account.active_id()
                 out = renew_account(identity)
                 return self.reply(200 if out.get("ok") else 409, out)
             if api == "/accounts/delete":
                 out = delete_account(data.get("account"), data.get("confirm"))
                 return self.reply(200 if out.get("ok") else 409, out)
             if api == "/accounts/remark":
-                out = account_cmd("remark", {"account": data.get("account"), "nickname": data.get("nickname", "")})
+                if set(data) != {"account", "nickname"} or not isinstance(data["nickname"], str):
+                    return self.reply(400, {"ok": False, "error": "invalid_request", "message": "备注请求参数不正确"})
+                out = account_cmd("remark", {"account": data["account"], "nickname": data["nickname"]})
                 return self.reply(200 if out.get("ok") else 400, out)
             if api == "/memory/reset":
                 scope = "all" if data.get("scope") == "all" else "chat"
@@ -1164,6 +1250,8 @@ class Handler(BaseHTTPRequestHandler):
                 xg_paths.OWNER_UUID.write_text(uuid + "\n", encoding="utf-8")
                 return self.reply(200, {"ok": True, "message": "已设为哥哥，下次上线生效"})
             if api == "/accounts/select":
+                if xg_runtime.going():
+                    return self.reply(409, {"ok": False, "error": "startup_pending", "message": "正在上线或换图，请稍后再切换账号。"})
                 from xg_auth_client import Client, AuthError
                 try:
                     Client().session(str(data.get("account", "")))

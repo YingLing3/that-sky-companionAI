@@ -164,9 +164,15 @@ class MapLongEngine:
         if os.environ.get('CLAUDEWORK_LONG')=='1':
             post=POSE_OVERRIDE.get('post')
             if post:
-                try:return post(body)
-                except Exception:return body
-        return body
+                try:body=post(body)
+                except Exception:pass
+        # Only tick's freshly rendered *own* Actor passes here, before writer.update.
+        # Apply last: never feed this visual overlay back into pose caches or seeds.
+        try:
+            from candle_flag import patch_body
+            return patch_body(body)
+        except Exception:
+            return body  # optional cosmetic module; ordinary sending must still work
 
     def tick(self,now):
         try:

@@ -1,7 +1,7 @@
 {
   "base_version": "1.0.5",
-  "release": "1.0.5-desktop-ui.10.2-terrainfix.23",
-  "client_revision": "r10.2-terrainfix.23",
+  "release": "1.0.5-desktop-ui.10.2-terrainfix.24",
+  "client_revision": "r10.2-terrainfix.24",
   "frontend": "Twilight cloud-sea redesign (night/dawn themes, starfield, motion layer) over preserved r9 controls and APIs",
   "baseline_source_commit": "78f1d73e7b3e73b3f32d0d706405346dc196c590",
   "current_revision_verification": {
@@ -10,8 +10,8 @@
     "external_services_used": false,
     "published": false,
     "source_tests_status": "completed_with_skips",
-    "source_unittest_cases_run": 1358,
-    "source_unittest_cases_passed": 1357,
+    "source_unittest_cases_run": 1400,
+    "source_unittest_cases_passed": 1399,
     "source_unittest_cases_failed": 0,
     "source_unittest_cases_skipped": 1,
     "candidate_live_game_retested": false,
@@ -1509,6 +1509,22 @@
       "failing_modules": []
     },
     "summary": "新增特殊动作：坐姿 1–3 级（原地坐/蹲/躺）、躲猫猫与掰手腕（小光可发起或加入主人的局，按真人速度连点，当鬼会巡找），掰手腕五档速度（很快 15–20 次/秒）；本地控制台新增特殊动作页。",
+    "finished_by": "Codex",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.24": {
+    "date": "2026-12-02",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.24",
+    "tests": {
+      "modules": 1,
+      "run": 1400,
+      "failed": 0,
+      "skipped": 1,
+      "passed": 1399,
+      "failing_modules": []
+    },
+    "summary": "同步安卓版改进：举蜡烛 / 举没火的蜡烛开关；站姿切换修复；叫声点一下叫、长按大叫；持续动作一直保持并新增停止按钮；没填 AI Key 也能在游戏里显示在线；游戏号自动续期与手动续期。",
     "finished_by": "Codex",
     "deployed": false,
     "published": false

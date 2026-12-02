@@ -180,7 +180,7 @@ class AISyncTests(unittest.TestCase):
         def chat(msgs, **_):
             messages.append(copy.deepcopy(msgs))
             return {'content': model_text}
-        bot.llm = types.SimpleNamespace(chat=chat)
+        bot.llm = types.SimpleNamespace(configured=True, chat=chat)
         bot.format_reply = lambda raw: [raw]
         bot.send = lambda *_, **kw: {'status': 'submitted'}
         actions = []

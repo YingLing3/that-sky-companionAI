@@ -169,7 +169,7 @@ def build_from_cache(profile, explicit_fields, *, frame=True):
             _os.path.join(_os.environ.get('XG_DATA_DIR') or _os.environ.get('SKY_AI_ROOT') or '.', 'runtime', 'private', 't90_dayhub_blob.bin'))
     _t94_want = 'open'
     if (native['level_id'] == 2394719185
-            and _os.environ.get('SKY_T94_DAYHUB_AUTO', '1') != '0'):
+            and _os.environ.get('SKY_T94_DAYHUB_AUTO', '0') != '0'):
         _t94_want = _T94['pref'] or ('open' if _t94_variant(profile) in _T94_OPEN_VARIANTS else 'closed')
         _T94['last'] = _t94_want
         if _t94_want == 'closed':

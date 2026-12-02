@@ -33,6 +33,7 @@ import time
 from pathlib import Path
 
 import xg_paths
+from outfit_transaction import serialized
 
 try:                                        # T24-2：按号存（5b12 还是 control/）
     import xg_account
@@ -88,6 +89,8 @@ KEY_ZH = {"CharSkyKid_Prop_None": "空背饰"}
 # 中文：work9 在客户端简中里查到的官方名（物品名 / 先祖名）；没有官方专名的照实写“无独立官方名”。
 # unlock：永久拥有的解锁内部名；0 Default 是天然默认值，不需要解锁。
 # short：聊天里“XX叫声”的短称呼；colloquial：常用俗称（用于回复/列表）。
+BADGE_ONLY_VOICES = frozenset({7, 11, 13, 15})
+
 VOICES = [
     {"id": 0, "en": "Default", "zh": "默认", "short": "默认", "colloquial": "默认叫声",
      "unlock": None, "aliases": ("默认", "默认叫声", "普通", "普通叫声", "原本", "原来", "初始", "default")},
@@ -338,6 +341,7 @@ class Wardrobe:
             self.control = xg_account.state_dir(root=self.root)     # 按号：5b12=control/，其它号=control/accounts/<id>/
         else:
             self.control = self.root / "control"
+        self.control = self.control.resolve()  # fixed account directory shared by profile writers
         if name_table:
             table = Path(name_table)
         else:
@@ -391,9 +395,14 @@ class Wardrobe:
             rows = data.get("unlocks") if isinstance(data, dict) else None
             if rows is None and isinstance(resp, dict):
                 rows = resp.get("unlocks")
-            names = [r.get("name") for r in (rows or []) if isinstance(r, dict) and r.get("name")]
-            if not names:
-                self.last_error = "unlocks_empty_or_failed"
+            # An authenticated, successful empty list is not a transport error:
+            # new accounts still own the default voice. Malformed/failed responses stay unknown.
+            clean = (isinstance(resp, dict) and not resp.get("error") and resp.get("ok") is not False
+                     and resp.get("success") is not False and resp.get("status") not in ("error","failed","denied")
+                     and isinstance(rows, list) and all(isinstance(r, dict) and isinstance(r.get("name"), str)
+                                                       and r["name"] for r in rows))
+            self.last_error = None if clean else "unlocks_empty_or_failed"
+            names = [r["name"] for r in rows] if clean else []
         self._unlocks, self._unlocks_at, self._unlocks_client = set(names), now, self.client
         return self._unlocks
 
@@ -488,7 +497,8 @@ class Wardrobe:
         names = self.load_unlocks()
         out = []
         for v in VOICES:
-            owned = int(v["id"]) == 0 or bool(v.get("unlock") and v["unlock"] in names)
+            owned = int(v["id"]) not in BADGE_ONLY_VOICES and (
+                int(v["id"]) == 0 or bool(v.get("unlock") and v["unlock"] in names))
             out.append(dict(v, owned=owned))
         return out
 
@@ -732,6 +742,7 @@ class Wardrobe:
     def _backup_name(self):
         return f"outfit_backup_{time.strftime('%Y%m%d_%H%M%S')}_{int(time.time() * 1000) % 1000:03d}.json"
 
+    @serialized
     def apply(self, plan=None, request=None):
         """备份 → set_outfit（整套）→ 再读回核对。plan/request 二选一。"""
         if plan is None:
@@ -748,7 +759,10 @@ class Wardrobe:
             elif not self.is_owned(slot, to, current, owned):
                 return {"ok": False, "reason": "not_owned", "message": f"我没有{self.name_of(to)}呢"}
         if plan.get("action") == "restore":
-            new = copy.deepcopy(plan["outfit"])
+            new = copy.deepcopy(current)
+            for slot, _label in SLOTS:
+                if slot in plan["outfit"]:
+                    new[slot] = copy.deepcopy(plan["outfit"][slot])
             for slot, _label in SLOTS:              # 恢复的那套也必须每件都还拥有
                 fid = _id_of(new.get(slot))
                 if fid and not self.is_owned(slot, fid, current, owned):
@@ -795,6 +809,7 @@ class Wardrobe:
                 "before": current, "after": after, "changes": changes, "mismatches": mismatches,
                 "response": str(resp)[:300]}
 
+    @serialized
     def apply_voice(self, plan=None, request=None):
         """备份 → set_outfit（整套，只改 voice）→ 再读回核对。
 
@@ -853,6 +868,7 @@ class Wardrobe:
                 "changes": [{"slot": "voice", "from": cur, "to": vid}],
                 "mismatches": mismatches, "response": str(resp)[:300]}
 
+    @serialized
     def restore(self, backup_path):
         """从 control/outfit_backup_*.json 整套写回（只认 control 目录下的备份名）。"""
         p = Path(backup_path)
@@ -872,17 +888,16 @@ class Wardrobe:
         if not isinstance(old, dict):
             return {"ok": False, "reason": "bad_backup", "message": "备份格式不对"}
         current = self.current(force=True)
-        self.control.mkdir(parents=True, exist_ok=True)
-        cur_backup = self.control / self._backup_name()
-        cur_backup.write_text(json.dumps(current, ensure_ascii=False, indent=1), encoding="utf-8")
-        resp = self.client.post(P_SET_OUTFIT, {"outfit": copy.deepcopy(old)})
-        after = self.current(force=True)
-        mism = [{"slot": s, "want": _id_of(old.get(s)), "got": _id_of(after.get(s))}
-                for s, _l in SLOTS if _id_of(old.get(s)) != _id_of(after.get(s))]
-        return {"ok": not mism, "reason": "ok" if not mism else "verify_failed",
-                "message": "恢复好啦～" if not mism else "恢复了但读回来对不上",
-                "backup_of_current": str(cur_backup), "after": after, "mismatches": mism,
-                "response": str(resp)[:300]}
+        # A clothing backup is not an entitlement to roll back a newer voice/stance.
+        # Reuse the checked restore path while this account's lock is still held.
+        plan = {"ok": True, "action": "restore", "outfit": old,
+                "changes": [{"slot": slot, "from": _id_of(current.get(slot)), "to": _id_of(old[slot])}
+                            for slot, _ in SLOTS if slot in old and _id_of(current.get(slot)) != _id_of(old[slot])],
+                "message": "恢复好啦～"}
+        result = self.apply(plan)
+        if result.get("backup"):
+            result["backup_of_current"] = result["backup"]
+        return result
 
     # ---------- 展示 ----------
     def list_lines(self, max_len=48, max_parts=3):
@@ -926,13 +941,11 @@ class Wardrobe:
 
 
 # ---------- 命令行：真机用（测试不碰这里） ----------
-def _make_client():
+def _make_client(account_id=None):
     root = Path(os.environ.get("SKY_ROOT") or xg_paths.DATA)
-    sys.path.insert(0, str(xg_paths.QFSKY_CODE.parent))
-    sys.path.insert(0, str(xg_paths.BOT_CODE))
-    import long_runner as L
+    from xg_auth_client import Client
     from qfsky.skyapi import SkyClient
-    acc = L.load_account((root / "control/active_account").read_text(encoding="utf-8").strip())
+    acc = Client().session(account_id or (root / "control/active_account").read_text(encoding="utf-8").strip())
     return root, SkyClient(acc["user_uuid"], acc["session"], acc["session2"], acc.get("data_version") or "")
 
 

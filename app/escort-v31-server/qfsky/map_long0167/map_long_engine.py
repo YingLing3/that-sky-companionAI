@@ -316,7 +316,14 @@ class MapLongEngine:
             # current pose as an unsaved raw frame between saves, never stall
             # motion just because ACKs were lost. No baseline is inferred.
             snapshot=bytes((0,0,_fnv8(body)))+body
-        return Frame(14,bytes((3,self._epoch,0))+snapshot)
+        frame = Frame(14,bytes((3,self._epoch,0))+snapshot)
+        # Observe the final body after pose/candle post and frame construction. This
+        # local encoder receipt is not a network ACK or proof of another client's view.
+        observe = POSE_OVERRIDE.get("stance_observer")
+        if observe is not None:
+            try: observe(body)
+            except Exception: pass
+        return frame
     def _ack(self):
         return Frame(14,bytes((14,self._epoch,0,self._player.acknowledgment,
             self._scene._receiver.level_snapshot_state.acknowledgment)))
@@ -345,9 +352,14 @@ class MapLongEngine:
         if os.environ.get('CLAUDEWORK_LONG')=='1':
             post=POSE_OVERRIDE.get('post')
             if post:
-                try:return post(body)
-                except Exception:return body
-        return body
+                try:body=post(body)
+                except Exception:pass
+        # Claude 12-02：安卓/电脑实际跑的是这份 escort-v31 覆盖层引擎，举蜡烛挂钩也要加在这里（与原版一致）。
+        try:
+            from candle_flag import patch_body
+            return patch_body(body)
+        except Exception:
+            return body
 
     def tick(self,now):
         try:
