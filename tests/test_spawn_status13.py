@@ -138,30 +138,8 @@ class StatusTests(unittest.TestCase):
             self.assertTrue(self.certify()["certified"])
         check.assert_called_once()
 
-    def wizard(self, inventory):
-        source = (APP / "launcher/wizard.py").read_text(encoding="utf-8")
-        fn = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == "catalog_status")
-        namespace = {"active_account": lambda: ACCOUNT, "_current_game_profile": lambda: PROFILE,
-                     "_reset_doc": lambda: {}, "_reset_steps": lambda reset, account: [],
-                     "tasks": types.SimpleNamespace(current=lambda: {}),
-                     "_capture_inventory": lambda profile: inventory,
-                     "_accounts": lambda: [{"id": ACCOUNT, "user_uuid": UUID}],
-                     "xg_paths": types.SimpleNamespace(DATA=self.data)}
-        exec(compile(ast.Module(body=[fn], type_ignores=[]), "<wizard-catalog-status>", "exec"), namespace)
-        return namespace["catalog_status"]
 
-    def test_launcher_keeps_old_capture_gate_before_directory_check(self):
-        with mock.patch.object(catalog_state, "certify", side_effect=AssertionError("must not run")):
-            row = self.wizard({"stale": [{"version": "0.16.7"}], "current": []})()
-        self.assertEqual(row["code"], "capture_stale")
-        self.assertNotEqual(row["message"], MESSAGE)
 
-    def test_launcher_passes_through_exact_directory_notice(self):
-        expected = {"certified": False, "state": "stale", "code": CODE, "message": MESSAGE}
-        with mock.patch.object(catalog_state, "certify", return_value=expected) as check:
-            row = self.wizard({"stale": [], "current": [{"scene": "CandleSpace"}]})()
-        self.assertEqual(row, expected)
-        check.assert_called_once_with(self.data, ACCOUNT, UUID, PROFILE)
 
     def runtime_fixture(self, stale=False, other_error=False):
         # Actual _entry_for and _verify_all are used. Synthetic profile bytes
@@ -225,77 +203,6 @@ class StatusTests(unittest.TestCase):
         self.assertNotEqual(row["message"], MESSAGE)
         self.assertIn((1, None), seen)
         self.assertIn((int(mid), "qianniaocheng"), seen)
-
-
-class ResourcePageTests(unittest.TestCase):
-    def view(self, summary, task=None, error=""):
-        node = ROOT / "runtime/node/node.exe"
-        self.assertTrue(node.is_file())
-        code = r"""
-const fs=require('fs'),vm=require('vm');
-const s=fs.readFileSync(process.argv[1],'utf8');
-const begin=s.indexOf('// RESOURCE_WORKFLOW_MODEL_BEGIN'),end=s.indexOf('// RESOURCE_WORKFLOW_MODEL_END');
-if(begin<0||end<=begin)throw new Error('model markers missing');
-const ctx={};vm.createContext(ctx);
-vm.runInContext(s.slice(begin,end)+';globalThis.view=resourceStatus.catalogView;',ctx);
-const input=JSON.parse(process.argv[2]);
-console.log(JSON.stringify(ctx.view(input.summary,input.task,input.error)));
-"""
-        result = subprocess.run([str(node), "-e", code, str(APP / "web/desktop.js"),
-                                 json.dumps({"summary": summary, "task": task, "error": error})],
-                                capture_output=True, text=True, encoding="utf-8", timeout=20)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        return json.loads(result.stdout)
-
-    def summary(self, **changes):
-        value = {"account": ACCOUNT, "catalog": {"account": ACCOUNT, "certified": False,
-                 "code": CODE, "message": MESSAGE}, "capture": {"stale": [], "recorded": ["CandleSpace"]}}
-        value.update(changes)
-        return value
-
-    def test_old_directory_notice_visible(self):
-        row = self.view(self.summary())
-        self.assertEqual(row["state"], "waiting")
-        self.assertEqual(row["message"], MESSAGE)
-        self.assertIn("主出生点保持原义", row["detail"])
-        self.assertIsNone(row["progress"])
-
-    def test_new_directory_green_requires_real_certificate(self):
-        row = self.view(self.summary(catalog={"account": ACCOUNT, "certified": True, "code": "", "maps": 115, "variants": 1}))
-        self.assertEqual(row["state"], "success")
-        self.assertEqual(row["progress"]["value"], 100)
-
-    def test_historical_task_success_cannot_hide_old_directory(self):
-        row = self.view(self.summary(), {"task": {"kind": "catalog", "ok": True, "running": False},
-                                        "meta": {"account": ACCOUNT}})
-        self.assertEqual(row["message"], MESSAGE)
-        self.assertNotEqual(row["state"], "success")
-
-    def test_running_task_keeps_progress(self):
-        row = self.view(self.summary(), {"task": {"kind": "catalog", "running": True, "done": 1, "total": 5}})
-        self.assertEqual(row["state"], "running")
-        self.assertEqual(row["progress"]["value"], 20)
-
-    def test_task_failure_is_not_overwritten(self):
-        row = self.view(self.summary(), {"task": {"kind": "catalog", "running": False, "ok": False, "error": "synthetic capture failure"}})
-        self.assertEqual(row["state"], "error")
-        self.assertEqual(row["message"], "synthetic capture failure")
-
-    def test_old_capture_notice_precedes_placement_notice(self):
-        row = self.view(self.summary(capture={"stale": [{"version": "0.16.7"}], "recorded": [], "current_version": "0.16.8"}))
-        self.assertIn("重新录", row["message"])
-        self.assertNotEqual(row["message"], MESSAGE)
-
-    def test_other_account_or_missing_account_never_shows_placement_notice(self):
-        for account in ("", "other-account"):
-            with self.subTest(account=account):
-                row = self.view(self.summary(account=account))
-                self.assertNotEqual(row["message"], MESSAGE)
-
-    def test_transport_error_remains_visible(self):
-        row = self.view(self.summary(), error="synthetic status request error")
-        self.assertEqual(row["state"], "error")
-        self.assertEqual(row["message"], "synthetic status request error")
 
 
 if __name__ == "__main__":

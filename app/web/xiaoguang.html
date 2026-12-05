@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="/static/style.css?v=20261108-w4">
 <link rel="stylesheet" href="/static/xiaoguang.css?v=20261108-w4">
 <link rel="stylesheet" href="/static/standalone.css?v=20261108-w4">
-<script src="/static/xiaoguang.js?v=20261108-w4b" defer></script>
+<script src="/static/xiaoguang.js?v=t131" defer></script>
 <script src="/static/ai_settings.js?v=20261108-w4b" defer></script>
-<script src="/static/w4b.js?v=t114b" defer></script>
+<script src="/static/w4b.js?v=t131" defer></script>
 </head>
 <body>
 <svg class="ui-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs><symbol id="sp-mark" viewBox="0 0 24 24"><path d="m12 3 8 5v8l-8 5-8-5V8l8-5Z"/><path d="m4 8 8 5 8-5M12 13v8"/></symbol><symbol id="sp-refresh" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 15.4-6.4L21 7M21 2v5h-5M21 13a9 9 0 0 1-15.4 6.4L3 17M3 22v-5h5"/></symbol><symbol id="sp-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06A2 2 0 1 1 7.07 4.2l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"/></symbol></defs></svg>
@@ -62,7 +62,8 @@
         <div class="xg-mapgroups" id="mapgroups"></div>
         <div class="maps" id="maps" role="radiogroup" aria-label="地图" hidden></div>
         <p class="input-note xg-maps-note" id="maps-note"></p>
-        <label class="switch" id="join-wrap"><input type="checkbox" id="join" checked><span class="track"><span class="knob"></span></span><span>自动进哥哥所在的房间</span></label>
+        <a class="button quiet small" href="/wizard#starter">准备开局数据</a>
+        <label class="switch" id="join-wrap"><input type="checkbox" id="join" checked><span class="track"><span class="knob"></span></span><span>自动进主人所在的房间</span></label>
         <div class="section-actions">
           <button class="button primary" id="b-start" type="button">上线</button>
           <button class="button secondary" id="b-restart" type="button">换图 / 重连</button>
@@ -77,7 +78,7 @@
       <section class="surface" aria-labelledby="st-title">
         <div class="section-heading"><div><span class="eyebrow">状态</span><h2 id="st-title">此刻</h2></div></div>
         <dl class="facts">
-          <div><dt id="f-follow-label">跟随哥哥</dt><dd id="f-follow">—</dd></div>
+          <div><dt id="f-follow-label">跟随主人</dt><dd id="f-follow">—</dd></div>
           <div><dt>本次上线</dt><dd id="f-since">—</dd></div>
           <div><dt>登录态</dt><dd id="f-session">—</dd></div>
           <div><dt>版本</dt><dd id="f-version">—</dd></div>
@@ -88,7 +89,7 @@
 
     <section class="surface" aria-labelledby="persona-title">
       <div class="section-heading"><div><span class="eyebrow">人设</span><h2 id="persona-title">小光的性格</h2></div></div>
-      <p class="input-note">点一下就切换，下一句话生效，不用重新上线。只认哥哥、不说违规词、诚实承认是 AI 这些规则对所有人设都一样。</p>
+      <p class="input-note">点一下就切换，下一句话生效，不用重新上线。只认主人、不说违规词、诚实承认是 AI 这些规则对所有人设都一样。</p>
       <div class="maps personas" id="personas" role="radiogroup" aria-label="人设"></div>
       <div class="persona-editor">
         <label class="acct-field"><span>名字</span><input id="persona-name" maxlength="20" placeholder="比如：毒舌闺蜜"></label>
@@ -132,11 +133,11 @@
     <section class="surface" aria-labelledby="owner-title">
       <div class="section-heading"><div><span class="eyebrow t-title">哥哥</span><h2 id="owner-title">谁是<b class="t-title">哥哥</b></h2></div>
         <button class="button quiet small" id="b-friends" type="button"><svg class="ui-icon" viewBox="0 0 24 24"><use href="#sp-refresh"></use></svg>刷新好友</button></div>
-      <p class="input-note">从当前小光号的好友里选一个人当哥哥（双人互动直接接受、别人的互动要他同意、跟随他进房间）。记的是这个人本身，换小光号也认得，只要新号也加了他好友。</p>
+      <p class="input-note">从当前小光号的好友里选一个人当主人（双人互动直接接受、别人的互动要他同意、跟随他进房间）。记的是这个人本身，换小光号也认得，只要新号也加了他好友。</p>
       <p class="form-message warn" id="owner-warn" hidden></p>
       <ul class="acct-list" id="friends"></ul>
       <p class="input-note xg-msg" id="owner-msg" role="status" aria-live="polite"></p>
-      <div class="xg-titlebar"><label for="title-input">小光怎么称呼他</label><input class="xg-mapq xg-title-input" id="title-input" maxlength="6" placeholder="例如 哥哥、姐姐、宝宝" autocomplete="off"><button class="button secondary small" id="b-title" type="button">保存称呼</button></div>
+      <div class="xg-titlebar"><label for="title-input">小光怎么称呼 TA</label><input class="xg-mapq xg-title-input" id="title-input" maxlength="6" placeholder="例如 哥哥、姐姐、宝宝" autocomplete="off"><button class="button secondary small" id="b-title" type="button">保存称呼</button></div>
       <p class="input-note xg-msg" id="title-msg" role="status" aria-live="polite">只能 1～6 个汉字、字母或数字；会按游戏聊天审核规则检查，像“主人”这类发不出去的词不能用。</p>
     </section>
 
@@ -210,21 +211,6 @@
       <ol class="chat" id="chat"></ol>
     </section>
 
-    <section class="surface" aria-labelledby="cap-title">
-      <div class="section-heading compact"><div><span class="eyebrow">MuMu 本机</span><h2 id="cap-title">录图</h2></div><a class="button quiet small" href="/wizard#capture">打开向导</a></div>
-      <p class="input-note">在 MuMu 里用当前小光号走进遇境（或其他图），站稳别动，点“开始录图”。录完会在本机登记；遇境且这个号还没有地图目录时会自动生成。</p>
-      <div class="section-actions">
-        <button class="button primary small" id="b-cap-start" type="button">开始录图</button>
-        <button class="button danger small" id="b-cap-stop" type="button" hidden>停止录图</button>
-        <span class="input-note xg-msg" id="cap-msg" role="status" aria-live="polite"></span>
-      </div>
-      <dl class="facts">
-        <div><dt>状态</dt><dd id="cap-state">—</dd></div>
-        <div><dt>MuMu</dt><dd id="cap-mumu">—</dd></div>
-        <div><dt>当前图</dt><dd id="cap-scene">—</dd></div>
-        <div><dt>已录</dt><dd id="cap-recorded">—</dd></div>
-      </dl>
-    </section>
   </div>
 </main>
 

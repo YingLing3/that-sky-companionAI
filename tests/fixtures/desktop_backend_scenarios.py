@@ -168,7 +168,7 @@ class TitleTests(unittest.TestCase):
             with self.assertRaises(textcheck.RulesUnavailable): textcheck.Engine()
             ok,msg=owner_title.set_title('姐姐')
         self.assertTrue(ok);self.assertEqual(owner_title.get(),'姐姐')
-        self.assertIn('未进行本地词表审核',msg)
+        self.assertIn('没有检查违规词',msg)
         self.assertNotIn('审核通过',msg)
     def test_13_real_compile_failure_fail_closed(self):
         rules=write_synthetic_rules(D/'invalid_rules',invalid=True)
@@ -246,11 +246,11 @@ class TitleTests(unittest.TestCase):
             code,out=request('POST','/xiaoguang/owner/title',{'title':'姐姐','check':True})
             self.assertEqual(code,200);self.assertTrue(out['ok'])
             self.assertEqual(owner_title.get(),'哥哥')
-            self.assertIn('基本格式校验',out['message']);self.assertIn('未进行本地词表审核',out['message'])
+            self.assertIn('基本格式校验',out['message']);self.assertIn('没有检查违规词',out['message'])
             self.assertNotIn('审核通过',out['message'])
             code,out=request('POST','/owner/title',{'title':'姐姐'})
             self.assertEqual(code,200);self.assertTrue(out['ok']);self.assertEqual(out['title'],'姐姐')
-            self.assertIn('未进行本地词表审核',out['message']);self.assertNotIn('审核通过',out['message'])
+            self.assertIn('没有检查违规词',out['message']);self.assertNotIn('审核通过',out['message'])
             self.assertFalse(out['restart_required']);self.assertEqual(owner_title.get(),'姐姐')
 
     def test_30_missing_rules_http_shape_and_reserved_still_rejected(self):

@@ -1,7 +1,7 @@
 {
   "base_version": "1.0.5",
-  "release": "1.0.5-desktop-ui.10.2-terrainfix.24",
-  "client_revision": "r10.2-terrainfix.24",
+  "release": "1.0.5-desktop-ui.10.2-terrainfix.30",
+  "client_revision": "r10.2-terrainfix.30",
   "frontend": "Twilight cloud-sea redesign (night/dawn themes, starfield, motion layer) over preserved r9 controls and APIs",
   "baseline_source_commit": "78f1d73e7b3e73b3f32d0d706405346dc196c590",
   "current_revision_verification": {
@@ -10,10 +10,10 @@
     "external_services_used": false,
     "published": false,
     "source_tests_status": "completed_with_skips",
-    "source_unittest_cases_run": 1400,
-    "source_unittest_cases_passed": 1399,
+    "source_unittest_cases_run": 1175,
+    "source_unittest_cases_passed": 1173,
     "source_unittest_cases_failed": 0,
-    "source_unittest_cases_skipped": 1,
+    "source_unittest_cases_skipped": 2,
     "candidate_live_game_retested": false,
     "backend_smoke_passed": false,
     "exe_host_rebuilt": false,
@@ -1526,6 +1526,102 @@
     },
     "summary": "同步安卓版改进：举蜡烛 / 举没火的蜡烛开关；站姿切换修复；叫声点一下叫、长按大叫；持续动作一直保持并新增停止按钮；没填 AI Key 也能在游戏里显示在线；游戏号自动续期与手动续期。",
     "finished_by": "Codex",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.25": {
+    "date": "2026-12-03",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.25",
+    "tests": {
+      "modules": 1,
+      "run": 1429,
+      "failed": 0,
+      "skipped": 1,
+      "passed": 1428,
+      "failing_modules": []
+    },
+    "summary": "适配国服 0.16.9：登录改用新版密钥并自动更换；进房按新版协议；已有的 0.16.8 地图数据首次上线时自动升级（圆梦村、黑水港湾两张图暂时不能进）。",
+    "finished_by": "DeepSeek + Claude",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.26": {
+    "date": "2026-12-03",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.26",
+    "tests": {
+      "modules": 1,
+      "run": 1431,
+      "failed": 0,
+      "skipped": 1,
+      "passed": 1430,
+      "failing_modules": []
+    },
+    "summary": "适配国服 0.16.9：登录改用新版密钥并自动更换；进房按新版协议；已有的 0.16.8 地图数据首次上线时自动升级，圆梦村、黑水港湾也能进。",
+    "finished_by": "DeepSeek + Claude",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.27": {
+    "date": "2026-12-04",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.27",
+    "tests": {
+      "modules": 1,
+      "run": 1451,
+      "failed": 0,
+      "skipped": 1,
+      "passed": 1450,
+      "failing_modules": []
+    },
+    "summary": "新安装不用再装 MuMu 和录图：登录后选游戏号，直接下载开局数据即可上线；地形按需下载。适配国服 0.16.9，已有地图数据首次上线时自动升级。",
+    "finished_by": "Codex + Claude",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.28": {
+    "date": "2026-12-04",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.28",
+    "tests": {
+      "modules": 1,
+      "run": 1452,
+      "failed": 0,
+      "skipped": 1,
+      "passed": 1451,
+      "failing_modules": []
+    },
+    "summary": "新安装不用再装 MuMu 和录图：登录后选游戏号，下载开局数据和全部地图地形（约 480 MB）就能上线。适配国服 0.16.9，已有地图数据首次上线时自动升级。",
+    "finished_by": "Codex + Claude",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.29": {
+    "date": "2026-12-04",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.29",
+    "tests": {
+      "modules": 1,
+      "run": 1171,
+      "failed": 0,
+      "skipped": 2,
+      "passed": 1169,
+      "failing_modules": []
+    },
+    "summary": "去掉录图和自建：所有游戏号统一用服务器下载的开局数据和全部地图地形；旧的录图、地形、安装包会在新数据进过游戏后自动清理，以后更新也不再堆积。风险告知放回第一步，设置向导文字更清楚。",
+    "finished_by": "Codex + Claude",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.30": {
+    "date": "2026-12-04",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.30",
+    "tests": {
+      "modules": 1,
+      "run": 1175,
+      "failed": 0,
+      "skipped": 2,
+      "passed": 1173,
+      "failing_modules": []
+    },
+    "summary": "修复违规词检测：下载的词表现在真正生效；称呼按钮不再写死“哥哥”，改为“保存主人和称呼”。",
+    "finished_by": "Codex + Claude",
     "deployed": false,
     "published": false
   }

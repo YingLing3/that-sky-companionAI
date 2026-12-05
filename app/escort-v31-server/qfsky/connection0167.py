@@ -10,7 +10,7 @@ import copy, math, os, queue, re, struct, threading, time
 from dataclasses import dataclass,field
 from pathlib import Path
 import requests
-from . import current_join,fp,netcfg,handshake0167_fields,register0167_codec
+from . import current_join,fp,netcfg,handshake0167_fields,register0167_codec,wire0169
 from .join0167_profile import account_binding,build_from_cache,uuid_raw
 from .receive0167 import validate_pending_enter_game
 from .scene_control0167 import SceneConfirmation,frame_scene_reply
@@ -52,7 +52,7 @@ def _t99_hold():
         return False
 
 def _validate_account(account,build):
-    if build!=BUILD or current_join.mode()!='current':raise ValueError('仅支持当前 0.16.8 / 421629 模式')
+    if build!=BUILD or current_join.mode()!='current':raise ValueError('仅支持当前版本模式')
     if not isinstance(account,dict) or not account.get('id'):
         raise ValueError('缺少账号归属信息')
     # /session authorizes the tenant server-side. This public broker reference
@@ -204,6 +204,21 @@ def prepare_current_long(account,build=BUILD,map_id=None,*,variant=None):
         if trial is None:raise ValueError('map_spawn_variant_not_configured')
         fp.device(account['user_uuid'])
         return trial
+    if os.environ.get('QFSKY_ASSET_CATALOG_TRIAL') == '1':
+        # Local input selection only: an account with a verified starter package
+        # may have no recording for this map, even when another account has one.
+        owned = (capture.get('by_account') or {}).get(account['user_uuid']) if isinstance(capture,dict) else None
+        if owned is None and isinstance(capture,dict) and capture.get('account') == account['user_uuid']:
+            owned = capture
+        if not (isinstance(owned,dict) and owned.get('record_dir') and not owned.get('synthesized')):
+            from xg_gamedata.bootstrap import is_bound
+            data = os.environ.get('XG_DATA_DIR')
+            if data and is_bound(data,account['id'],account['user_uuid']):
+                from .asset_catalog_runtime_v32c import prepare_catalog_connection
+                trial=prepare_catalog_connection(account,build,map_id,decoder=_dictionary(doc))
+                if trial is not None:
+                    fp.device(account['user_uuid'])
+                    return trial
     if isinstance(capture,dict) and map_id in _catalog_preferred():
         # 2026-11-06：名单里的图优先用地图目录出生点；目录里没有/校验不过就照旧用录制。
         from .asset_catalog_runtime_v32c import prepare_catalog_connection
@@ -391,11 +406,11 @@ def run_connection(prepared,duration,cancel,emit,*,same_peer_moves=None,external
         elif is_long:
             # The supplied build-421629 Home runtime explicitly requests flags=0.
             response=client._post_once('/account/find_previous_or_empty',{
-                'server_version':442,'client_version':5127,'force_empty':False,'net_flags':0,
+                'server_version':wire0169.SERVER_VERSION,'client_version':wire0169.CLIENT_VERSION,'force_empty':False,'net_flags':0,
                 'net_exclusive_flags':0,'level_hash':prepared.profile.record['netversion_u16'][0],
                 'quick_rejoin_players':_cw_join_players() if os.environ.get("CLAUDEWORK_JOIN_QUICK")=="1" else [],'recent_players':_cw_join_players()},True,str(prepared.map_id),None,ticket_timeout)
         else:
-            response=client.find_previous_or_empty(server_version=442,client_version=5127,
+            response=client.find_previous_or_empty(server_version=wire0169.SERVER_VERSION,client_version=wire0169.CLIENT_VERSION,
                 level_hash=prepared.profile.record['netversion_u16'][0],level_id=prepared.map_id,
                 single_attempt=True,timeout=ticket_timeout)
         check();data=response.get('data') if isinstance(response.get('data'),dict) else response

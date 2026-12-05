@@ -1,27 +1,21 @@
-"""Offline cleanup UI regressions; no account bootstrap or live network requests."""
-import json
-import os
+"""Passive automatic cleanup feedback is the only visible cleanup feature."""
 from pathlib import Path
-import shutil
-import subprocess
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+WEB = Path(__file__).resolve().parents[1] / "app/web"
 
 
 class ResetCleanupUITests(unittest.TestCase):
-    def test_cleanup_confirmation_and_resource_state_contract(self):
-        node = os.environ.get('XG_TEST_NODE') or str(ROOT / 'runtime/node/node.exe')
-        if not Path(node).is_file():
-            node = shutil.which('node')
-        self.assertTrue(node, 'Node is required for cleanup UI fixtures')
-        result = subprocess.run([node, str(ROOT / 'tests/reset_cleanup_scenarios.cjs')],
-                                cwd=ROOT, capture_output=True, text=True, encoding='utf-8', timeout=45)
-        self.assertEqual(result.returncode, 0, result.stderr[-5000:])
-        report = json.loads(result.stdout)
-        self.assertGreaterEqual(report['passed'], 35)
-        self.assertEqual(report['failed'], 0)
+    def test_cleanup_is_passive_and_old_maintenance_controls_are_absent(self):
+        wizard = (WEB / "wizard.html").read_text(encoding="utf-8")
+        desktop = (WEB / "desktop.js").read_text(encoding="utf-8")
+        self.assertIn("wz-cleanup-freed", wizard)
+        self.assertIn("resource-cleanup-freed", desktop)
+        for name in ("wizard.html", "wizard.js", "desktop.html", "desktop.js", "xiaoguang.html"):
+            with self.subTest(name=name):
+                source = (WEB / name).read_text(encoding="utf-8")
+                self.assertNotRegex(source, r"reset_cleanup|wizard/cleanup|wz-cleanup-host|遇境录制登记|补生成道具形状")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

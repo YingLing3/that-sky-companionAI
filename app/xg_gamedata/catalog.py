@@ -98,7 +98,7 @@ def _donor(xg, profiles: dict, uuid: str) -> dict:
             return _read_donor(xg, cap["record_dir"], expected_uuid=uuid, prefer_home=True)
     # 没有遇境就明确让用户录一次
     raise GameDataError(
-        "这个号还没有当前版本（0.16.8）的遇境（CandleSpace）真录。先用 MuMu 录一次遇境，"
+        "这个号还没有当前版本的遇境（CandleSpace）真录。先用 MuMu 录一次遇境，"
         "再跑 capture-register 登记。", "home_capture_missing")
 
 
@@ -109,13 +109,15 @@ def _read_donor(xg, name: str, expected_uuid: str, prefer_home: bool = True) -> 
     record = read_json(folder / "record.json", None)
     if not isinstance(record, dict):
         raise GameDataError("源录制不存在：%s" % folder, "donor_missing")
+    if record.get("kind") == "android-default-identity" and record.get("android_default_identity") is True:
+        raise GameDataError("开局包不是实际录制，不能用作自建地图目录的录制源。", "donor_not_home")
     from qfsky.version_profile import profile_for_build
     profile = profile_for_build(record.get("apk_build"))
     if (profile is None or profile.get("legacy")
             or record.get("apk_build") != APK_BUILD
             or record.get("native_sha256") != profile.get("native_sha256")):
         raise GameDataError(
-            "目录源不是当前 0.16.8/421629 的录制（apk_build=%r）。"
+            "目录源不是当前支持版本的录制（apk_build=%r）。"
             % record.get("apk_build"), "donor_version")
     if record.get("resource_revision") != profile.get("resource_revision"):
         raise GameDataError(
@@ -181,7 +183,7 @@ def _scene_inputs(cache_dir: Path, pack: dict, apk, progress: Progress | None = 
                 home = profile_for_native_sha256(NATIVE_SHA256)
                 if home is None or nv[0] != home["home_resource_tag"]:
                     raise GameDataError(
-                        "遇境场景输入的 resource tag=%r 与 0.16.8 档案 %r 不一致。"
+                        "遇境场景输入的 resource tag=%r 与当前版本档案 %r 不一致。"
                         % (nv[0], home and home.get("home_resource_tag")),
                         "scene_inputs_netversion")
             wire = wire_path.read_bytes()
@@ -366,250 +368,7 @@ def _verify_all(xg, uuid: str, binding: str, manifest: dict, manifest_path: Path
     return {"maps": checked, "variants": variants}
 
 
-def build(apk: Path, account_id: str, data: Path, scene_inputs: str | None,
-          donor_name: str | None, progress: Progress) -> dict:
-    xg = _bind(data)
-    account = _account(xg, account_id)
-    uuid, binding = account["uuid"], account["binding"]
-    from .apk import inspect_apk
-    apk_info = inspect_apk(apk, progress=None, consumers=("catalog",), expected_build=APK_BUILD)
-    profiles = read_json(Path(xg.PROFILES_JSON), {}) or {}
-    if not isinstance(profiles.get("maps"), dict):
-        raise GameDataError("本机连接配置缺失/损坏：%s" % xg.PROFILES_JSON, "profiles_config")
-    from qfsky.version_profile import profile_for_build
-    profile = profile_for_build(profiles.get("apk_build"))
-    if (profile is None or profile.get("legacy")
-            or profiles.get("apk_build") != APK_BUILD):
-        raise GameDataError(
-            "本机连接配置还是旧版本（apk_build=%r）；先在向导里重新登记 0.16.8 遇境录制。"
-            % profiles.get("apk_build"), "profiles_stale")
-    if profiles.get("resource_revision") != profile["resource_revision"]:
-        raise GameDataError(
-            "本机连接配置的 resource_revision=%r 与 0.16.8 档案不一致。"
-            % profiles.get("resource_revision"), "profiles_stale")
-    revision = profile["resource_revision"]
-    progress.emit("找这个号的遇境真录…", done=1)
-    if donor_name:
-        donor = _read_donor(xg, donor_name, expected_uuid=uuid)
-    else:
-        donor = _donor(xg, profiles, uuid)
-    pack = spawn_loader.load(build=profile["build"])
-    spawn_loader.require_apk_evidence(
-        pack, native_sha256=apk_info["native_sha256"],
-        apk_archive_directory_sha256=apk_info["apk_archive_directory_sha256"],
-        build=profile["build"],
-        resource_identity_sha256=apk_info["consumer_sha256"]["catalog"])
-    cache_dir = Path(scene_inputs) if scene_inputs else game_dir(data) / "catalog-inputs"
-    progress.emit("准备场景输入（%d 张，缺的从 APK 现场生成）…" % len(pack["placements"]),
-                  done=0, total=len(pack["placements"]) + 10)
-    from .scene_inputs_build import ensure_scene_inputs
-    built = ensure_scene_inputs(apk, cache_dir, progress=None)
-    scenes = _scene_inputs(cache_dir, pack, apk, progress)
-    if len(scenes) != len(pack["placements"]):
-        raise GameDataError("场景输入与落点包数量不一致", "scene_inputs_count")
-
-    release = Path(xg.ASSET_RELEASE)
-    acct_root = release / "asset-catalog-acct"
-    os.makedirs(long_path(acct_root), exist_ok=True)
-    # W5：临时/staging 名尽量短（原来是 .<账号>.tmp-<pid>-<纳秒>，在 MAX_PATH
-    # 附近会把 scene-provenance.json.pending 顶到 260 字符）。
-    token = os.urandom(4).hex()
-    staging = acct_root / (".t" + token)
-    final_dir = acct_root / account_id
-    backup = acct_root / (".b" + token)
-    sources_path = Path(xg.RUNTIME_PRIVATE) / "catalog_sources.json"
-    from qfsky.map_long0167 import catalog_account_pins as pins_mod
-    registry_path = pins_mod.registry_path()
-    before = {
-        "sources": sources_path.read_bytes() if sources_path.is_file() else None,
-        "registry": registry_path.read_bytes() if registry_path.is_file() else None,
-    }
-    moved_old = False
-    published = False
-    try:
-        source_meta, source_meta_raw = _source_meta(donor, _source_actor_counts(donor))
-        entries = {}
-        variants = {}
-        os.makedirs(long_path(staging), exist_ok=False)
-        total = len(scenes)
-        for idx, scene in enumerate(sorted(scenes)):
-            item = scenes[scene]
-            proof = dict(item["proof"])
-            proof["provenance"] = dict(proof.get("provenance") or {})
-            # _scene_inputs rechecked every actual scene SHA before rebinding this channel's evidence.
-            from .apk_identity import resource_provenance
-            proof["provenance"].update(resource_provenance(apk_info, "catalog"))
-            map_id = int(proof["map_id"])
-            placement, placement_raw = _placement(pack, scene, map_id)
-            # 落点包必须与本次 APK 的版本证据/场景成员一一对上；不再把落点包的
-            # 旧 source_member_sha256 反写进 scene-provenance。
-            _placement_evidence(proof, placement, profile)
-            wire = item["wire"]
-            cache = item["cache"]
-            # 本号录过这张图：把 scene 的 switches 段起换成自己的录制，补 MPVar。
-            if scene == donor["record"].get("scene"):
-                cap_wire = (donor["folder"] / "scene.bin").read_bytes()
-                if cap_wire != wire:
-                    from .scene_splice import splice, apply_to_proof
-                    wire, obs = splice(wire, cap_wire)
-                    cache = _cache_from_wire(wire)
-                    proof, _raw, cache = apply_to_proof(
-                        proof, wire, cache, obs, donor["record_dir"], _sha(cap_wire))
-            position = placement["wire_position"]
-            tag = int(proof["netversion_u16"][0])
-            new_actor, _state = actor.project(donor["actor"], map_id, position, tag, NATIVE_SHA256)
-            folder = staging / scene
-            os.makedirs(long_path(folder), exist_ok=True)
-            atomic_write(folder / "scene.bin", wire)
-            atomic_write(folder / "cache.bin", cache)
-            atomic_write(folder / "actor.bin", new_actor)
-            atomic_write(folder / "placement.json", placement_raw)
-            prov_bytes = canonical_json(proof)
-            atomic_write(folder / "scene-provenance.json", prov_bytes)
-            entries[str(map_id)] = {
-                "actor_sha256": _sha(new_actor),
-                "cache_sha256": _sha(cache),
-                "label": proof["label"],
-                "level_id": map_id,
-                "netversion_u16": proof["netversion_u16"],
-                "placement_sha256": _sha(placement_raw),
-                "resource_revision": proof["resource_revision"],
-                "scene": scene,
-                "scene_provenance_sha256": _sha(prov_bytes),
-                "scene_sha256": _sha(wire),
-            }
-            for name in sorted((pack.get("variants") or {}).get(scene) or {}):
-                vplacement, vplacement_raw = _placement(pack, scene, map_id, name)
-                _placement_evidence(proof, vplacement, profile)
-                vtag = tag
-                vactor, _ = actor.project(donor["actor"], map_id, vplacement["wire_position"],
-                                          vtag, NATIVE_SHA256)
-                vdir = folder / "variants" / name
-                os.makedirs(long_path(vdir), exist_ok=True)
-                atomic_write(vdir / "actor.bin", vactor)
-                atomic_write(vdir / "placement.json", vplacement_raw)
-                annotation = (vplacement.get("provenance") or {}).get("annotation") or {}
-                variants.setdefault(str(map_id), {})[name] = {
-                    "scene": scene,
-                    "label": annotation.get("note") or annotation.get("name_zh") or name,
-                    "actor_sha256": _sha(vactor),
-                    "placement_sha256": _sha(vplacement_raw),
-                    "annotation_sha256": _sha(canonical_json(annotation)),
-                }
-            progress.emit("生成 %s" % scene, done=idx + 1, total=total + 4)
-        manifest = {
-            "apk_build": APK_BUILD,
-            "capture_generated": False,
-            "classification": "asset-bootstrap-experimental",
-            "complete_scene_initialization": False,
-            "deadline_utc": "2027-06-30T00:00:00+00:00",
-            "enabled": True,
-            "full_connection_ready": False,
-            "kind": "asset-bootstrap-experimental",
-            "loaded_scene_snapshot": False,
-            "native_sha256": NATIVE_SHA256,
-            "schema": "sky-asset-catalog-trial-v32c",
-            "source_account_binding_hash": binding,
-            "source_actor_sha256": donor["actor_sha256"],
-            "source_capture_record_sha256": donor["record_sha256"],
-            "source_metadata_sha256": _sha(source_meta_raw),
-            "trial_validated": False,
-            "entries": entries,
-            "variants": variants,
-        }
-        manifest_raw = canonical_json(manifest)
-        atomic_write(staging / "source-metadata.json", source_meta_raw)
-        atomic_write(staging / "manifest.json", manifest_raw)
-        # 落点包里的 variant 名称与 scene 来源
-        sources_doc = read_json(sources_path, {}) or {}
-        sources_doc[uuid] = {"record_dir": donor["record_dir"],
-                             "netversion_u16": donor["netversion_u16"]}
-        registry_doc = pins_mod.load_registry() or {}
-        progress.emit("发布按号目录…", done=total + 1, total=total + 4)
-        if os.path.exists(long_path(final_dir)):
-            os.rename(long_path(final_dir), long_path(backup))
-            moved_old = True
-        os.rename(long_path(staging), long_path(final_dir))
-        published = True
-        atomic_write(sources_path, canonical_json(sources_doc))
-        registry_doc[binding] = {
-            "source_actor_sha256": donor["actor_sha256"],
-            "source_metadata_sha256": _sha(source_meta_raw),
-            "entries_sha256": _sha(canonical_json(entries)),
-            "variants": variants,
-        }
-        pins_mod.validate_registry(registry_doc)
-        atomic_write(registry_path, canonical_json(registry_doc))
-        progress.emit("逐张 load_catalog_trial 自检…", done=total + 2, total=total + 4)
-        checks = _verify_all(xg, uuid, binding, manifest, final_dir / "manifest.json",
-                             revision, progress)
-        if moved_old and os.path.exists(long_path(backup)):
-            rmtree(backup)
-        progress.finish("按号目录完成：%d 张 + %d 变体" % (checks["maps"], checks["variants"]))
-        return {
-            "ok": True, "account": account_id, "uuid": uuid, "binding": binding,
-            "source_record_dir": donor["record_dir"],
-            "source_actor_sha256": donor["actor_sha256"],
-            "source_metadata_sha256": _sha(source_meta_raw),
-            "source_capture_record_sha256": donor["record_sha256"],
-            "catalog_dir": str(final_dir), "manifest": str(final_dir / "manifest.json"),
-            "manifest_sha256": _sha(manifest_raw),
-            "entries_sha256": _sha(canonical_json(entries)),
-            "maps": checks["maps"], "variants": checks["variants"],
-            "apk_sha256": apk_info["sha256"], "scene_inputs": str(cache_dir),
-            "scene_inputs_generated": built.get("generated"),
-            "scene_inputs_reused": built.get("reused"),
-            "scene_inputs_seconds": built.get("total_seconds"),
-            "scene_inputs_peak_memory_mb": built.get("peak_memory_mb"),
-            "registry": str(registry_path), "catalog_sources": str(sources_path),
-            "seconds": None,
-        }
-    except Exception:
-        try:
-            if published and os.path.exists(long_path(final_dir)):
-                rmtree(final_dir)
-            if moved_old and os.path.exists(long_path(backup)):
-                os.rename(long_path(backup), long_path(final_dir))
-        except OSError:
-            pass
-        try:
-            if os.path.exists(long_path(staging)):
-                rmtree(staging)
-        except OSError:
-            pass
-        for key, path in (("sources", sources_path), ("registry", registry_path)):
-            data = before[key]
-            try:
-                if data is None:
-                    if path.exists():
-                        path.unlink()
-                else:
-                    atomic_write(path, data)
-            except OSError:
-                pass
-        raise
 
 
-def _source_actor_counts(donor: dict) -> dict:
-    aw = actor._codec()
-    obs = aw.inspect_actor_wire(donor["actor"], verified_profile_sha256=NATIVE_SHA256,
-                                check_zero_padding=True, require_canonical_writer=True)
-    return dict(obs._counts)
 
 
-def cmd_catalog(args) -> int:
-    started = time.monotonic()
-    progress = Progress("catalog", 120)
-    try:
-        data = resolve_data(args.data)
-        result = build(Path(args.apk).expanduser().resolve(), args.account, data,
-                       args.scene_inputs, args.donor, progress)
-        result["seconds"] = round(time.monotonic() - started, 1)
-        final(True, **{k: v for k, v in result.items() if k != "ok"})
-        return 0
-    except GameDataError as exc:
-        final(False, error=exc.message, code=exc.code)
-        return 1
-    except (OSError, ValueError, KeyError) as exc:
-        final(False, error="生成按号目录失败：%s" % exc, code="catalog_error")
-        return 1

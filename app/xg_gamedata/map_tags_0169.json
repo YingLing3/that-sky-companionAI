@@ -1,0 +1,754 @@
+{
+  "entries": {
+    "1058995818": {
+      "body_changed": false,
+      "new_tag": 19179,
+      "old_tag": 48196,
+      "scene": "Dusk_PearlSea"
+    },
+    "1104763408": {
+      "body_changed": false,
+      "new_tag": 7539,
+      "old_tag": 4688,
+      "scene": "MainStreet_Cafe_Wonderland"
+    },
+    "112616686": {
+      "body_changed": false,
+      "new_tag": 46117,
+      "old_tag": 46117,
+      "scene": "AR_WheatField"
+    },
+    "1147491976": {
+      "body_changed": false,
+      "new_tag": 4310,
+      "old_tag": 4310,
+      "scene": "Dusk"
+    },
+    "1152668600": {
+      "body_changed": false,
+      "new_tag": 22572,
+      "old_tag": 22572,
+      "scene": "Dusk_HiddenTemple"
+    },
+    "1185708672": {
+      "body_changed": false,
+      "new_tag": 61885,
+      "old_tag": 61885,
+      "scene": "Night_ValleyHouseSky"
+    },
+    "1190972738": {
+      "body_changed": false,
+      "new_tag": 12644,
+      "old_tag": 12644,
+      "scene": "DayEnd"
+    },
+    "1241316521": {
+      "body_changed": false,
+      "new_tag": 41480,
+      "old_tag": 41480,
+      "scene": "Dawn_TrialsFire"
+    },
+    "1274288158": {
+      "body_changed": false,
+      "new_tag": 5121,
+      "old_tag": 37837,
+      "scene": "Nest_Night_GO_Town"
+    },
+    "128844448": {
+      "body_changed": false,
+      "new_tag": 6082,
+      "old_tag": 6082,
+      "scene": "RainEnd"
+    },
+    "1323747701": {
+      "body_changed": false,
+      "new_tag": 45743,
+      "old_tag": 45743,
+      "scene": "SunsetVillage_MusicShop"
+    },
+    "1444818677": {
+      "body_changed": false,
+      "new_tag": 17330,
+      "old_tag": 17330,
+      "scene": "MainStreet_Cafe"
+    },
+    "1482972144": {
+      "body_changed": false,
+      "new_tag": 2393,
+      "old_tag": 2393,
+      "scene": "VoidSharedSpace"
+    },
+    "1509719447": {
+      "body_changed": false,
+      "new_tag": 37209,
+      "old_tag": 31696,
+      "scene": "MainStreet"
+    },
+    "1559613961": {
+      "body_changed": false,
+      "new_tag": 26450,
+      "old_tag": 26450,
+      "scene": "MainStreet_ConcertHall"
+    },
+    "1561318939": {
+      "body_changed": false,
+      "new_tag": 22227,
+      "old_tag": 22227,
+      "scene": "DuskMid_Past"
+    },
+    "1563891948": {
+      "body_changed": false,
+      "new_tag": 21372,
+      "old_tag": 21372,
+      "scene": "MainStreet_ShopOutfits"
+    },
+    "1597085778": {
+      "body_changed": false,
+      "new_tag": 10824,
+      "old_tag": 64686,
+      "scene": "DuskMid"
+    },
+    "1612139937": {
+      "body_changed": false,
+      "new_tag": 56922,
+      "old_tag": 56922,
+      "scene": "Sunset_Theater"
+    },
+    "1638008359": {
+      "body_changed": false,
+      "new_tag": 63454,
+      "old_tag": 50293,
+      "scene": "Sunset"
+    },
+    "164626931": {
+      "body_changed": false,
+      "new_tag": 34177,
+      "old_tag": 44931,
+      "scene": "Rain"
+    },
+    "1649439303": {
+      "body_changed": false,
+      "new_tag": 45075,
+      "old_tag": 45075,
+      "scene": "Dawn"
+    },
+    "1661095040": {
+      "body_changed": false,
+      "new_tag": 3991,
+      "old_tag": 3991,
+      "scene": "Event_Arr_SoftInside"
+    },
+    "1665365959": {
+      "body_changed": false,
+      "new_tag": 46218,
+      "old_tag": 46218,
+      "scene": "Night_GO_Field"
+    },
+    "1694829989": {
+      "body_changed": false,
+      "new_tag": 45862,
+      "old_tag": 49660,
+      "scene": "Night_PaintedWorld"
+    },
+    "1705189686": {
+      "body_changed": false,
+      "new_tag": 24346,
+      "old_tag": 24346,
+      "scene": "Storm"
+    },
+    "170656205": {
+      "body_changed": false,
+      "new_tag": 17784,
+      "old_tag": 17784,
+      "scene": "DuskOasis"
+    },
+    "1737684623": {
+      "body_changed": false,
+      "new_tag": 61909,
+      "old_tag": 61909,
+      "scene": "Event_WerewolfGame"
+    },
+    "1759178769": {
+      "body_changed": true,
+      "new_tag": 18671,
+      "old_tag": 17529,
+      "scene": "SunsetVillage",
+      "scene_patch": {
+        "old_sha256": "c0e14827ee5b94f66f801eacbe943ca497506871394b5259458271398e44f6d5",
+        "new_sha256": "6ac1f0cac64cf449876a685b72861768add1a12263366396795185d22cc926ab",
+        "ops": [
+          [
+            0,
+            2,
+            "ef48"
+          ],
+          [
+            5,
+            6,
+            "20"
+          ],
+          [
+            7,
+            9,
+            ""
+          ]
+        ],
+        "native": {
+          "bytes": 25536,
+          "sha256": "dc76e681d8388390fda952a859549e7f82e46b2d5356fb4e31616365d308cb63"
+        },
+        "wire_variable_group_counts": {
+          "rotations": 1
+        }
+      }
+    },
+    "1761965310": {
+      "body_changed": false,
+      "new_tag": 62514,
+      "old_tag": 62514,
+      "scene": "MainStreetFlyingIntro"
+    },
+    "1801452336": {
+      "body_changed": false,
+      "new_tag": 40183,
+      "old_tag": 40183,
+      "scene": "Night_ValleyForest"
+    },
+    "1844499196": {
+      "body_changed": false,
+      "new_tag": 29226,
+      "old_tag": 30151,
+      "scene": "Sunset_FlyRace"
+    },
+    "1887730855": {
+      "body_changed": false,
+      "new_tag": 47323,
+      "old_tag": 47323,
+      "scene": "Dawn_TrialsEarth"
+    },
+    "1936276829": {
+      "body_changed": false,
+      "new_tag": 46559,
+      "old_tag": 46559,
+      "scene": "MainStreet_StorySpace"
+    },
+    "2050064391": {
+      "body_changed": false,
+      "new_tag": 8243,
+      "old_tag": 8243,
+      "scene": "Dawn_TrialsAir"
+    },
+    "2060214456": {
+      "body_changed": false,
+      "new_tag": 28302,
+      "old_tag": 61447,
+      "scene": "NightDesert"
+    },
+    "2081768701": {
+      "body_changed": false,
+      "new_tag": 39846,
+      "old_tag": 39846,
+      "scene": "Skyway"
+    },
+    "2093785354": {
+      "body_changed": false,
+      "new_tag": 41045,
+      "old_tag": 41045,
+      "scene": "Event_Arr_TheSeed"
+    },
+    "214074919": {
+      "body_changed": false,
+      "new_tag": 34451,
+      "old_tag": 34451,
+      "scene": "Night_InfiniteDesert"
+    },
+    "2159642775": {
+      "body_changed": false,
+      "new_tag": 25546,
+      "old_tag": 25546,
+      "scene": "RainMid"
+    },
+    "217257707": {
+      "body_changed": false,
+      "new_tag": 51358,
+      "old_tag": 51358,
+      "scene": "Night_ValleyHouse"
+    },
+    "2179549040": {
+      "body_changed": false,
+      "new_tag": 58617,
+      "old_tag": 37851,
+      "scene": "Sunset_Citadel"
+    },
+    "2199862534": {
+      "body_changed": false,
+      "new_tag": 44969,
+      "old_tag": 44969,
+      "scene": "Nintendo_CandleSpace"
+    },
+    "2251284635": {
+      "body_changed": false,
+      "new_tag": 58979,
+      "old_tag": 51912,
+      "scene": "CandleSpaceEnd"
+    },
+    "2267185542": {
+      "body_changed": false,
+      "new_tag": 31079,
+      "old_tag": 31079,
+      "scene": "NightEnd"
+    },
+    "2307461961": {
+      "body_changed": false,
+      "new_tag": 33219,
+      "old_tag": 41630,
+      "scene": "Night2"
+    },
+    "2350532176": {
+      "body_changed": false,
+      "new_tag": 16774,
+      "old_tag": 16774,
+      "scene": "Prairie_Village"
+    },
+    "2358907137": {
+      "body_changed": false,
+      "new_tag": 26135,
+      "old_tag": 19043,
+      "scene": "Night"
+    },
+    "2360310676": {
+      "body_changed": false,
+      "new_tag": 33428,
+      "old_tag": 33428,
+      "scene": "SunsetEnd"
+    },
+    "2394719185": {
+      "body_changed": false,
+      "new_tag": 63310,
+      "old_tag": 63310,
+      "scene": "DayHubCave"
+    },
+    "2418094228": {
+      "body_changed": false,
+      "new_tag": 10763,
+      "old_tag": 10763,
+      "scene": "Event_DaysOfMischief_Escape"
+    },
+    "2458626594": {
+      "body_changed": false,
+      "new_tag": 17253,
+      "old_tag": 17253,
+      "scene": "Night_GO_City"
+    },
+    "2477345666": {
+      "body_changed": false,
+      "new_tag": 60377,
+      "old_tag": 42205,
+      "scene": "Prairie_ButterflyFields"
+    },
+    "2518601": {
+      "body_changed": false,
+      "new_tag": 36184,
+      "old_tag": 36184,
+      "scene": "NightArchive"
+    },
+    "2611321369": {
+      "body_changed": false,
+      "new_tag": 27680,
+      "old_tag": 27680,
+      "scene": "Night_GO_Farm"
+    },
+    "263580627": {
+      "body_changed": false,
+      "new_tag": 28151,
+      "old_tag": 55802,
+      "scene": "SunsetColosseum"
+    },
+    "2650921869": {
+      "body_changed": true,
+      "new_tag": 30290,
+      "old_tag": 22429,
+      "scene": "Dusk_CrabField",
+      "scene_patch": {
+        "old_sha256": "9d2aee803420b2621c78c5a62967f6319a2e11423d4f444ddbb3adc5f16a5742",
+        "new_sha256": "7c857e42071cf6e6395aeb2dfa5adab43b8e5f606d37bcaa2e9570f9ced443b2",
+        "ops": [
+          [
+            0,
+            2,
+            "5276"
+          ],
+          [
+            4,
+            5,
+            "18"
+          ],
+          [
+            16,
+            16,
+            "0000000000000000000000000000000080f8fffbfffbfffbff03"
+          ]
+        ],
+        "native": {
+          "bytes": 25536,
+          "sha256": "917efd875d996e71b9b48fdb63ea1bf40373ea37e94f349c9164fa1e1ea80e1b"
+        },
+        "wire_variable_group_counts": {
+          "move_rails": 3,
+          "rotations": 4
+        }
+      }
+    },
+    "2720691892": {
+      "body_changed": false,
+      "new_tag": 19121,
+      "old_tag": 39931,
+      "scene": "RainShelter"
+    },
+    "2779731386": {
+      "body_changed": false,
+      "new_tag": 18128,
+      "old_tag": 18128,
+      "scene": "Event_Arr_ExhaleInhale"
+    },
+    "2824771136": {
+      "body_changed": false,
+      "new_tag": 55942,
+      "old_tag": 55942,
+      "scene": "NightDesert_Planets"
+    },
+    "2839585646": {
+      "body_changed": false,
+      "new_tag": 24827,
+      "old_tag": 43870,
+      "scene": "RainForest"
+    },
+    "2899790755": {
+      "body_changed": false,
+      "new_tag": 41436,
+      "old_tag": 41436,
+      "scene": "Night_Shelter"
+    },
+    "2920756220": {
+      "body_changed": false,
+      "new_tag": 33380,
+      "old_tag": 33380,
+      "scene": "Event_Personality"
+    },
+    "295816905": {
+      "body_changed": false,
+      "new_tag": 7618,
+      "old_tag": 42307,
+      "scene": "TGCOffice"
+    },
+    "3051518728": {
+      "body_changed": false,
+      "new_tag": 12177,
+      "old_tag": 35732,
+      "scene": "NightDesert_Beach"
+    },
+    "3057325709": {
+      "body_changed": false,
+      "new_tag": 52697,
+      "old_tag": 13967,
+      "scene": "Prairie_Island"
+    },
+    "3082753918": {
+      "body_changed": false,
+      "new_tag": 41596,
+      "old_tag": 21041,
+      "scene": "Event_DaysOfMischief"
+    },
+    "3092325157": {
+      "body_changed": false,
+      "new_tag": 21461,
+      "old_tag": 38803,
+      "scene": "Night_GO_Town"
+    },
+    "3110721718": {
+      "body_changed": false,
+      "new_tag": 36413,
+      "old_tag": 36413,
+      "scene": "StormStart"
+    },
+    "312004957": {
+      "body_changed": false,
+      "new_tag": 2181,
+      "old_tag": 57895,
+      "scene": "Prairie_NestAndKeeper"
+    },
+    "3203226771": {
+      "body_changed": false,
+      "new_tag": 34241,
+      "old_tag": 34241,
+      "scene": "Night_Workshop"
+    },
+    "3244931597": {
+      "body_changed": false,
+      "new_tag": 2725,
+      "old_tag": 4656,
+      "scene": "Prairie_Cave"
+    },
+    "3258961934": {
+      "body_changed": false,
+      "new_tag": 2938,
+      "old_tag": 2938,
+      "scene": "Night_JarCave"
+    },
+    "3317260872": {
+      "body_changed": false,
+      "new_tag": 8826,
+      "old_tag": 8826,
+      "scene": "Rain_BaseCamp"
+    },
+    "3368878998": {
+      "body_changed": false,
+      "new_tag": 34484,
+      "old_tag": 34484,
+      "scene": "MainStreet_Soundbath"
+    },
+    "3429122502": {
+      "body_changed": false,
+      "new_tag": 23300,
+      "old_tag": 30884,
+      "scene": "Prairie_WildLifePark"
+    },
+    "3437135515": {
+      "body_changed": false,
+      "new_tag": 15789,
+      "old_tag": 15789,
+      "scene": "OrbitMid"
+    },
+    "3452301396": {
+      "body_changed": false,
+      "new_tag": 64024,
+      "old_tag": 64024,
+      "scene": "Event_DaysOfMoonlight_HugeMoon"
+    },
+    "3463762797": {
+      "body_changed": false,
+      "new_tag": 35344,
+      "old_tag": 35344,
+      "scene": "AR_Bedroom"
+    },
+    "3479786579": {
+      "body_changed": false,
+      "new_tag": 63910,
+      "old_tag": 10808,
+      "scene": "StormEnd"
+    },
+    "3493360294": {
+      "body_changed": false,
+      "new_tag": 10709,
+      "old_tag": 10709,
+      "scene": "UndergroundOffice"
+    },
+    "3516048122": {
+      "body_changed": false,
+      "new_tag": 386,
+      "old_tag": 386,
+      "scene": "Dusk_TriangleEnd"
+    },
+    "3526133726": {
+      "body_changed": false,
+      "new_tag": 21316,
+      "old_tag": 63789,
+      "scene": "CandleSpace"
+    },
+    "3530028462": {
+      "body_changed": false,
+      "new_tag": 55898,
+      "old_tag": 55898,
+      "scene": "Event_Arr_Warrior"
+    },
+    "3530471012": {
+      "body_changed": false,
+      "new_tag": 3722,
+      "old_tag": 3722,
+      "scene": "Event_HidenSeek_SnowVillage"
+    },
+    "3667302771": {
+      "body_changed": false,
+      "new_tag": 49811,
+      "old_tag": 49811,
+      "scene": "Season24Void1"
+    },
+    "371156238": {
+      "body_changed": false,
+      "new_tag": 591,
+      "old_tag": 591,
+      "scene": "DuskEnd_Past"
+    },
+    "372393162": {
+      "body_changed": false,
+      "new_tag": 23714,
+      "old_tag": 31779,
+      "scene": "MainStreet_ShopProps"
+    },
+    "3730271824": {
+      "body_changed": false,
+      "new_tag": 667,
+      "old_tag": 667,
+      "scene": "Rain_BlueBirdTheater"
+    },
+    "3743646255": {
+      "body_changed": false,
+      "new_tag": 59928,
+      "old_tag": 59928,
+      "scene": "MainStreet_FunArmada"
+    },
+    "3803142938": {
+      "body_changed": false,
+      "new_tag": 50914,
+      "old_tag": 50914,
+      "scene": "Night_StoryBook"
+    },
+    "3884142720": {
+      "body_changed": false,
+      "new_tag": 50622,
+      "old_tag": 50622,
+      "scene": "Dawn_TrialsWater"
+    },
+    "3905084854": {
+      "body_changed": false,
+      "new_tag": 15232,
+      "old_tag": 15232,
+      "scene": "MainStreet_Apartment"
+    },
+    "3928396665": {
+      "body_changed": false,
+      "new_tag": 64389,
+      "old_tag": 64389,
+      "scene": "StormEvent_VoidSpace"
+    },
+    "4011385311": {
+      "body_changed": false,
+      "new_tag": 58451,
+      "old_tag": 58451,
+      "scene": "Event_Arr_Runaway"
+    },
+    "4023907509": {
+      "body_changed": false,
+      "new_tag": 4466,
+      "old_tag": 4466,
+      "scene": "Night_GO_Tree"
+    },
+    "4044469303": {
+      "body_changed": false,
+      "new_tag": 32106,
+      "old_tag": 32106,
+      "scene": "MainStreet_ShopSpells"
+    },
+    "4070111637": {
+      "body_changed": false,
+      "new_tag": 49034,
+      "old_tag": 2032,
+      "scene": "Dusk_Triangle"
+    },
+    "4133595729": {
+      "body_changed": false,
+      "new_tag": 32759,
+      "old_tag": 35163,
+      "scene": "Rain_Cave"
+    },
+    "4158956653": {
+      "body_changed": false,
+      "new_tag": 54113,
+      "old_tag": 54113,
+      "scene": "DuskEnd"
+    },
+    "417578099": {
+      "body_changed": false,
+      "new_tag": 42422,
+      "old_tag": 14292,
+      "scene": "Event_Cinema"
+    },
+    "4182564783": {
+      "body_changed": false,
+      "new_tag": 19522,
+      "old_tag": 19522,
+      "scene": "Night_Jumble"
+    },
+    "47024056": {
+      "body_changed": false,
+      "new_tag": 47197,
+      "old_tag": 47197,
+      "scene": "Event_Arr_EyesOfAChild"
+    },
+    "507487826": {
+      "body_changed": false,
+      "new_tag": 17803,
+      "old_tag": 17841,
+      "scene": "SunsetEnd2"
+    },
+    "530831471": {
+      "body_changed": false,
+      "new_tag": 29786,
+      "old_tag": 29786,
+      "scene": "Night_IPHallway"
+    },
+    "567986524": {
+      "body_changed": false,
+      "new_tag": 28077,
+      "old_tag": 28077,
+      "scene": "OrbitEnd"
+    },
+    "571720490": {
+      "body_changed": false,
+      "new_tag": 41011,
+      "old_tag": 41011,
+      "scene": "SunsetRace"
+    },
+    "607516458": {
+      "body_changed": false,
+      "new_tag": 34729,
+      "old_tag": 55327,
+      "scene": "Dusk_PearlIsland"
+    },
+    "649101397": {
+      "body_changed": false,
+      "new_tag": 47876,
+      "old_tag": 2078,
+      "scene": "Sunset_YetiPark"
+    },
+    "748712866": {
+      "body_changed": false,
+      "new_tag": 38306,
+      "old_tag": 38306,
+      "scene": "DawnCave"
+    },
+    "817373972": {
+      "body_changed": false,
+      "new_tag": 64828,
+      "old_tag": 64828,
+      "scene": "DuskStart"
+    },
+    "864432821": {
+      "body_changed": false,
+      "new_tag": 27239,
+      "old_tag": 19939,
+      "scene": "DuskGraveyard"
+    },
+    "961583455": {
+      "body_changed": false,
+      "new_tag": 49107,
+      "old_tag": 49107,
+      "scene": "DuskMid_PastMarket"
+    },
+    "98108829": {
+      "body_changed": false,
+      "new_tag": 46138,
+      "old_tag": 46138,
+      "scene": "Night_GO_Gallery"
+    },
+    "996052172": {
+      "body_changed": false,
+      "new_tag": 23855,
+      "old_tag": 23855,
+      "scene": "Night_GO_Island"
+    }
+  },
+  "schema": "xg-map-tags-0169-v1",
+  "source": "data0169/tag_table.json",
+  "source_sha256": "48038a3e77e1087155fcf8b039ba990b7250e076e0bcdb171a9c05087c36ad2f"
+}

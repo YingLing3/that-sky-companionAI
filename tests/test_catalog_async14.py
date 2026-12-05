@@ -287,58 +287,5 @@ class AsyncCatalogTests(unittest.TestCase):
         write_json(manifest,{'revision':222})
         self.assertNotEqual(C._fingerprint(self.xg,folder),before)
 
-    def test_real_http_status_routes_remain_fast_while_catalogue_checks(self):
-        # Execute actual Handler and wizard.catalog_status AST without importing any
-        # account/config readers. Only their explicit external dependencies are fixtures.
-        wizard_file=APP/'launcher/wizard.py';tree=ast.parse(wizard_file.read_text(encoding='utf-8'))
-        node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='catalog_status')
-        env={'xg_paths':types.SimpleNamespace(DATA=self.data),
-             '_reset_doc':lambda:{},'_reset_steps':lambda *_:[],
-             '_capture_inventory':lambda _: {'stale':[],'current':['synthetic']},
-             '_accounts':lambda:[{'id':'fixture-a','user_uuid':UUID}]}
-        exec(compile(ast.Module(body=[node],type_ignores=[]),str(wizard_file),'exec'),env)
-        def catalog_status():return env['catalog_status']('fixture-a',{},PROFILE)
-        api_file=APP/'bot/control_api.py';tree=ast.parse(api_file.read_text(encoding='utf-8'))
-        node=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='Handler')
-        api_lock=threading.Lock()
-        env2={'BaseHTTPRequestHandler':BaseHTTPRequestHandler,'Path':Path,'time':time,'json':json,'hmac':hmac,
-              'urlsplit':urlsplit,'parse_qs':parse_qs,'COOKIE':'xg_token','LOCK':api_lock,
-              'wizard':types.SimpleNamespace(summary=lambda:{'catalog':catalog_status()}),
-              'status':lambda:{'online':False,'fixture':True}}
-        exec(compile(ast.Module(body=[node],type_ignores=[]),str(api_file),'exec'),env2)
-        class Handler(env2['Handler']):
-            server_token='synthetic-catalog-http-token'
-            def log_message(self,*_):pass
-        server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
-        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
-        def request(route):
-            conn=http.client.HTTPConnection('127.0.0.1',server.server_address[1],timeout=1)
-            start=time.perf_counter()
-            try:
-                conn.request('GET','/xiaoguang'+route,headers={'Cookie':'xg_token=synthetic-catalog-http-token'})
-                response=conn.getresponse();body=json.loads(response.read())
-                return response.status,body,time.perf_counter()-start
-            finally:conn.close()
-        verify,started,release=self.slow()
-        def checking(req):
-            self.assertTrue(api_lock.acquire(blocking=False),'HTTP operation lock held by verifier')
-            api_lock.release();return verify(req)
-        try:
-            with mock.patch.object(C,'_runtime_check',side_effect=checking) as run:
-                code,row,elapsed=request('/api/wizard')
-                self.assertEqual(code,200);self.assertEqual(row['catalog']['state'],'checking');self.assertLess(elapsed,1)
-                self.assertTrue(started.wait(1));self.assertFalse(release.is_set())
-                with ThreadPoolExecutor(max_workers=4) as pool:
-                    results=list(pool.map(request,['/api/wizard','/status']*4))
-                for code,row,elapsed in results:
-                    self.assertEqual(code,200);self.assertLess(elapsed,1)
-                    if 'catalog' in row:self.assertEqual(row['catalog']['state'],'checking');self.assertFalse(row['catalog']['certified'])
-                    else:self.assertTrue(row['fixture'])
-                self.assertFalse(release.is_set());self.assertEqual(run.call_count,1)
-                release.set();self.assertTrue(settled(self.data)['certified'])
-                code,row,elapsed=request('/api/wizard');self.assertEqual(code,200);self.assertTrue(row['catalog']['certified'])
-                print('CATALOG_HTTP_TIMING='+json.dumps({'requests':10,'max_poll_seconds':max(r[2] for r in results)}))
-        finally:
-            release.set();server.shutdown();server.server_close();thread.join(3)
 
 if __name__=='__main__':unittest.main(verbosity=2)

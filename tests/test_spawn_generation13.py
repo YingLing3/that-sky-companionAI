@@ -82,75 +82,6 @@ def positions(body):
     return tuple(tuple(struct.unpack("<f", obs._tokens[start+k].value)[0] for k in range(3))
                  for start in (origin, history))
 
-class SyntheticBuild:
-    """Run actual catalog.build; only external-input and native-scene boundary adapters."""
-    def __init__(self, root):
-        self.root = Path(root)
-        self.profile = PROFILES[421629]
-        self.pack = copy.deepcopy(spawn_loader.load(build=421629))
-        self.pack["placements"] = {SCENE: self.pack["placements"][SCENE]}
-        self.pack["variants"] = {SCENE: self.pack["variants"][SCENE]}
-        self.xg = SimpleNamespace(PROFILES_JSON=self.root/"profiles.json",
-            ASSET_RELEASE=self.root/"release", RUNTIME_PRIVATE=self.root/"private",
-            RUNTIME_DATA=self.root/"runtime")
-        self.registry = self.root/"private/pins.json"
-        self.xg.PROFILES_JSON.write_text(json.dumps({"maps": {}, "apk_build":421629,
-            "resource_revision":self.profile["resource_revision"]}), encoding="utf-8")
-        self.calls = []
-        self.approved = []
-        self.progress = SimpleNamespace(emit=lambda *a,**k:None, finish=lambda *a,**k:None)
-        self.identity = {"build":421629,"native_sha256":NATIVE,
-            "sha256":"0"*64, "resource_identity_schema":SCHEMA,
-            "consumer_sha256":{"catalog":self.profile["resource_identity_sha256"]["catalog"]},
-            "apk_archive_directory_sha256":self.profile["apk_directory_sha256"],
-            "reference_apk_archive_directory_sha256":self.profile["apk_directory_sha256"]}
-        self.proof = {"map_id":MAP,"scene":SCENE,"label":"Synthetic scene adapter",
-            "netversion_u16":[63789,49307,23536,0,0,25536],
-            "resource_revision":self.profile["resource_revision"],
-            "provenance":{"scene_member_sha256":self.pack["placements"][SCENE]["provenance"]["source_member_sha256"]}}
-
-    def run(self, number=1, fail=False):
-        account_id = "synthetic_%d" % number
-        uid = str(uuid.UUID(int=number))
-        binding = account_binding(uid)
-        donor_actor = synthetic_actor(bytes([64+number]))
-        donor = {"actor":donor_actor,"actor_sha256":sha(donor_actor),
-            "record_sha256":"1"*64,"record_dir":"synthetic_record_%d"%number,
-            "netversion_u16":self.proof["netversion_u16"],
-            "record":{"scene":"SyntheticDonor"},"folder":self.root/"unused_capture"}
-        def load_trial(owner, map_id, variant=None):
-            self.calls.append((number, map_id, variant))
-            folder = self.xg.ASSET_RELEASE/"asset-catalog-acct"/account_id
-            manifest = json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
-            pins = P.load_registry(self.registry)[binding]
-            self.approved.append(C._validate_variants(manifest,manifest["entries"],pins))
-            entry = C._entry_for(map_id,variant,manifest["entries"],manifest["variants"])
-            asset = folder/SCENE
-            if variant:
-                asset = asset/"variants"/variant
-            placement = json.loads((asset/"placement.json").read_text(encoding="utf-8"))
-            C._placement(placement,entry)
-            actual = (asset/"actor.bin").read_bytes()
-            if fail and variant:
-                raise ValueError("synthetic_failure_after_publish")
-            assert sha(actual) == entry["actor_sha256"]
-            assert positions(actual)[0] == positions(actual)[1]
-            profile = SimpleNamespace(binding=binding,record={"actor_sha256":sha(actual)},
-                cache=(folder/SCENE/"cache.bin").read_bytes(), blob=(folder/SCENE/"scene.bin").read_bytes())
-            return None, profile, entry
-        with ExitStack() as stack:
-            for obj, name, value in [(catalog,"_bind",lambda data:self.xg),
-                (catalog,"_account",lambda xg,acct:{"id":account_id,"uuid":uid,"binding":binding}),
-                (catalog,"_donor",lambda *a:donor),
-                (catalog,"_scene_inputs",lambda *a:{SCENE:{"proof":copy.deepcopy(self.proof),"wire":b"synthetic-scene","cache":b"synthetic-cache"}}),
-                (spawn_loader,"load",lambda **k:self.pack),
-                (P,"registry_path",lambda:self.registry)]:
-                stack.enter_context(patch.object(obj,name,value))
-            stack.enter_context(patch("xg_gamedata.apk.inspect_apk",return_value=self.identity))
-            stack.enter_context(patch("xg_gamedata.scene_inputs_build.ensure_scene_inputs",return_value={"generated":0,"reused":1}))
-            stack.enter_context(patch("qfsky.asset_catalog_runtime_v32c.load_catalog_trial",side_effect=load_trial))
-            result = catalog.build(self.root/"synthetic-not-opened.apk",account_id,self.root,None,None,self.progress)
-        return result
 
 class ActorProjectionTests(unittest.TestCase):
     def test_two_positions_float32_wire_not_geometry(self):
@@ -243,42 +174,5 @@ class VariantPolicyTests(unittest.TestCase):
         with self.assertRaises(GameDataError) as caught:catalog._placement_evidence(proof,p,PROFILES[421629])
         self.assertEqual(caught.exception.code,"placement_apk_mismatch")
 
-class CatalogBuildTests(unittest.TestCase):
-    def setUp(self):
-        self.temp=tempfile.TemporaryDirectory(prefix="spawn13-")
-        self.addCleanup(self.temp.cleanup)
-        self.build=SyntheticBuild(self.temp.name)
-    def test_real_build_registers_account_specific_actor_hashes(self):
-        with patch.dict(os.environ,{"PATH":""}):
-            a=self.build.run(1);b=self.build.run(2)
-        manifests=[json.loads(Path(x["manifest"]).read_text(encoding="utf-8")) for x in (a,b)]
-        rows=[m["variants"][str(MAP)][VARIANT] for m in manifests]
-        self.assertNotEqual(rows[0]["actor_sha256"],rows[1]["actor_sha256"])
-        self.assertNotEqual(manifests[0]["source_account_binding_hash"],manifests[1]["source_account_binding_hash"])
-        registry=P.load_registry(self.build.registry)
-        for result,m,row in zip((a,b),manifests,rows):
-            self.assertEqual(row["placement_sha256"],NEW_SHA)
-            self.assertEqual(registry[result["binding"]]["variants"],m["variants"])
-            output=Path(result["catalog_dir"])/SCENE/"variants"/VARIANT
-            self.assertEqual(sha((output/"actor.bin").read_bytes()),row["actor_sha256"])
-            self.assertEqual(json.loads((output/"placement.json").read_text(encoding="utf-8")),new_placement())
-            self.assertEqual(result["maps"],1);self.assertEqual(result["variants"],1)
-        self.assertEqual(len(self.build.calls),4)
-    def test_new_failure_removes_partial_account_and_registrations(self):
-        with self.assertRaises(GameDataError) as caught:self.build.run(1,fail=True)
-        self.assertEqual(caught.exception.code,"catalog_self_check")
-        self.assertFalse(self.build.registry.exists())
-        self.assertFalse((self.build.xg.RUNTIME_PRIVATE/"catalog_sources.json").exists())
-        self.assertEqual(list((self.build.xg.ASSET_RELEASE/"asset-catalog-acct").iterdir()),[])
-    def test_failed_rebuild_preserves_prior_files_and_pins(self):
-        result=self.build.run(1);folder=Path(result["catalog_dir"])
-        before={p.relative_to(folder).as_posix():p.read_bytes() for p in folder.rglob("*") if p.is_file()}
-        registry=self.build.registry.read_bytes()
-        sources=(self.build.xg.RUNTIME_PRIVATE/"catalog_sources.json").read_bytes()
-        with self.assertRaises(GameDataError):self.build.run(1,fail=True)
-        after={p.relative_to(folder).as_posix():p.read_bytes() for p in folder.rglob("*") if p.is_file()}
-        self.assertEqual(after,before)
-        self.assertEqual(self.build.registry.read_bytes(),registry)
-        self.assertEqual((self.build.xg.RUNTIME_PRIVATE/"catalog_sources.json").read_bytes(),sources)
 
 if __name__=="__main__":unittest.main()

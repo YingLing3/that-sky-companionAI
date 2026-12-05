@@ -35,6 +35,11 @@ _engine = None
 
 
 def _subject_mod():
+    if not (RULES / "sdk_subject.py").is_file():
+        # 下载的开局数据只有词表，不含可执行代码；规范化代码随程序提供。
+        import text_subject
+        text_subject.T2S = RULES / "t2s.json"
+        return text_subject
     spec = importlib.util.spec_from_file_location("sdk_subject", RULES / "sdk_subject.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -46,7 +51,7 @@ class Engine:
         global RULES
         RULES = _rules_dir()
         if not all((RULES / name).is_file() for name in
-                   ("cached_patterns.jsonl", "sdk_subject.py", "t2s.json")):
+                   ("cached_patterns.jsonl", "t2s.json")):
             raise RulesUnavailable("local_text_rules_not_generated")
         # PCRE2 match data/context are mutable; every thread shares this engine.
         self._check_lock = threading.Lock()

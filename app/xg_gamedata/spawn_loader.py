@@ -16,6 +16,7 @@ from .common import GameDataError
 PACKS = {
     LEGACY_BUILD: Path(__file__).with_name("spawn_pack.json"),
     CURRENT_BUILD: Path(__file__).with_name("spawn_pack_0168.json"),
+    431979: Path(__file__).with_name("spawn_pack_0169.json"),
 }
 # 兼容旧引用：PACK 仍指向原 0.16.7 包；按版本请用 pack_path()/load(build=)。
 PACK = PACKS[LEGACY_BUILD]
@@ -37,7 +38,7 @@ def pack_path(build=None) -> Path:
     target_build = DEFAULT_BUILD if build is None else build
     if type(target_build) is not int or target_build not in PACKS:
         raise GameDataError(
-            "没有 %r 版本的落点包；只支持 0.16.7/421589 与 0.16.8/421629。"
+            "没有 %r 版本的落点包；只支持 0.16.7/421589、0.16.8/421629 与 0.16.9/431979。"
             % (build,), "spawn_pack_version")
     return PACKS[target_build]
 
@@ -103,10 +104,10 @@ def require_apk_evidence(pack: dict, *, native_sha256: str, apk_archive_director
     declared_native = pack.get("native_sha256")
     declared_directory = pack.get("apk_archive_directory_sha256")
     label = "%s / %s" % (PROFILES[build]["version"], build)
-    if build == CURRENT_BUILD and (declared_build != build or declared_native is None
-                                   or declared_directory is None):
+    if build in (CURRENT_BUILD, 431979) and (declared_build != build or declared_native is None
+                                            or declared_directory is None):
         raise GameDataError(
-            "0.16.8 落点包缺少版本证据（apk_build/native_sha256/APK 目录 sha）："
+            "当前版本落点包缺少版本证据（apk_build/native_sha256/APK 目录 sha）："
             "不能用来生成当前版本目录。", "spawn_pack_version")
     if declared_build is not None and declared_build != build:
         raise GameDataError(

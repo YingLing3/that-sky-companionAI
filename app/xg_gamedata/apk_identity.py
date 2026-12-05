@@ -105,9 +105,10 @@ def _validate_open(zf, consumers, expected_build):
         "build": build, "version": profile["version"], "native_sha256": native,
         "apk_archive_directory_sha256": directory,
         "reference_apk_archive_directory_sha256": profile["apk_directory_sha256"],
-        "consumers": list(consumers), "legacy": bool(profile.get("legacy")),
+        "consumers": list(consumers),
+        "legacy": bool(profile.get("legacy") and not profile.get("resource_manifest")),
     }
-    if profile.get("legacy"):
+    if profile.get("legacy") and not profile.get("resource_manifest"):
         if directory != profile["apk_directory_sha256"]:
             raise GameDataError("0.16.7 尚无可验证的资源子集基线，仅识别原始精确目录档位。",
                                 "apk_identity_mismatch")

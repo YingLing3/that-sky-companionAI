@@ -93,6 +93,9 @@ def load_catalog_trial(account_uuid,map_id,*,build=421629,variant=None):
         raise ValueError('asset_catalog_manifest_path')
     path=Path(_lp(path)).resolve(strict=True);raw=_read(path,131072)
     manifest=adapter.validate_catalog_manifest(raw)
+    blocked=(manifest.get('migration_0169') or {}).get('needs_regeneration') or []
+    if any(isinstance(item,dict)and str(item.get('map_id'))==str(map_id) for item in blocked):
+        raise ValueError('asset_catalog_needs_regeneration')
     row=manifest['entries'].get(str(map_id))
     if row is None:return None
     folder=path.parent/row['scene']
@@ -103,10 +106,18 @@ def load_catalog_trial(account_uuid,map_id,*,build=421629,variant=None):
     if selected is None:return None
     parts,row,vrow=selected
     meta=_json(_read(path.parent/'source-metadata.json',65536))
+    if manifest.get('android_default_identity') is True and manifest.get('source_kind') == 'android-default-identity':
+        from xg_gamedata.bootstrap import catalog_input
+        data=os.environ.get('XG_DATA_DIR')
+        if not data:
+            raise ValueError('asset_catalog_bootstrap_data_root')
+        source=catalog_input(data,path,account_uuid)
+    else:
+        source=_source(account_uuid)
     inputs=adapter.build_catalog_inputs(manifest=raw,scene_cache=parts['cache.bin'],
         scene_wire=parts['scene.bin'],destination_actor=parts['actor.bin'],account_uuid=account_uuid,
         source_metadata=meta,placement=_json(parts['placement.json']),
-        scene_provenance=_json(parts['scene-provenance.json']),verified_same_account_source=_source(account_uuid),
+        scene_provenance=_json(parts['scene-provenance.json']),verified_same_account_source=source,
         map_id=map_id,enabled=True,variant=variant)
     profile=adapter.build_catalog_profile(inputs,account_uuid=account_uuid)
     return inputs,profile,row

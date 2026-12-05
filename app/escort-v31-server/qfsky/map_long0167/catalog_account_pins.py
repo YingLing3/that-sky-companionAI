@@ -117,12 +117,15 @@ def load_registry(path=None):
 
 
 def load_for_binding(binding):
-    """按绑定取 pin；默认账号或没有该键返回 None（由调用方用原常量）。"""
+    """按绑定取 pin；注册表没有该键返回 None（由调用方用原常量）。
+
+    0.16.9 迁移会给默认账号也写 registry 行（tag 改了，原常量不再匹配）；
+    有行时必须优先用行，否则默认账号迁移后会被旧静态 pin 拒绝。
+    """
     if type(binding) is not str or _HEX.fullmatch(binding) is None:
         raise ValueError('catalog_pin_registry_binding')
-    if binding == DEFAULT_BINDING:
-        return None
     doc = load_registry()
     if doc is None:
         return None
-    return doc.get(binding)
+    row = doc.get(binding)
+    return row if row is not None else None

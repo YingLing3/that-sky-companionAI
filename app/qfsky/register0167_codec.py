@@ -7,6 +7,8 @@ The one-bit tail is sampled from connection-state +0x3b0 before native clears it
 from __future__ import annotations
 import struct
 
+from . import wire0169 as _wire
+
 BUILD = 421629
 SIZE = 83
 _FORMAT = struct.Struct('<B6HBI64sB')
@@ -28,7 +30,8 @@ def encode(*, build, field00, netversion, level_flag, level_id, matrix, tail_fla
         raise ValueError('matrix must be exactly 64 explicit bytes')
     if type(tail_flag) is not bool:
         raise ValueError('tail_flag must be an explicit bool from the active connection state')
-    return _FORMAT.pack(_uint(field00, 8, 'field00'), *nv,
+    # 内部仍是 421629 的 NetVersion；出站只换第 2、3 位。
+    return _FORMAT.pack(_uint(field00, 8, 'field00'), *_wire.nv_out(nv),
                         _uint(level_flag, 8, 'level_flag'), _uint(level_id, 32, 'level_id'),
                         bytes(matrix), int(tail_flag))
 
@@ -39,7 +42,7 @@ def decode(data, *, build, require_zero_padding=False):
     padding = fields[-1] >> 1
     if require_zero_padding and padding:
         raise ValueError('nonzero unused bits in the last byte')
-    result = {'build': build, 'field00': fields[0], 'netversion': list(fields[1:7]),
+    result = {'build': build, 'field00': fields[0], 'netversion': _wire.nv_back(fields[1:7]),
               'level_flag': fields[7], 'level_id': fields[8], 'matrix': fields[9],
               'tail_flag': bool(fields[10] & 1)}
     encode(**result)  # shared range/version validation; no network side effects

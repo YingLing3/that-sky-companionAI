@@ -166,6 +166,9 @@ def _phase_observing(path):
 
 # ------------------------------------------------------------------ 子命令
 def start(map_id=None, hours=3.0, join=None, wait=60.0, account=None, capture_only=None):
+    from wizard import RISK_REQUIRED, consent_ok
+    if not consent_ok():
+        return {"ok": False, "code": "risk_required", "message": RISK_REQUIRED}
     xg_paths.ensure_dirs()
     acc = _account(account)
     map_id = int(map_id or DEFAULT_MAP)

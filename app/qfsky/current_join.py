@@ -29,7 +29,7 @@ def config():
     name = os.environ.get("QFLY_JOIN_CONFIG", "").strip()
     revision = os.environ.get("QFLY_RESOURCE_REVISION", "").strip()
     if not name:
-        raise CaptureRequired("缺少 0.16.8 实测缓存配置；不会回退到历史模板")
+        raise CaptureRequired("缺少当前版本实测缓存配置；不会回退到历史模板")
     if not revision:
         raise CaptureRequired("尚未显式选择当前实际资源版本 QFLY_RESOURCE_REVISION")
     p = Path(name).resolve(strict=True)
@@ -121,7 +121,7 @@ def status_for_account(account_uuid: str, build=BUILD):
     selected = mode()
     result = {"mode": selected, "maps": {}, "registration_chain_verified": False}
     if selected == "legacy":
-        result["message"] = "显式历史模式：不是 0.16.8 联机验证结果"
+        result["message"] = "显式历史模式：不是当前版本联机验证结果"
         return result
     try:
         doc, _, revision = config()

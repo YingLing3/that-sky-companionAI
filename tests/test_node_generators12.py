@@ -25,41 +25,6 @@ class GeneratorNodeTests(unittest.TestCase):
         return subprocess.run([sys.executable,'-B','-X','utf8',str(APP/relative),*args],cwd=self.work,env=self.env,
             capture_output=True,text=True,encoding='utf-8',timeout=35)
 
-    def test_ensure_pipeline_empty_path_uses_real_bundle(self):
-        self.child("from xg_gamedata import terrain\nassert Path(terrain.ensure_pipeline())==BUNDLED")
-    def test_ensure_pipeline_ignores_old_node_on_path(self):
-        old=self.work/'old-node';old.mkdir();(old/'node.exe').write_bytes(b'non-executable-old-node-fixture')
-        env=dict(self.env,PATH=str(old))
-        self.child("from xg_gamedata import terrain\nassert Path(terrain.ensure_pipeline())==BUNDLED",env=env)
-    def test_ensure_pipeline_install_root_independent_of_runtime_data_and_cwd(self):
-        env=dict(self.env,SKY_AI_ROOT=str(self.work/'other-root'),XG_DATA_DIR=str(self.work/'data'))
-        self.child("from xg_gamedata import terrain\nassert Path(terrain.ensure_pipeline())==BUNDLED",env=env)
-    def test_invalid_explicit_environment_reports_specific_error(self):
-        env=dict(self.env,XG_NODE=str(self.work/'missing-node.exe'))
-        self.child("from xg_gamedata import terrain\nfrom xg_gamedata.common import GameDataError\ntry:terrain.ensure_pipeline()\nexcept GameDataError as e:assert e.code=='node_invalid_override'\nelse:raise AssertionError('missing override accepted')",env=env)
-    def test_missing_installation_message_reextract_not_install_node(self):
-        self.child("""from xg_gamedata import terrain
-with patch.object(xg_paths,'INSTALL_ROOT',WORK/'absent'),patch.object(xg_paths,'ROOT',WORK/'absent'),patch.object(xg_paths,'RELEASE',WORK/'absent/release'):
-    try:terrain.ensure_pipeline()
-    except Exception as e:
-        assert e.code=='node_missing';assert '解压' in e.message;assert '装好' not in e.message
-    else:raise AssertionError('missing Node accepted')
-""")
-    def test_top_terrain_child_receives_exact_absolute_node_and_env(self):
-        self.child("""from xg_gamedata import terrain
-from xg_gamedata.common import Progress,game_dir
-seen={}
-def popen(cmd,**kw):
-    seen.update(cmd=cmd,env=kw['env'])
-    target=Path(cmd[cmd.index('--catalog')+1]);target.write_text(json.dumps({'entries':[{'scene_name':'MathMap'}]}))
-    return types.SimpleNamespace(stdout=iter(()),wait=lambda:0)
-with patch.object(terrain,'inspect_apk'),patch.object(xg_paths,'short_path',side_effect=lambda p:str(p)),patch.object(terrain.xg_exec,'popen',side_effect=popen):
-    r=terrain.run(WORK/'not-used.apk',WORK/'data',['MathMap'],False,1,Progress('terrain',0,stream=io.StringIO()))
-assert r['ok'];assert Path(seen['cmd'][seen['cmd'].index('--node')+1])==BUNDLED
-assert Path(seen['env']['XG_NODE'])==BUNDLED
-""")
-    def test_terrain_cli_entry_help_from_foreign_cwd_without_pythonpath(self):
-        r=self.direct('xg_gamedata/terrain/terrain_build.py',['--help']);self.assertEqual(r.returncode,0,r.stderr);self.assertIn('--node',r.stdout)
     def test_pipeline_cli_direct_help_bootstraps_app_without_pythonpath(self):
         r=self.direct('xg_gamedata/terrain/pipeline/src/skyterrain/cli.py',['--help']);self.assertEqual(r.returncode,0,r.stderr)
     def test_formats_cli_direct_help_bootstraps_app_without_pythonpath(self):
@@ -88,17 +53,6 @@ assert Path(seen['node'])==BUNDLED
 seen={}
 with patch.object(cli,'build_map',side_effect=lambda *a,**kw:seen.update(kw) or {}):
     cli.main(['--apk','unused.apk','--map','Math','--out','out','--node','node.exe'])
-assert Path(seen['node'])==BUNDLED
-""")
-    def test_terrain_builder_parser_resolves_before_heavy_stages(self):
-        self.child("""g=runpy.run_path(str(APP/'xg_gamedata/terrain/terrain_build.py'));g=g['main'].__globals__
-class Stop(BaseException):pass
-seen={}
-def base(*a):seen['node']=a[4];raise Stop()
-monitor=types.SimpleNamespace(start=lambda:None,stop=lambda:None)
-with patch.dict(g,apk_inventory=lambda apk:(['Math'],{'sha256':'a'*64,'bytes':1},{}),base_stage=base,MemoryMonitor=lambda:monitor):
-    try:g['main'](['--apk','unused.apk','--out',str(WORK/'out')])
-    except Stop:pass
 assert Path(seen['node'])==BUNDLED
 """)
     def test_all_maps_parser_default_resolves_before_inventory(self):
@@ -180,26 +134,7 @@ with patch.object(xg_paths,'require_node_exe',side_effect=AssertionError('catalo
     row,encoded=catalog._placement({'placements':{'Math':{'scene':'Math','map_id':1,'wire_position':[1,2,3]}}},'Math',1)
     assert json.loads(encoded)==row
 """,nested=False)
-    def test_missing_node_direct_cli_does_not_create_output(self):
-        self.env['XG_NODE']=str(self.work/'absent-node.exe')
-        r=self.direct('xg_gamedata/terrain/terrain_build.py',['--apk','unused.apk','--out',str(self.work/'out')])
-        self.assertNotEqual(r.returncode,0);self.assertIn('node_invalid_override',r.stderr);self.assertFalse((self.work/'out').exists())
 
-    def test_stage_functions_resolve_bare_node_before_child_environment(self):
-        self.child("""g=runpy.run_path(str(APP/'xg_gamedata/terrain/terrain_build.py'));g=g['main'].__globals__
-class Stop(BaseException):pass
-seen=[]
-def run(cmd,log,line,env):seen.append((cmd,env));raise Stop()
-summary={'stages':{},'maps':{}};progress=types.SimpleNamespace(total=1,update=lambda *a,**k:None)
-with patch.dict(g,run_stream=run):
-    try:g['base_stage'](WORK/'unused.apk',WORK/'base-work',['Math'],['Math'],'node',False,90,summary,progress)
-    except Stop:pass
-    try:g['nav_stage'](WORK/'nav-work',WORK/'world.json',WORK/'base.json',['Math'],['Math'],'node.exe',1,summary,progress)
-    except Stop:pass
-assert len(seen)==2
-for cmd,env in seen:
-    assert Path(cmd[cmd.index('--node')+1])==BUNDLED;assert Path(env['XG_NODE'])==BUNDLED
-""")
     def test_navigation_worker_direct_api_resolves_bare_node_and_env(self):
         self.child("""g=runpy.run_path(str(PIPE/'tools/build_beamo_navigation.py'));g=g['run_worker'].__globals__
 attempt=WORK/'attempt';attempt.mkdir();seen={}

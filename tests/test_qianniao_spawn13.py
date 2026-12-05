@@ -10,7 +10,7 @@ import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
 APP=ROOT/'app'
-VERSION='1.0.5-desktop-ui.10.2-terrainfix.24'
+VERSION='1.0.5-desktop-ui.10.2-terrainfix.30'
 SCENE='SunsetEnd2'
 VARIANT='qianniaocheng'
 MAP_ID=507487826

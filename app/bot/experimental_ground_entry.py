@@ -264,7 +264,8 @@ def _bind_placeable_catalog(backend, tracker, config, scene, log):
 
 def _load_scene_catalog(path, expected_sha):
     """Cold-only pinned snapshot. The Actor never reads this file or hashes assets."""
-    p = Path(path)
+    from xg_gamedata.common import long_path
+    p = Path(long_path(path))
     require(p.is_file() and 0 < p.stat().st_size <= 8*1024*1024, 'catalog_budget')
     with p.open('rb') as stream:
         raw = stream.read(8*1024*1024+1)
@@ -359,9 +360,13 @@ class ExperimentalGroundHook:
         return (base[0], float(y), base[2])
 
     def __init__(self, c, config, *, config_path=None, clock=time.monotonic,
-                 backend_factory=BoundBackendFactory, session_deadline=None):
+                 backend_factory=BoundBackendFactory, session_deadline=None, starter_terrain=None):
         self.c, self.clock, self.factory = c, clock, backend_factory
+        self._starter_terrain = starter_terrain
+        self._starter_scene = None
         self._config = validate_config(dict(config))
+        if starter_terrain is not None:
+            self._config = starter_terrain.config(self._config)
         # The fallback is a session coordinate basis, not an outfit setting.
         if callable(getattr(c, '_body_origin_profile', None)):
             c._origin_fallback = float(self._config['originOffset'][1])
@@ -656,6 +661,9 @@ class ExperimentalGroundHook:
         self._scene_signature = signature
         self._scene_reset_requested = False
         self._scene_epoch = getattr(self, '_scene_epoch', 0)+1
+        starter = getattr(self, '_starter_terrain', None)
+        if starter is not None:
+            self._executor.submit(starter.clear)
         self._scene_follow_pending = bool(self.c.follow and self._request_label == 'follow')
         # Keep a newly queued point/home request only if the command already
         # observed this exact scene/config. Old-scene coordinates never survive.
@@ -839,6 +847,32 @@ class ExperimentalGroundHook:
                 'selected_scene_identity')
         effective = dict(config, sceneName=row['scene_name'], sceneHash=hashed, bindingRow=dict(row),
                          _expected_engine=engine, _room_generation=room)
+        starter = getattr(self, '_starter_terrain', None)
+        if starter is not None and config.get('catalogPath') == str(starter.catalog):
+            # Only the already-confirmed room requests a pack. Keep all filesystem
+            # work off the Actor thread and never install a previous room's result.
+            pending = self._starter_scene
+            if pending is not None and not pending[1].done():
+                self.status = 'loading_starter_terrain'
+                return None
+            if pending is None or pending[0] != signature:
+                pending = None
+            if pending is not None:
+                try:
+                    root = pending[1].result()
+                except (OSError, ValueError, RuntimeError):
+                    root = None
+                if root is not None:
+                    effective['assetRoot'] = str(root)
+                    return effective, (generation, self._scene_epoch, signature)
+            if pending is None or self.clock() >= pending[2]:
+                epoch_id = self._scene_epoch
+                self._starter_scene = (signature, self._executor.submit(
+                    starter.scene_root, dict(row), signature,
+                    stopped=lambda: (self._closed or self._expired or self._scene_epoch != epoch_id)),
+                    self.clock() + 2.)
+            self.status = 'waiting_for_starter_terrain'
+            return None
         return effective, (generation, self._scene_epoch, signature)
 
     def _idle_target(self):
@@ -902,7 +936,11 @@ class ExperimentalGroundHook:
                 digest = hashlib.sha256(raw).digest()
                 if digest == previous and self._config is not None:
                     continue
-                doc = validate_config(json.loads(raw))
+                local_doc = json.loads(raw)
+                doc = validate_config(local_doc)
+                if (self._starter_terrain is not None and local_doc.get('assetRoot') == 'data:terrain'
+                        and local_doc.get('catalogPath') == 'data:multimap-catalog.json'):
+                    doc = self._starter_terrain.config(doc)
                 previous = digest
                 with self._config_lock:
                     if doc != self._config:
@@ -1733,6 +1771,9 @@ class ExperimentalGroundHook:
             return
         self._closed = True
         self._watch_stop.set()
+        starter = getattr(self, '_starter_terrain', None)
+        if starter is not None:
+            self._executor.submit(starter.clear)
         self._revoke('experimental_shutdown')
         self._discard_pending_build()
         # _revoke queues the owned backend shutdown. Cancelling all queued jobs
@@ -1748,11 +1789,27 @@ def main(argv=None):
     args, runner_args = parser.parse_known_args(argv)
     path = Path(args.pilot_config).resolve(strict=True)
     require(path.stat().st_size <= 65536, 'config_budget')
-    config = validate_config(json.loads(path.read_bytes()))
-    session_deadline = launch_session_deadline(config)  # Once per runner, not per room.
-    # Load the unchanged production runner FIRST: its top-level bootstrap adds
-    # the qfsky/server dependency path required when room_pose imports.
+    raw = json.loads(path.read_bytes())
+    config = validate_config(raw)
+    # Load the unchanged production runner FIRST: its top-level bootstrap puts the
+    # escort overlay ahead of app/qfsky. Anything importing qfsky earlier (starter
+    # terrain does) would bind the wrong connection module and abort the runner.
     from bot import long_runner
+    starter_terrain = None
+    if raw.get('assetRoot') == 'data:terrain' and raw.get('catalogPath') == 'data:multimap-catalog.json':
+        # Use the starter packs only for the selected, locally instantiated account.
+        # No login, room protocol, or service-session material is consulted here.
+        from xg_gamedata.terrain_packs import try_starter
+        import xg_account
+        selector = argparse.ArgumentParser(add_help=False)
+        selector.add_argument('--account')
+        selected, _ = selector.parse_known_args(runner_args[1:] if runner_args[:1] == ['--'] else runner_args)
+        account = selected.account or xg_account.active_id()
+        record = xg_account.account_by_id(account) if account else None
+        starter_terrain = try_starter(xg_paths.DATA, account, (record or {}).get('user_uuid'))
+        if starter_terrain is not None:
+            config = starter_terrain.config(config)
+    session_deadline = launch_session_deadline(config)  # Once per runner, not per room.
     # Production long_runner.main uses bare `import room_pose`, NOT
     # `from bot import room_pose`. Patching the package-qualified copy leaves
     # the actual controller completely unhooked. Bind both names to that exact
@@ -1769,7 +1826,8 @@ def main(argv=None):
             previous.close()
         hooks.clear()
         tracker, ctl = install(*a, **kw)
-        hook = ExperimentalGroundHook(ctl, config, config_path=path, session_deadline=session_deadline)
+        hook = ExperimentalGroundHook(ctl, config, config_path=path, session_deadline=session_deadline,
+                                      starter_terrain=starter_terrain)
         hooks.append(hook)
         # Preserve the separately frozen passive observer bootstrap.
         try:

@@ -165,7 +165,7 @@ def validate_catalog_manifest(raw,now_utc=None):
     # Canonical digest preserves int/bool distinctions as well as every frozen pin.
     return m
 
-def _preserved_actor(source, target, source_obs, target_obs, position, map_id):
+def _preserved_actor(source, target, source_obs, target_obs, position, map_id, resource_tag=None):
     if (len(source) != len(target) or source_obs._counts != target_obs._counts or
             source_obs._boundaries != target_obs._boundaries):
         _fail('actor_layout_changed')
@@ -202,7 +202,8 @@ def _preserved_actor(source, target, source_obs, target_obs, position, map_id):
     mask = bytearray(len(source))
     # 2026-11-06 好友传送：0x21df648 关卡状态头（raw2, level, resource tag, ?, bits9）可改成本图值，或保持源值。
     level_state = at('0x21df648', 'raw', 2)
-    entry_tag = _expected(map_id)['netversion_u16'][0]
+    # 迁移到 0.16.9 后条目 tag 会变；以本次 manifest 条目为准，不能再读内置 0168 常量。
+    entry_tag = int(resource_tag) if resource_tag is not None else _expected(map_id)['netversion_u16'][0]
     optional = {level_state: bytes(2), level_state+1: struct.pack('<I', map_id),
                 level_state+2: struct.pack('<I', entry_tag)}
     for i, (before, after) in enumerate(zip(source_obs._tokens, target_obs._tokens)):
@@ -584,15 +585,22 @@ class CatalogBootstrapInputs:
     def __repr__(self):return '<CatalogBootstrapInputs private experimental asset trial; not capture>'
     def metadata(self):
         proof=json.loads(self._scene_provenance)
+        stored=self._context.source_kind == 'saved_same_bot_capture_not_live_current'
         return {'kind':KIND,'classification':KIND,'scene':self._context.scene,'level_id':self._context.level_id,
             'candidate_phase':proof['phase'],'source_kind':self._context.source_kind,'source_current_live':False,'destination_runtime_capture':False,
             'scene_bytes':len(self._wire),'actor_bytes':len(self._actor),'actor_unrelated_bits_preserved':True,
-            'same_account_stored_source_revalidated':True,'complete_scene_initialization':False,'loaded_scene_snapshot':False,
+            'same_account_stored_source_revalidated':stored,'complete_scene_initialization':False,'loaded_scene_snapshot':False,
             'capture_generated':False,'full_connection_ready':False,'trial_validated':False,
             'native_default_spawn_reproduced':False,'native_collision_verified':False,'native_trigger_shape_verified':False,
             'join_player_fields_policy':'engineering_identity_matrix_flag0_w0_not_native_defaults',
             'resource_runtime_revision_reconciled':False,'missing_scene_inputs':list(proof['missing_scene_inputs']),
             'transport_used_by_adapter':False}
+
+def _source_kind(manifest):
+    if manifest.get('source_kind') == 'android-default-identity' and manifest.get('android_default_identity') is True:
+        return 'android-default-identity'
+    return 'saved_same_bot_capture_not_live_current'
+
 
 def _validate(inputs,binding,scene,resource_revision,level_id,netversion,now_utc):
     if type(inputs)is not CatalogBootstrapInputs or inputs._seal is not _SEAL or type(inputs._context)is not CatalogBootstrapContext:_fail('inputs_type_or_seal')
@@ -600,18 +608,23 @@ def _validate(inputs,binding,scene,resource_revision,level_id,netversion,now_utc
     if (scene!=entry['scene']or resource_revision!=entry['resource_revision']or
         type(netversion)not in(list,tuple)or any(type(v)is not int for v in netversion)or tuple(netversion)!=tuple(entry['netversion_u16'])or
         c.scene!=scene or c.resource_revision!=resource_revision or c.level_id!=level_id or c.native_sha256!=NATIVE_SHA256 or c.apk_build!=421629 or
-        c.manifest_sha256!=_sha(inputs._manifest)or c.source_kind!='saved_same_bot_capture_not_live_current'or
+        c.manifest_sha256!=_sha(inputs._manifest)or c.source_kind!=_source_kind(m)or
         type(c.account_binding_hash)is not str or not hmac.compare_digest(c.account_binding_hash,binding)or
         inputs._netversion!=tuple(netversion)):_fail('account_or_map_scope')
     for data,key in((inputs._cache,'cache_sha256'),(inputs._wire,'scene_sha256'),(inputs._actor,'actor_sha256'),
         (inputs._placement,'placement_sha256'),(inputs._scene_provenance,'scene_provenance_sha256')):
         if type(data)is not bytes or not hmac.compare_digest(_sha(data),entry[key]):_fail('payload_pin_'+key)
     if type(inputs._source_metadata)is not bytes or _sha(inputs._source_metadata)!=pins['source_metadata_sha256']:_fail('source_metadata_pin')
-    source_obs=_B._source(inputs._source,json.loads(inputs._source_metadata),binding,m)
+    if c.source_kind == 'android-default-identity':
+        from xg_gamedata.bootstrap import validate_catalog_source
+        source_obs=validate_catalog_source(inputs._source,json.loads(inputs._source_metadata),binding,m)
+    else:
+        source_obs=_B._source(inputs._source,json.loads(inputs._source_metadata),binding,m)
     placement=json.loads(inputs._placement);xyz=_placement(placement,entry)
     actor_obs=_B._actor(inputs._actor,level_id)
     if actor_obs._counts!=inputs._actor_counts:_fail('actor_counts_changed')
-    _preserved_actor(inputs._source.actor_bytes(),inputs._actor,source_obs,actor_obs,xyz,level_id)
+    _preserved_actor(inputs._source.actor_bytes(),inputs._actor,source_obs,actor_obs,xyz,level_id,
+                     entry['netversion_u16'][0])
     record=_B._record(inputs._cache,inputs._wire)
     observed=check_scene_record(record,resource_tag=netversion[0],native_record_size=netversion[5],account_hash=binding)
     _scene_proof(json.loads(inputs._scene_provenance),entry,observed,inputs._cache,inputs._wire,placement)
@@ -625,7 +638,7 @@ def build_catalog_inputs(*,manifest,scene_cache,scene_wire,destination_actor,acc
     if enabled is not True:_fail('explicit_trial_required')
     m=validate_catalog_manifest(manifest,now_utc);entry=_entry_for(map_id,variant,m['entries'],m.get('variants') or {});binding=account_binding(account_uuid)
     actor_obs=_B._actor(destination_actor,map_id)
-    inputs=CatalogBootstrapInputs(CatalogBootstrapContext(binding,entry['scene'],entry['resource_revision'],map_id,_sha(manifest),variant=variant),
+    inputs=CatalogBootstrapInputs(CatalogBootstrapContext(binding,entry['scene'],entry['resource_revision'],map_id,_sha(manifest),source_kind=_source_kind(m),variant=variant),
         scene_cache,scene_wire,destination_actor,manifest,verified_same_account_source,canonical_json(source_metadata),
         canonical_json(placement),canonical_json(scene_provenance),actor_obs._counts,tuple(entry['netversion_u16']),_SEAL)
     validate_catalog_inputs(inputs,account_uuid=account_uuid,scene=entry['scene'],resource_revision=entry['resource_revision'],

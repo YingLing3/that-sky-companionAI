@@ -75,11 +75,11 @@ class StartupFailureTests(unittest.TestCase):
         return 'Traceback (most recent call last):\n  File "fixture.py", line 1\nValueError: '+message+'\n'
 
     def test_legacy_mixed_log_reports_current_platform_not_old_version(self):
-        self.runner.write_text(self.write_trace('仅支持当前 0.16.8 / 421629 模式')+self.write_trace('当前已验证入口为网易安卓渠道'),encoding='utf-8')
+        self.runner.write_text(self.write_trace('仅支持当前版本模式')+self.write_trace('当前已验证入口为网易安卓渠道'),encoding='utf-8')
         self.assertEqual(self.failure()['code'],'unsupported_account_platform')
 
     def test_new_attempt_reads_only_own_runner_bytes(self):
-        old=self.write_trace('仅支持当前 0.16.8 / 421629 模式');new=self.write_trace('session_expired')
+        old=self.write_trace('仅支持当前版本模式');new=self.write_trace('session_expired')
         self.runner.write_text(old+new,encoding='utf-8');self.write_attempt(runner_log_offset=len(old.encode()))
         self.assertEqual(self.failure()['code'],'login_expired')
 
@@ -93,13 +93,13 @@ class StartupFailureTests(unittest.TestCase):
         self.assertEqual(self.failure()['code'],'account_capture_missing')
 
     def test_unchanged_runner_file_adds_no_stale_failure(self):
-        old=self.write_trace('仅支持当前 0.16.8 / 421629 模式')
+        old=self.write_trace('仅支持当前版本模式')
         self.runner.write_text(old,encoding='utf-8');self.write_attempt(runner_log_offset=len(old.encode()))
         self.assertEqual(self.failure()['code'],'startup_failed')
 
     def test_old_attempt_or_other_account_does_not_leak(self):
         self.write_attempt(account='different');self.assertIsNone(self.failure())
-        self.write_attempt();self.runner.write_text(self.write_trace('仅支持当前 0.16.8 / 421629 模式'),encoding='utf-8')
+        self.write_attempt();self.runner.write_text(self.write_trace('仅支持当前版本模式'),encoding='utf-8')
         os.utime(self.runner,(1,1));self.assertEqual(self.failure()['code'],'startup_failed')
 
     def test_good_launch_is_not_an_error_even_with_old_trace(self):

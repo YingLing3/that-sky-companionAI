@@ -56,7 +56,7 @@ _CACHED_CN: bytes | None = None
 
 def get_cn_template(*, legacy: bool = False) -> bytes:
     if not legacy:
-        raise ValueError("内嵌模板实际 build=381089，仅允许显式 legacy=True；不能冒充0.16.8")
+        raise ValueError("内嵌模板实际 build=381089，仅允许显式 legacy=True；不能冒充当前版本")
     global _CACHED_CN
     if _CACHED_CN is None:
         raw = base64.b64decode(CN_TEMPLATE_ZLIB_B64)

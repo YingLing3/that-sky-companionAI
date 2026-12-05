@@ -176,14 +176,14 @@
     for (const b of box.children) {
       const id = Number(b.dataset.id);
       b.setAttribute("aria-checked", String(id === S.map));
-      b.disabled = !ready[id];                       // 地图录制绑定账号：当前号没录过的图进不去
-      b.title = ready[id] ? "" : "当前这个号还没录过这张图";
-      b.querySelector(".sub").textContent = ready[id] ? (MAP_SUB[id] || "") : "这个号还没录";
+      b.disabled = !ready[id];                       // 只允许选择当前账号可用的地图
+      b.title = ready[id] ? "" : "请先准备开局数据";
+      b.querySelector(".sub").textContent = ready[id] ? (MAP_SUB[id] || "") : "开局数据未就绪";
     }
     const left = all.length - all.filter(m => m.ready !== false).length;
     const note = $("maps-note");
-    if (note) note.textContent = left ? `另外还有 ${left} 张图这个号没录过；想去哪张，用自动录图工具在 MuMu 里走进去录一次就会出现在这里。`
-      : "用自动录图工具在 MuMu 里走进新的图，录好后会自动出现在这里。";
+    if (note) note.textContent = left ? left + " 张地图的数据尚未就绪，请前往“准备开局数据”。"
+      : all.length ? "" : "如尚无可用地图，请前往“准备开局数据”。";
   }
 
   function renderLogs(rows) {

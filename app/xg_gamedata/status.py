@@ -144,6 +144,8 @@ def collect(data: Path, account=None, account_uuid=None, profile=None) -> dict:
                 record = read_json(private / "current_profiles" / record_name / "record.json", {}) or {}
             nv = record.get("netversion_u16") if isinstance(record, dict) else None
             current_capture = (isinstance(record, dict)
+                and not (record.get("kind") == "android-default-identity"
+                         and record.get("android_default_identity") is True)
                 and record.get("apk_build") == profile.get("build")
                 and record.get("native_sha256") == profile.get("native_sha256")
                 and record.get("resource_revision") == profile.get("resource_revision")

@@ -59,15 +59,8 @@ import xg_proc                                    # noqa: E402
 import xg_runtime                                 # noqa: E402
 import llm_providers                              # noqa: E402  W2：各家 AI 接口设置/测试
 import autostart                                  # noqa: E402  W4：开机自启动
-import capture_ctl                                # noqa: E402  W4：本机录图
-import tasks                                      # noqa: E402  W4：后台长任务
 import wizard                                     # noqa: E402  W4：首次安装向导
 
-RISK_VERSION = 1
-RISK_TEXT = (
-    "第三方程序、直连网易服务器、账号可能被封（我们的号曾被判“使用外挂、脚本”封禁）、"
-    "不得使用主号。请使用单独的账号，并自行承担风险。"
-)
 COOKIE = "xg_token"
 LOG_EVENTS = {"heard", "said", "emote", "control", "not_replied", "offer_to_me", "offer_accept_requested",
               "offer_denied", "offer_expired", "friend_add", "friend_code_shared", "outfit_read", "reply_fixed"}
@@ -78,23 +71,46 @@ PARENT_CREATE_ENV = "XG_PARENT_CREATE_TIME"
 _SHUTDOWN_LOCK = threading.Lock()
 _SHUTDOWN_STARTED = False
 _SERVER = None
-_CLEANUP_SERVICE = None
-_CLEANUP_ROOT = None
-_CLEANUP_TASKS = None
-_CLEANUP_TASKS_INIT_LOCK = threading.Lock()
 
 BOT = xg_paths.BOT_CODE
 WEB = xg_paths.WEB
-PINNED = {"service_account.js", "desktop.css", "desktop.js", "auth_service.js", "xiaoguang.html", "xiaoguang.js", "xiaoguang.css", "style.css", "risk.html",
+PINNED = {"service_account.js", "desktop.css", "desktop.js", "auth_service.js", "xiaoguang.html", "xiaoguang.js", "xiaoguang.css", "style.css",
           "standalone.css", "ai_settings.js", "w4b.js", "wizard.html", "wizard.js", "wizard.css",
-          "reset_cleanup.js", "reset_cleanup.css"}
+          "starter_terrain.js"}
+
+_TERRAIN_JOBS = None
+_TERRAIN_INIT = threading.Lock()
+
+
+def _terrain_jobs():
+    global _TERRAIN_JOBS
+    with _TERRAIN_INIT:
+        if _TERRAIN_JOBS is None:
+            from xg_gamedata.terrain_packs import MapDownloads
+
+            def account_lookup():
+                account = xg_account.active_id()
+                record = xg_account.account_by_id(account) if account else None
+                return account, (record or {}).get('user_uuid')
+
+            _TERRAIN_JOBS = MapDownloads(xg_paths.DATA, account_lookup)
+        return _TERRAIN_JOBS
+
+
+def _retired_resource_route(path):
+    normalized = path.rstrip("/")
+    roots = ("/api/capture", "/api/wizard/capture", "/api/wizard/mumu", "/api/wizard/apk",
+             "/api/wizard/data", "/api/wizard/props", "/api/wizard/catalog",
+             "/api/wizard/task", "/api/wizard/cleanup")
+    return any(normalized == root or normalized.startswith(root + "/") for root in roots)
+
+def _retired_resource_reply():
+    return {"ok": False, "code": "resource_retired", "message": "此功能已停用。" + wizard.DOWNLOAD_GUIDE}
 
 
 # ------------------------------------------------------------------ 状态
 def consent_ok() -> bool:
-    cfg = xg_paths.config()
-    c = (cfg or {}).get("consent") or {}
-    return bool(c.get("accepted")) and int(c.get("version") or 0) >= RISK_VERSION
+    return wizard.consent_ok()
 
 
 def wizard_done() -> bool:
@@ -130,92 +146,10 @@ def _cleanup_online() -> bool:
 
 def _cleanup_busy() -> bool:
     try:
-        return bool(capture_ctl.running() or tasks.current().get("running"))
+        import starter_setup
+        return starter_setup.busy() or bool(_TERRAIN_JOBS and _TERRAIN_JOBS.busy())
     except Exception:
         return True
-
-
-def _cleanup_service(data_root=None):
-    global _CLEANUP_SERVICE, _CLEANUP_ROOT
-    import data_cleanup
-    # 保留词法根：提前 resolve 会隐藏根目录本身的 junction。
-    root = Path(data_root if data_root is not None else xg_paths.DATA)
-    if _CLEANUP_SERVICE is None or _CLEANUP_ROOT != root:
-        _CLEANUP_SERVICE = data_cleanup.CleanupService(
-            root, is_online=_cleanup_online, is_busy=_cleanup_busy)
-        _CLEANUP_ROOT = root
-    return _CLEANUP_SERVICE
-
-
-def _cleanup_preflight():
-    if _cleanup_online():
-        return {"ok": False, "error_code": "client_online", "message": "请先让小光下线并停止聊天/换图，再维护数据"}
-    if _cleanup_busy():
-        return {"ok": False, "error_code": "task_busy", "message": "请先停止采集或等待当前构建完成"}
-    return None
-
-
-def _cleanup_tasks():
-    global _CLEANUP_TASKS
-    if _CLEANUP_TASKS is None:
-        with _CLEANUP_TASKS_INIT_LOCK:
-            if _CLEANUP_TASKS is None:
-                import cleanup_tasks
-                _CLEANUP_TASKS = cleanup_tasks.CleanupTasks(
-                    operation_lock=LOCK, preflight=lambda: _cleanup_preflight(),
-                    worker=lambda action, payload, progress: cleanup_action(action, payload, progress=progress))
-    return _CLEANUP_TASKS
-
-
-def _start_cleanup(action, payload):
-    # Capture this job's immutable data root; later status/root changes cannot retarget it.
-    root = Path(xg_paths.DATA).absolute()
-    return _cleanup_tasks().submit(
-        action, payload, scope=str(root),
-        worker=lambda selected_action, selected_payload, progress: cleanup_action(
-            selected_action, selected_payload, progress=progress, data_root=root))
-
-
-def cleanup_action(action, payload, *, progress=None, data_root=None):
-    """Synchronous body: only called by an authenticated worker holding API LOCK."""
-    if not isinstance(payload, dict):
-        return {"ok": False, "error_code": "bad_request", "message": "清理请求格式无效"}
-    if action not in {"preview", "execute", "restore-preview", "restore", "purge-preview", "purge"}:
-        return {"ok": False, "error_code": "unknown_action", "message": "未知维护操作"}
-    service = _cleanup_service() if data_root is None else _cleanup_service(data_root)
-    if progress is not None:
-        service.set_progress(progress)
-    try:
-        return _cleanup_apply(service, action, payload)
-    finally:
-        if progress is not None:
-            service.set_progress(None)
-
-
-def _cleanup_apply(service, action, payload):
-    if action == "preview":
-        selection = payload.get("selection")
-        if not isinstance(selection, dict):
-            return {"ok": False, "error_code": "bad_selection", "message": "请选择要清理的数据类别"}
-        return service.preview(selection)
-    if action == "restore-preview":
-        return service.restore_preview()
-    if action == "purge-preview":
-        return service.purge_preview()
-    plan_id = payload.get("plan_id")
-    if not isinstance(plan_id, str) or not plan_id or len(plan_id) > 256:
-        return {"ok": False, "error_code": "invalid_plan", "message": "请先预览并确认本次操作"}
-    confirm = payload.get("confirm") is True
-    result = getattr(service, action)(plan_id, confirm=confirm)
-    if ((result.get("ok") and action in {"execute", "restore"})
-            or (action == "execute" and result.get("error_code") == "rollback_incomplete")):
-        try:
-            wizard.after_data_reset(action, result.get("selection") or {},
-                                    batch_id=result.get("batch_id"))
-        except Exception:
-            # The move has already completed. Never report it as if nothing moved.
-            result["state_warning"] = "数据已有移动，状态标记更新失败；请刷新资源页重新校验并检查回收区"
-    return result
 
 
 def _accounts_doc():
@@ -339,7 +273,6 @@ def status():
         "aiConfigured": bool(ai.get("configured")),
         "aiProvider": ai.get("provider"),
         "wizardCompleted": wizard_done(),
-        "captureState": capture_ctl.status().get("state"),
     }
 
 
@@ -461,6 +394,8 @@ def stop_little_light():
 
 
 def go_map(map_id):
+    if not consent_ok():
+        raise RuntimeError(wizard.RISK_REQUIRED)
     switching = bool(xg_proc.find_script("bot/long_runner.py"))
     if switching:
         stop_little_light()
@@ -699,15 +634,15 @@ class Handler(BaseHTTPRequestHandler):
 
         if path in ("/", "/index.html", "/xiaoguang"):
             if not consent_ok():
-                return self.reply_file(WEB / "risk.html", "text/html; charset=utf-8")
+                return self.redirect("/wizard")
             return self.reply_file(WEB / "xiaoguang.html", "text/html; charset=utf-8", home_link=self.authed())
 
         if path in ("/desktop", "/desktop/"):
+            if self.authed() and wizard.needs_first_run():
+                return self.redirect("/wizard")
             return self.reply_file(WEB / "desktop.html", "text/html; charset=utf-8")
 
         if path in ("/wizard", "/wizard/"):
-            if not consent_ok():
-                return self.reply_file(WEB / "risk.html", "text/html; charset=utf-8")
             return self.reply_file(WEB / "wizard.html", "text/html; charset=utf-8")
 
         if path == "/api/consent":
@@ -757,14 +692,12 @@ class Handler(BaseHTTPRequestHandler):
             # Only the fixed file inside the installed icon pack. No client path, unpacking or remote fetch.
             icon = Path(xg_paths.DATA) / "game/0.16.8-421629/icons/emote" / (en + ".webp")
             return self.reply_file(icon, "image/webp", {"X-Content-Type-Options":"nosniff"})
-        if api == "/api/wizard/cleanup/task":
+        if api == "/api/starter-terrain":
             if not self.same_origin():
                 return self.reply(403, {"error": "origin"})
-            result = _cleanup_tasks().lookup(
-                task_id=q.get("task_id", [None])[0],
-                request_id=q.get("request_id", [None])[0], action=q.get("action", [None])[0])
-            return self.reply(200 if result.get("ok") else
-                              (404 if result.get("error_code") == "task_not_found" else 400), result)
+            return self.reply(200, _terrain_jobs().status())
+        if _retired_resource_route(api):
+            return self.reply(410, _retired_resource_reply())
         if api.startswith("/api/service-account/"):
             import xg_service_identity
             busy = bool(xg_proc.find_script("bot/long_runner.py") or chat_running())
@@ -822,22 +755,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"rows": logs(max(1, min(200, int(n) if n.isdigit() else 60)))})
         if api == "/api/wizard":
             return self.reply(200, wizard.summary())
-        if api == "/api/wizard/task":
-            try:
-                doc = tasks.current()
-                if LOCK.acquire(blocking=False):
-                    try:
-                        wizard.after_task(doc)
-                        wizard.ensure_catalog()
-                    finally:
-                        LOCK.release()
-            except Exception as exc:
-                doc = {"ok": False, "running": False,
-                       "error": f"任务状态读取失败：{type(exc).__name__}"}
-            return self.reply(200, doc)
-        if api in ("/api/capture", "/api/capture/status"):
-            # 采集状态只把与当前游戏版本一致的录制算作有效；旧录制单独标成 stale。
-            return self.reply(200, wizard.capture_status())
+        if api == "/api/wizard/starter":
+            if not self.same_origin():
+                return self.reply(403, {"error": "origin"})
+            import starter_setup
+            return self.reply(200, {"ok": True, "task": starter_setup.state()})
         if api == "/api/autostart":
             return self.reply(200, autostart.status())
         return self.reply(404, {"error": "not_found"})
@@ -865,24 +787,25 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(data, dict):
             return self.reply(400, {"error": "bad_json"})
 
-        if path == "/api/consent":
-            if consent_ok():
-                return self.reply(200, {"ok": True, "already": True})
-            if data.get("accepted") is not True:
-                return self.reply(400, {"ok": False, "message": "要先勾选同意才能继续"})
-            cfg = xg_paths.config() or {}
-            cfg["consent"] = {"accepted": True, "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                              "version": RISK_VERSION, "text": RISK_TEXT}
-            cfg.setdefault("web", {"port": self.server.server_address[1]})
-            xg_paths.save_config(cfg)
-            return self.reply(200, {"ok": True}, self.set_cookie_headers())
-
         if not self.authed():
             return self.reply(403, {"error": "forbidden"})
         if not self.same_origin():
             return self.reply(403, {"error": "origin"})
 
         api = path[len("/xiaoguang"):] if path.startswith("/xiaoguang") else path
+        if api == "/api/consent":
+            if consent_ok():
+                return self.reply(200, {"ok": True, "already": True})
+            if data.get("accepted") is not True:
+                return self.reply(400, {"ok": False, "message": "要先勾选同意才能继续"})
+            wizard.accept_consent(self.server.server_address[1])
+            return self.reply(200, {"ok": True})
+        if _retired_resource_route(api):
+            return self.reply(410, _retired_resource_reply())
+        if api in {"/start", "/go", "/restart", "/api/wizard/login/done", "/api/wizard/starter/start",
+                   "/api/wizard/starter/plan", "/api/wizard/ai/done", "/api/wizard/owner", "/api/wizard/finish"}:
+            if not consent_ok():
+                return self.reply(409, {"ok": False, "code": "risk_required", "message": wizard.RISK_REQUIRED})
         if api.startswith("/api/service-account/"):
             import xg_service_identity
             busy = bool(xg_proc.find_script("bot/long_runner.py") or chat_running())
@@ -915,8 +838,27 @@ class Handler(BaseHTTPRequestHandler):
             _request_shutdown("api_quit")
             return self.reply(200, {"ok": True, "message": "小光和后台正在退出，可以关掉这个页面了。"})
 
-        if api.startswith("/api/wizard/cleanup/"):
-            result = _start_cleanup(api[len("/api/wizard/cleanup/"):], data)
+        if api.startswith("/api/starter-terrain/"):
+            import starter_setup
+            if not LOCK.acquire(blocking=False):
+                return self.reply(409, {"ok": False, "message": "资源正在处理，请稍后重试。"})
+            try:
+                if starter_setup.busy():
+                    return self.reply(409, {"ok": False, "message": "开局数据正在准备，请稍后重试。"})
+                code, result = _terrain_jobs().act(api[len("/api/starter-terrain/"):], data)
+                return self.reply(code, result)
+            finally:
+                LOCK.release()
+
+        if api == "/api/wizard/starter/plan":
+            import starter_setup
+            if _cleanup_online() or _cleanup_busy():
+                return self.reply(409, {"ok": False, "message": "请先下线，并等待当前资源任务结束。"})
+            result = starter_setup.plan()
+            return self.reply(200 if result.get("ok") else 409, result)
+        if api == "/api/wizard/starter/cancel":
+            import starter_setup
+            result = starter_setup.cancel()
             return self.reply(200 if result.get("ok") else 409, result)
 
         if not LOCK.acquire(blocking=False):
@@ -1017,42 +959,15 @@ class Handler(BaseHTTPRequestHandler):
                 out["pool"] = local_device.pool_summary()
                 out["message"] = st.get("message") or ""
                 return self.reply(200, out)
-            if api == "/api/wizard/mumu":
-                r = wizard.check_mumu(data.get("adb") or None)
-                return self.reply(200 if r.get("ok") else 400, r)
-            if api == "/api/wizard/apk/pull":
-                r = wizard.pull_apk()
-                return self.reply(200 if r.get("ok") else 409, r)
-            if api == "/api/wizard/apk/check":
-                r = wizard.check_apk(data.get("path"))
-                return self.reply(200 if r.get("ok") else 400, r)
-            if api in ("/api/wizard/data/start", "/api/wizard/props/start"):
-                if _cleanup_online():
-                    return self.reply(409, {"ok": False, "error_code": "offline_required",
-                                            "message": "请先让小光下线并停止聊天/换图，再生成资源"})
-                if _cleanup_busy():
-                    return self.reply(409, {"ok": False, "error_code": "task_busy",
-                                            "message": "请先停止采集或等待当前构建完成"})
-            if api == "/api/wizard/props/start":
-                r = wizard.start_props()
-                return self.reply(200 if r.get("ok") else 409, r)
-            if api == "/api/wizard/data/start":
-                r = wizard.start_data(bool(data.get("resume")))
-                return self.reply(200 if r.get("ok") else 409, r)
             if api == "/api/wizard/login/done":
                 r = wizard.login_done()
                 return self.reply(200 if r.get("ok") else 400, r)
-            if api == "/api/wizard/capture/start":
-                r = wizard.start_capture()
-                return self.reply(200 if r.get("ok") else 500, r)
-            if api == "/api/wizard/capture/stop":
-                return self.reply(200, wizard.stop_capture())
-            if api == "/api/wizard/capture/register":
-                r = wizard.register_capture(data.get("dir") or "")
-                return self.reply(200 if r.get("ok") else 400, r)
-            if api == "/api/wizard/catalog/start":
-                r = wizard.start_catalog(data.get("account"), data.get("apk"))
-                return self.reply(200 if r.get("ok") else 409, r)
+            if api == "/api/wizard/starter/start":
+                import starter_setup
+                if _cleanup_online() or _cleanup_busy():
+                    return self.reply(409, {"ok": False, "message": "请先下线，并等待当前资源任务结束。"})
+                r = starter_setup.start(data.get("approval"), data.get("confirm"))
+                return self.reply(202 if r.get("ok") else 409, r)
             if api == "/api/wizard/ai/done":
                 r = wizard.ai_done()
                 return self.reply(200 if r.get("ok") else 400, r)
@@ -1063,13 +978,16 @@ class Handler(BaseHTTPRequestHandler):
             if api == "/api/wizard/finish":
                 r = wizard.finish()
                 return self.reply(200 if r.get("ok") else 400, r)
-            if api == "/api/wizard/task/stop":
-                return self.reply(200, tasks.stop())
             if api == "/api/autostart":
                 want = bool(data.get("enabled"))
                 r = autostart.enable() if want else autostart.disable()
                 return self.reply(200 if r.get("ok") else 500, r)
             if api in ("/start", "/go"):
+                import starter_setup
+                if starter_setup.busy():
+                    return self.reply(409, {"ok": False, "message": "开局数据正在准备，请等待完成后再上线。"})
+                if starter_setup.blocks_online(xg_account.active_id()):
+                    return self.reply(409, {"ok": False, "message": "地图地形还没下载完。请到设置向导的“准备开局数据”继续下载，下完再上线。"})
                 target = int(data.get("map") or xg_runtime.HOME)
                 try:
                     m = go_map(target)
@@ -1109,7 +1027,8 @@ class Handler(BaseHTTPRequestHandler):
                     argv += ["--token", tokn]
                 # 让新进程起来后把小光也重启一遍（按钮语义 = 重启小光 + 后台）
                 try:
-                    (xg_paths.CONTROL / "restart_bot_pending").write_text("1", encoding="utf-8")
+                    if consent_ok():
+                        (xg_paths.CONTROL / "restart_bot_pending").write_text("1", encoding="utf-8")
                 except OSError:
                     pass
                 script = str(Path(__file__).resolve())
@@ -1248,8 +1167,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(400, {"ok": False, "message": "uuid 形状不对"})
                 xg_paths.OWNER_UUID.parent.mkdir(parents=True, exist_ok=True)
                 xg_paths.OWNER_UUID.write_text(uuid + "\n", encoding="utf-8")
-                return self.reply(200, {"ok": True, "message": "已设为哥哥，下次上线生效"})
+                return self.reply(200, {"ok": True, "message": "已设为主人，下次上线生效"})
             if api == "/accounts/select":
+                import starter_setup
+                if starter_setup.busy():
+                    return self.reply(409, {"ok": False, "message": "请等待开局数据安装完成或取消下载后再切换账号。"})
                 if xg_runtime.going():
                     return self.reply(409, {"ok": False, "error": "startup_pending", "message": "正在上线或换图，请稍后再切换账号。"})
                 from xg_auth_client import Client, AuthError
@@ -1295,19 +1217,24 @@ def _write_web_json(port, token):
 
 
 def _monitor_loop(stop_evt):
-    """后台巡检：刷新长任务、录图完成后自动起 catalog。不依赖页面是否开着。"""
+    """自动清理在任务空闲且离线时才运行。"""
+    from starter_cleanup import sweep
+    import starter_setup
+
     while not stop_evt.is_set():
         try:
             if LOCK.acquire(blocking=False):
                 try:
-                    doc = tasks.current()
-                    wizard.after_task(doc)
-                    wizard.ensure_catalog()
+                    if consent_ok():
+                        sweep(xg_paths.DATA,
+                              starter_setup.account_snapshot() or (),
+                              current_game=xg_paths.GAME_VERSION,
+                              busy=lambda: _cleanup_online() or _cleanup_busy())
                 finally:
                     LOCK.release()
         except Exception:
             pass
-        stop_evt.wait(1.5)
+        stop_evt.wait(5.0)
 
 
 def main(argv=None):
@@ -1317,8 +1244,6 @@ def main(argv=None):
     ap.add_argument("--token", default="")
     a = ap.parse_args(argv)
     xg_paths.ensure_dirs()
-    # Persist stale task termination before the first resource-page request.
-    tasks.current()
     token = a.token or os.environ.pop("XG_WEB_TOKEN", "")
     if not token:
         # 服务器兼容：sky-play 读 DATA/control/api.token（同一份）。没有就生成。
@@ -1332,6 +1257,8 @@ def main(argv=None):
             xg_paths.private(xg_paths.CONTROL / "api.token")
     Handler.server_token = token
     Handler.started_at = time.time()
+    from xg_gamedata.bootstrap import recover_migration
+    recover_migration(xg_paths.DATA)
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     _SERVER = srv
     port = srv.server_address[1]
@@ -1344,6 +1271,8 @@ def main(argv=None):
             def _restart_bot_soon():
                 time.sleep(2.0)
                 try:
+                    if not consent_ok():
+                        return
                     stop_little_light()
                     time.sleep(1.0)
                     _cur = status()

@@ -25,9 +25,11 @@ from .bit_stream import BitReader, BitWriter
 PUBLIC_ELF_SHA256 = 'c5a7c9756f97b76562e7e28d86cbe4a58763c1295cd0c01f316f9e49d76fc9f8'
 PUBLIC_ELF_SHA256_0167 = '0b81f1da54d9c6f28c08746b2ec19519d8eb78c4f1b3c5e4e420ff726dc25321'
 PUBLIC_ELF_SHA256_0168 = '0b18ecc44e873f6caa181e6bc49f14b7e07058888523e47db52a14b32077a7ed'
-# 0.16.7 与 0.16.8 的 Scene 布局相同（都带 home_owner_uuid 后的匿名 bool）；
-# 两个 profile 都按“new”处理，但各自保留自己的 native sha 门禁。
-_NEW_PROFILE_HASHES = frozenset((PUBLIC_ELF_SHA256_0167, PUBLIC_ELF_SHA256_0168))
+PUBLIC_ELF_SHA256_0169 = '55437dfa2c01320b9783445e0c002b0698b9878d01506f13afdbc6c6cd0a6aa8'
+# 0.16.7 / 0.16.8 / 0.16.9 的 Scene 布局相同（都带 home_owner_uuid 后的匿名 bool）；
+# 各 profile 都按“new”处理，但各自保留自己的 native sha 门禁。
+_NEW_PROFILE_HASHES = frozenset((PUBLIC_ELF_SHA256_0167, PUBLIC_ELF_SHA256_0168,
+                                 PUBLIC_ELF_SHA256_0169))
 _PROFILE_HASHES = frozenset((PUBLIC_ELF_SHA256,)) | _NEW_PROFILE_HASHES
 _UNSET_ANONYMOUS_BOOL = object()
 MAX_SCENE_WIRE_BYTES = 0x2000

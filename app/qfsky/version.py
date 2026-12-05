@@ -21,7 +21,8 @@ HUAWEI_UA = (
 CN_HUAWEI_APP_ID = "C100685413"
 
 # 兜底：华为接口拉不到时使用。随游戏大版本更新手动/同步升级。
-CN_FALLBACK_VERSION = "0.16.8.421629"
+# 2026-12-03：国服 0.16.9 / build 431979（资源号 V77614）。
+CN_FALLBACK_VERSION = "0.16.9.431979"
 
 _lock = threading.Lock()
 _cached: tuple[str, float] | None = None
@@ -83,7 +84,13 @@ def build_from_version(version: str) -> int | None:
 
 
 def cn_build() -> int | None:
-    return build_from_version(cn_version())
+    """进房档案内部构建号（0.16.9 仍记 421629）。
+
+    登录/网关/UA 用真实构建号 431979（见 cn_version/mpay_gv）；
+    本地缓存、注册包和长连接的档案校验仍按 421629，由 wire0169 在出站口换值。
+    """
+    from . import wire0169
+    return wire0169.back(build_from_version(cn_version()))
 
 
 # ── 网易 MPay 客户端版本号 ────────────────────────────────────────────────
@@ -108,13 +115,14 @@ def cn_build() -> int | None:
 #               （fp.device(key)["sdk"]），否则同一个请求的 UA 写 (机型;33)、
 #               表单写 sv=31，自己跟自己矛盾 —— 真机不可能出现。
 MPAY_CV = "a5.16.0"
-MPAY_GV_FALLBACK = "421629"
-MPAY_GVN_FALLBACK = "0.16.8"
+# 登录表单必须用真实构建号；不能走 cn_build()（那是进房档案内部的 421629）。
+MPAY_GV_FALLBACK = "431979"
+MPAY_GVN_FALLBACK = "0.16.9"
 
 
 def mpay_gv() -> str:
-    """MPay 表单里的 gv（412659）：跟随本模块的游戏版本刷新，取不到用兜底。"""
-    return str(cn_build() or MPAY_GV_FALLBACK)
+    """MPay 表单里的 gv：真实游戏构建号（0.16.9 → 431979）。"""
+    return str(build_from_version(cn_version()) or MPAY_GV_FALLBACK)
 
 
 def mpay_gvn() -> str:

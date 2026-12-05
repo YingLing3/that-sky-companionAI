@@ -6,7 +6,7 @@
   python launcher.py --stop          停掉后台接口（--all 连小光一起停）
   python launcher.py --status        看后台接口状态
 
-首次运行（DATA 下没有 config.json）：打开的是风险告知页，勾选同意后写 config.json
+首次运行：风险告知是设置向导第一步，勾选同意后写 config.json
 （记下同意时间）才进面板。端口随机、只监听 127.0.0.1，端口和令牌写在
 DATA/control/web.json（0600）；浏览器第一次带 ?t=<一次性令牌>，服务端换成
 HttpOnly cookie。
@@ -132,18 +132,6 @@ def stop(xg_paths, all_proc=False):
     import xg_proc
     out = {"ok": True}
     if all_proc:
-        # 先停录图/长任务/小光，最后才停 control_api：从 /api/quit 里停自己时，
-        # terminate 会立刻结束本进程，后面的步骤就没机会执行。
-        try:
-            import capture_ctl
-            out["capture"] = capture_ctl.stop()
-        except Exception as exc:
-            out["capture"] = {"ok": False, "message": type(exc).__name__}
-        try:
-            import tasks
-            out["tasks"] = tasks.stop()
-        except Exception as exc:
-            out["tasks"] = {"ok": False, "message": type(exc).__name__}
         import xg_ctl
         out["light"] = xg_ctl.stop()
     doc = _read_web(xg_paths)

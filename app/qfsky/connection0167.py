@@ -9,7 +9,7 @@ import copy, math, os, struct, threading, time
 from dataclasses import dataclass,field
 from pathlib import Path
 import requests
-from . import current_join,fp,netcfg,handshake0167_fields,register0167_codec
+from . import current_join,fp,netcfg,handshake0167_fields,register0167_codec,wire0169
 from .join0167_profile import build_from_cache,uuid_raw
 from .receive0167 import validate_pending_enter_game
 from .scene_control0167 import SceneConfirmation,frame_scene_reply
@@ -40,7 +40,7 @@ class Prepared:
     current_inputs:object=field(default=None,repr=False)
 
 def _validate_account(account,build):
-    if build!=BUILD or current_join.mode()!='current':raise ValueError('仅支持当前 0.16.8 / 421629 模式')
+    if build!=BUILD or current_join.mode()!='current':raise ValueError('仅支持当前版本模式')
     if not isinstance(account,dict) or not account.get('id'):
         raise ValueError('缺少账号归属信息')
     # /session authorizes the tenant server-side. This public broker reference
@@ -242,11 +242,11 @@ def run_connection(prepared,duration,cancel,emit):
         elif is_long:
             # The supplied build-421629 Home runtime explicitly requests flags=0.
             response=client._post_once('/account/find_previous_or_empty',{
-                'server_version':442,'client_version':5127,'force_empty':False,'net_flags':0,
+                'server_version':wire0169.SERVER_VERSION,'client_version':wire0169.CLIENT_VERSION,'force_empty':False,'net_flags':0,
                 'net_exclusive_flags':0,'level_hash':prepared.profile.record['netversion_u16'][0],
                 'quick_rejoin_players':_cw_join_players() if os.environ.get("CLAUDEWORK_JOIN_QUICK")=="1" else [],'recent_players':_cw_join_players()},True,str(prepared.map_id),None,ticket_timeout)
         else:
-            response=client.find_previous_or_empty(server_version=442,client_version=5127,
+            response=client.find_previous_or_empty(server_version=wire0169.SERVER_VERSION,client_version=wire0169.CLIENT_VERSION,
                 level_hash=prepared.profile.record['netversion_u16'][0],level_id=prepared.map_id,
                 single_attempt=True,timeout=ticket_timeout)
         check();data=response.get('data') if isinstance(response.get('data'),dict) else response

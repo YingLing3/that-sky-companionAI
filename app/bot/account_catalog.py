@@ -1,7 +1,6 @@
 """按账号生成 115 张图的地图目录（asset-catalog），并维护按账号 pin / 源录制。
 
 服务器用法（root 目录）：
-  .venv/bin/python bot/account_catalog.py build <账号ID> [--donor <录制目录名>]
   .venv/bin/python bot/account_catalog.py status <账号ID>
   .venv/bin/python bot/account_catalog.py manifest-for <账号ID>
 
@@ -217,7 +216,9 @@ def _record_path(name):
 
 
 def _is_real(record):
-    return type(record) is dict and 'synthesized' not in record
+    return (type(record) is dict and 'synthesized' not in record
+            and not (record.get('kind') == 'android-default-identity'
+                     and record.get('android_default_identity') is True))
 
 
 def _candidate_record(doc, name):
@@ -300,7 +301,7 @@ def _choose_donor(doc, uuid, binding, donor=None):
         return item
     rows = _real_candidates(doc, uuid, binding)
     if not rows:
-        raise CatalogError('这个号还没真录过图，先用 MuMu 录一张（任何图都行，遇境最好）')
+        raise CatalogError('这个号还没有可用的开局数据，请先准备开局数据')
     home = [row for row in rows if row['level_id'] == HOME]
     return (home or rows)[0]
 
@@ -536,156 +537,6 @@ def _source_name(uuid):
     return name
 
 
-def build(account_id, donor=None):
-    _prepare_env()
-    with _locked():
-        account = _account(account_id)
-        uuid = account['uuid']
-        binding = _binding(uuid)
-        from qfsky.map_long0167 import catalog_account_pins as _pin_mod
-        if binding == _pin_mod.DEFAULT_BINDING:
-            _fail('account_uses_builtin_catalog')
-        doc = _config()
-        _, default_manifest = _default_manifest()
-        template = _template_record_dir(default_manifest, doc)
-        donor_item = _choose_donor(doc, uuid, binding, donor)
-        donor_name = donor_item['record_dir']
-        donor_actor = (donor_item['path'] / 'actor.bin').read_bytes()
-
-        sources_before = SOURCES.read_bytes() if SOURCES.exists() else None
-        pins_before = _registry_path_bytes()
-        sources_doc = _source_doc()
-        registry_doc = _registry_doc()
-        old_source = (sources_doc.get(uuid) or {}).get('record_dir')
-
-        source_name = _source_name(uuid)
-        stamp = time.time_ns()
-        staging = ACCT_ROOT / f'.{account_id}.tmp-{os.getpid()}-{stamp}'
-        backup = ACCT_ROOT / f'.{account_id}.bak-{os.getpid()}-{stamp}'
-        final = ACCT_ROOT / account_id
-        report = {'ok': False, 'account': account_id, 'uuid': uuid, 'binding': binding,
-                  'donor': donor_name, 'template': template}
-        moved_old = False
-        published = False
-        created_source = False
-        try:
-            import synth_capture
-            created_source = True
-            source_name = synth_capture.make(template, donor_name, uuid, source_name, stand=False).name
-            source_path = PROFILES / source_name
-            source_record_raw = (source_path / 'record.json').read_bytes()
-            source_actor = (source_path / 'actor.bin').read_bytes()
-            source_record = json.loads(source_record_raw)
-            if (source_record.get('account_binding') or {}).get('value') != binding:
-                _fail('source_binding')
-            if source_record.get('level_id') != HOME:
-                _fail('source_level')
-            nv = source_record.get('netversion_u16')
-            sources_doc[uuid] = {'record_dir': source_name, 'netversion_u16': nv}
-            _write_json(SOURCES, sources_doc)
-
-            src_sha = _sha(source_actor)
-            meta = _read_json(CATALOG / 'source-metadata.json', 65536)
-            meta = dict(meta, actorSHA256=src_sha, bytes=len(source_actor))
-            meta_bytes = _canonical_bytes(meta)
-            meta_sha = _sha(meta_bytes)
-
-            _mkdir(staging)
-            manifest, manifest_bytes, entries_sha, variants_sha, header_ok = _build_tree(
-                staging, default_manifest, donor_actor, binding, src_sha, len(source_actor),
-                _sha(source_record_raw), meta_sha)
-            if not header_ok:
-                _fail('friend_header_changed')
-
-            if final.exists():
-                if final.is_symlink() or not final.is_dir():
-                    _fail('catalog_target_shape')
-                final.rename(backup)
-                moved_old = True
-            staging.rename(final)
-            published = True
-
-            registry_doc[binding] = {
-                'source_actor_sha256': src_sha,
-                'source_metadata_sha256': meta_sha,
-                'entries_sha256': entries_sha,
-                'variants': manifest['variants'],
-            }
-            _write_registry(registry_doc)
-
-            checked, variant_checked = _verify_all(uuid, final / 'manifest.json', manifest, binding)
-            report.update({
-                'ok': True,
-                'source_record_dir': source_name,
-                'source_actor_sha256': src_sha,
-                'source_metadata_sha256': meta_sha,
-                'source_capture_record_sha256': _sha(source_record_raw),
-                'entries_sha256': entries_sha,
-                'variants_sha256': variants_sha,
-                'manifest_path': str((final / 'manifest.json').resolve()),
-                'manifest_sha256': _sha(manifest_bytes),
-                'catalog_dir': str(final.resolve()),
-                'maps': checked,
-                'variants': variant_checked,
-                'checks': {
-                    'all_maps_loaded': checked == len(manifest['entries']),
-                    'all_variants_loaded': variant_checked == sum(len(row) for row in (manifest.get('variants') or {}).values()),
-                    'friend_transfer_header_unchanged': True,
-                    'registry_entry': True,
-                    'catalog_sources_entry': True,
-                    'no_symlinks': all(not p.is_symlink() for p in final.rglob('*')),
-                },
-            })
-            warnings = []
-            if moved_old and backup.exists():
-                try:
-                    _safe_rmtree(backup, ACCT_ROOT)
-                except Exception as exc:
-                    warnings.append(f'backup: {exc}')
-            if old_source and old_source != source_name:
-                referenced = any(row.get('record_dir') == old_source for row in sources_doc.values())
-                if (not referenced and old_source.startswith(SOURCE_PREFIX)
-                        and (PROFILES / old_source).is_dir()):
-                    try:
-                        _safe_rmtree(PROFILES / old_source, PROFILES)
-                    except Exception as exc:
-                        warnings.append(f'old_source: {exc}')
-            if warnings:
-                report['cleanup_warnings'] = warnings
-            return report
-        except Exception as exc:
-            # 回滚：注册表、源清单、目录、合成源录制，全部恢复/删除。
-            try:
-                if moved_old and backup.exists():
-                    if published and final.exists():
-                        _safe_rmtree(final, ACCT_ROOT)
-                    backup.rename(final)
-                elif published and final.exists():
-                    _safe_rmtree(final, ACCT_ROOT)
-            except Exception:
-                pass
-            try:
-                if staging.exists():
-                    _safe_rmtree(staging, ACCT_ROOT)
-            except Exception:
-                pass
-            try:
-                if created_source and (PROFILES / source_name).exists():
-                    _safe_rmtree(PROFILES / source_name, PROFILES)
-            except Exception:
-                pass
-            try:
-                _restore_bytes(SOURCES, sources_before)
-            except Exception:
-                pass
-            try:
-                _restore_bytes(_registry_path(), pins_before)
-            except Exception:
-                pass
-            report.update({'ok': False, 'error': str(exc)[:240], 'rolled_back': True})
-            if getattr(exc, 'failures', None):
-                report['failures'] = exc.failures[:10]
-            return report
 
 
 def _registry_path():
@@ -800,11 +651,8 @@ def manifest_for(account_id):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='按账号生成地图目录')
+    parser = argparse.ArgumentParser(description='读取账号开局目录')
     sub = parser.add_subparsers(dest='command', required=True)
-    p_build = sub.add_parser('build')
-    p_build.add_argument('account')
-    p_build.add_argument('--donor')
     p_status = sub.add_parser('status')
     p_status.add_argument('account')
     p_manifest = sub.add_parser('manifest-for')
@@ -812,10 +660,6 @@ def main(argv=None):
     args = parser.parse_args(argv)
     _prepare_env()
     try:
-        if args.command == 'build':
-            report = build(args.account, args.donor)
-            print(json.dumps(report, ensure_ascii=False, sort_keys=True))
-            return 0 if report.get('ok') else 1
         if args.command == 'status':
             print(json.dumps(status(args.account), ensure_ascii=False, sort_keys=True))
             return 0

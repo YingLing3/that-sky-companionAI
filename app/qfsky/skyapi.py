@@ -15,7 +15,7 @@ import uuid
 
 import requests
 
-from . import fp, netcfg, version
+from . import build_key, fp, netcfg, version
 from .util import rc4
 
 CN_HOST = "https://live-as-sky-merge.game.163.com"
@@ -30,7 +30,8 @@ RATE_LIMIT_ATTEMPTS = 5         # 撞上限流时自动加试到 5 次（约 0.9
 # 用户情报「build-access-key 原本是空的，现在补上了」得到证实。
 # 闸门 1：请求头 x-sky-build-access-key 必须等于官方 APK 编译期常量
 #         com.tgc.sky.BuildConfig.SKY_BUILD_ACCESS_KEY（从重修的 ntp dex 用 androguard 读出）。
-#         0.16.8 换新值，且不能进公开仓库；每次请求前由 fp.build_access_key() 解析。
+#         每版换新值（0.16.9 / 431979），且不能进公开仓库；每次请求前由
+#         fp.build_access_key() 解析（不在导入时固定），418 后由 build_key 作废缓存重取一次。
 #         空串 / "1" / 只取时间戳段 一律 HTTP 418。
 # 闸门 2：User-Agent 必须是官方形态 Sky-Live-<数字>/<版本>.<build> (<设备>)，
 #         且版本 ≥ 0.16.5。`Sky/<版本>` 旧形态与 0.15.8 版本号现均被拒（418）。
@@ -65,8 +66,15 @@ def cn_user_agent(preferred: str = "", key: str = "") -> str:
         Sky-Live-<数字>/0.16.5.412659                        （无括号段）         418 ✗
     """
     v = (preferred or "").strip()
+    current = version.cn_version()
+    # 账号缓存里的 data_version 可能还是 0.16.8；登录/网关 UA 必须跟当前
+    # 登录版本走，否则即使密钥正确也会被网关按旧版本拒绝。
+    if v and v != "0":
+        build = version.build_from_version(v)
+        if build is not None and build != version.build_from_version(current):
+            v = current
     if not v or v == "0":
-        v = version.cn_version()
+        v = current
     elif v.count(".") < 3:
         # 残缺版本 → 用完整版本换 build 段
         b = version.build_from_version(v)
@@ -147,13 +155,15 @@ class SkyClient:
         body_inner.setdefault("session", self.session)
         cipher = rc4(key, json.dumps(body_inner, separators=(",", ":")).encode("utf-8"))
         outer = {"user": self.uid, "body": base64.b64encode(cipher).decode("ascii")}
+        access_key = fp.build_access_key()
+        hint = ""
         headers = {
             "Host": CN_HOST.split("://", 1)[1],
             "Content-Type": "application/json",
             "User-Agent": cn_user_agent(ua_version or self.client_version, self.fp_key),
             "X-Session-ID": str(uuid.uuid4()),
             "trace-id": random_trace(),
-            "x-sky-build-access-key": fp.build_access_key(),
+            "x-sky-build-access-key": access_key,
             "session": self.session,
             "x-session-token": self.session,
             "user-id": self.uid,
@@ -170,11 +180,22 @@ class SkyClient:
             headers["x-sky-level-id"] = str(lid)
         r = self._local.post(CN_HOST + path, data=json.dumps(outer).encode("utf-8"),
                              headers=headers, timeout=timeout)
+        if r.status_code == 418:
+            # 418 有两种含义：密钥换版，或登录态过期。只有取到一把不同的新密钥
+            # 才重试一次；否则保持原来的 SkyApiError(418)，上层靠它触发自动续期。
+            try:
+                fresh = build_key.recover_rejected(access_key)
+            except (build_key.BuildAccessKeyRejected, build_key.BuildAccessKeyUnavailable) as exc:
+                hint = str(exc)
+            else:
+                headers["x-sky-build-access-key"] = fresh
+                r = self._local.post(CN_HOST + path, data=json.dumps(outer).encode("utf-8"),
+                                     headers=headers, timeout=timeout)
         ce = (r.headers.get("Content-Encoding") or "").strip().lower()
         raw = r.content or b""
         if not r.ok:
             text = self._decode(key, raw, ce)
-            raise SkyApiError(r.status_code, path, text[:300])
+            raise SkyApiError(r.status_code, path, hint or text[:300])
         text = self._decode(key, raw, ce)
         if not text.strip():
             return {}

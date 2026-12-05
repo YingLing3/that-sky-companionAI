@@ -270,7 +270,7 @@ def startup_failure():
         text = text.rsplit(marker, 1)[1]
     code = "startup_failed"
     message = "上线未成功，游戏连接进程已退出。请查看本次启动的诊断日志。"
-    if "仅支持当前 0.16.8 / 421629 模式" in text:
+    if "仅支持当前版本模式" in text:
         code = "protocol_version_mismatch"
         message = "上线失败：运行协议与选择的游戏版本不一致。请更新匹配版本的客户端；反复续期或重建地图不会修复这个错误。"
     elif "当前已验证入口为网易安卓渠道" in text or "当前连接入口仅支持网易国服 Android / iOS 账号" in text:
@@ -278,7 +278,7 @@ def startup_failure():
         message = "上线失败：账号渠道或登录平台未被当前连接器支持。请核对账号平台；这不是地图生成或游戏版本错误。"
     elif "401 Unauthorized" in text or "session_expired" in text:
         code = "login_expired"
-        message = "上线失败：游戏登录状态已失效。请先退出 MuMu 中的同一账号，再到账号页点“续期登录”；若仍失败，请重新登录。"
+        message = "上线失败：游戏登录状态已失效。请先退出其他设备上的同一账号，再到账号页点“续期登录”；若仍失败，请重新登录。"
     elif "map_capture_not_recorded_for_account" in text or "map_capture_not_configured" in text:
         code = "account_capture_missing"
         message = "上线失败：本账号的地图开局数据尚未就绪，请检查遇境采集和本账号地图目录的校验结果。"

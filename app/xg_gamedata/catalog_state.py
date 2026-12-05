@@ -77,7 +77,7 @@ def _fingerprint(xg, folder):
         for child in profiles_fs.iterdir():
             if child.is_dir():
                 paths.extend(xg.CURRENT_PROFILES / child.name / name
-                             for name in ("record.json", "actor.bin", "scene.bin", "cache.bin"))
+                             for name in ("record.json", "actor.bin", "scene.bin", "cache.bin", ".xg-bootstrap.json"))
     return tuple(_identity(p) for p in sorted(set(paths), key=str))
 
 
@@ -103,9 +103,13 @@ def _verify_request(request):
         raise ValueError("capture_version_stale")
     # Reuse the builder's strict same-account/current-version home validation,
     # including NetVersion[0], actor structure and captured record hash.
-    donor = catalog._donor(xg, profiles, request["uuid"])
-    if manifest.get("source_capture_record_sha256") != donor["record_sha256"]:
-        raise ValueError("catalog_source_capture_changed")
+    if manifest.get("android_default_identity") is True and manifest.get("source_kind") == "android-default-identity":
+        from xg_gamedata.bootstrap import catalog_input
+        catalog_input(xg.DATA, path, request["uuid"])
+    else:
+        donor = catalog._donor(xg, profiles, request["uuid"])
+        if manifest.get("source_capture_record_sha256") != donor["record_sha256"]:
+            raise ValueError("catalog_source_capture_changed")
     binding = account_binding(request["uuid"])
     if manifest.get("source_account_binding_hash") != binding:
         raise ValueError("catalog_account_mismatch")

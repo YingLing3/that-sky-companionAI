@@ -15,14 +15,15 @@ FILE = xg_paths.CONTROL / "owner_title"
 DEFAULT = "哥哥"
 SHAPE = re.compile(r"[一-鿿A-Za-z0-9]{1,6}")
 RESERVED = ("小光", "烁光", "小烁", "管理员", "官方", "客服", "系统")
-RULES_UNAVAILABLE_MESSAGE = "仅完成基本格式校验；本地词表未生成，未进行本地词表审核，游戏内仍可能屏蔽或拦截。"
+RULES_UNAVAILABLE_MESSAGE = "仅完成基本格式校验；开局数据还没下载，没有检查违规词，游戏内仍可能屏蔽或拦截。"
+GAME_BLOCKED = ("主人",)   # 已知会被游戏拦截；词表还没下载时也不能放行
 CONTEXTS = ("{t}", "{t}好", "{t}，你来啦", "我在等{t}", "{t}想和我牵手", "{t}发起，直接接受")
 
 
 def get():
     try:
         v = FILE.read_text(encoding="utf-8").strip()
-        return v if SHAPE.fullmatch(v) else DEFAULT
+        return v if SHAPE.fullmatch(v) and not any(w in v for w in GAME_BLOCKED) else DEFAULT
     except OSError:
         return DEFAULT
 
@@ -37,6 +38,9 @@ def check(title):
     for w in RESERVED:
         if w in t:
             return False, f"称呼里不能有“{w}”"
+    for w in GAME_BLOCKED:
+        if w in t:
+            return False, f"“{w}”在游戏里会被拦截（发不出去），换一个吧"
     import textcheck
     try:
         checker = textcheck.engine()

@@ -108,6 +108,7 @@ class LocalChat24(unittest.TestCase):
         methods = [n for n in handler.body if getattr(n, "name", "") in {"do_POST","do_GET","same_origin"}]
         lock = threading.Lock()
         env = {"urlsplit":urlsplit, "parse_qs":parse_qs, "json":json, "LOCK":lock,
+               "_retired_resource_route":lambda path: False,
                "xg_account":types.SimpleNamespace(active_id=self.args[0], state_dir=self.args[1])}
         exec(compile(ast.Module(body=methods, type_ignores=[]),"<local-handler>", "exec"),env)
         def call(method, path, auth, origin, raw=b'{"text":" "}'):

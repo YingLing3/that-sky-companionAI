@@ -146,9 +146,21 @@ def main(argv=None):
     ap.add_argument("--skip-renew", action="store_true", help="已有连接换图时不重复续期检查")
     ap.add_argument("--wait", type=float, default=240.0)
     a = ap.parse_args(argv)
+    if not a.dry_run:
+        from wizard import consent_ok, RISK_REQUIRED
+        if not consent_ok():
+            print(json.dumps({"ok": False, "code": "risk_required", "message": RISK_REQUIRED},
+                             ensure_ascii=False), flush=True)
+            return 2
 
     account = a.selected_account or _account()
     manifest, why = resolve_manifest(account)
+    if manifest is not None and not a.dry_run:
+        # 0.16.9：本机已有的 0.16.8 地图目录第一次上线前自动换成新资源 tag。
+        from xg_gamedata import upgrade0169
+        state = upgrade0169.ensure_catalog(manifest, pins_path=xg_paths.DATA / "runtime/private/catalog_account_pins.json")
+        if state not in ("already_applied", "not_0168_catalog"):
+            print(json.dumps({"step": "catalog_0169", "status": state}, ensure_ascii=False), flush=True)
     if manifest is not None:
         sha = hashlib.sha256(manifest.read_bytes()).hexdigest() if a.sha in ("", "auto") else a.sha
     else:
@@ -198,8 +210,10 @@ def main(argv=None):
 
     lease = xg_paths.LEASE_DIR / ("online-" + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + ".lease.json")
     xg_paths.LEASE_DIR.mkdir(parents=True, exist_ok=True)
+    from starter_cleanup import pack_generation
     payload = {"stop_at_unix": D2, "argv": argv_run, "environment": env, "cwd": str(xg_paths.ROOT),
-               "chat_identity": chat_id, "state_file": str(xg_paths.POSE_STATE)}
+               "chat_identity": chat_id, "state_file": str(xg_paths.POSE_STATE),
+               "data_use": {"account": account, "generation": sha, "packs": pack_generation(xg_paths.DATA)}}
     try:
         lease.unlink()
     except OSError:

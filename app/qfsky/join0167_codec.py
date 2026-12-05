@@ -12,6 +12,8 @@ import os
 import struct
 from pathlib import Path
 
+from . import wire0169 as _wire
+
 BUILD = 421629
 MAX_OTHERS = 7
 MAX_BLOB = 0x2000
@@ -122,13 +124,14 @@ def decode(data, *, frame=False, require_build=BUILD):
     offsets['spawn'] = r.pos
     result['spawn'] = r.raw(16)
     offsets['server_version'] = r.pos
-    result['server_version'] = r.number('H')
-    result['client_version'] = r.number('H')
-    result['build'] = r.number('I')
+    # 线上可能已经是 0.16.9 的值；回读后统一换回内部档案（421629 / 442 / 5127）。
+    result['server_version'] = _wire.back(r.number('H'))
+    result['client_version'] = _wire.back(r.number('H'))
+    result['build'] = _wire.back(r.number('I'))
     if require_build is not None and result['build'] != require_build:
         raise ValueError(f"unexpected build {result['build']}, expected {require_build}")
     offsets['netversion'] = r.pos
-    result['netversion'] = [r.number('H') for _ in range(6)]
+    result['netversion'] = _wire.nv_back([r.number('H') for _ in range(6)])
     result['level_flag'] = r.number('B')
     result['level_id'] = r.number('I')
     result['matrix'] = r.raw(64)
@@ -193,8 +196,9 @@ def encode(value, *, frame=False):
         w.number(value[key], fmt, key)
     w.raw(octets(value['spawn'], 16, 'spawn'))
     for key, fmt in [('server_version','H'), ('client_version','H'), ('build','I')]:
-        w.number(value[key], fmt, key)
-    for i, number in enumerate(nv):
+        # 内部档案保持 421629/442/5127；只有真正写出的字节换成 0.16.9 线上值。
+        w.number(_wire.out(value[key]), fmt, key)
+    for i, number in enumerate(_wire.nv_out(nv)):
         w.number(number, 'H', f'netversion[{i}]')
     w.number(value['level_flag'], 'B', 'level_flag')
     w.number(value['level_id'], 'I', 'level_id')

@@ -110,11 +110,6 @@ class OverlayPathTests(unittest.TestCase):
         self.assertIn('"src"', head)
 
 
-class ResumeRetryTests(unittest.TestCase):
-    def test_base_resume_retries_failed(self):
-        text = (APP / "xg_gamedata/terrain/terrain_build.py").read_text(encoding="utf-8")
-        self.assertIn('cmd += ["--resume", "--retry-failed"]', text)
-        self.assertIn('require_engine_deps(PIPELINE / "engine"', text)
 
 
 if __name__ == "__main__":

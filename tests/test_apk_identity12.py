@@ -307,47 +307,6 @@ class ApkIdentityTests(unittest.TestCase):
             self.assertEqual(identity._load_manifest(421629)["build"], 421629)
         self.loader_patch.start()
 
-    def _pull_error(self, splits=False):
-        adb = self.root / "synthetic-adb.exe"
-        adb.write_bytes(b"not executable")
-        remote = ["package:/data/app/synthetic/base.apk"]
-        if splits:
-            remote.append("package:/data/app/synthetic/split.apk")
-        def run(_adb, _serial, args, **kwargs):
-            if args[:3] == ["shell", "pm", "path"]:
-                return "\n".join(remote)
-            if args[0] == "pull":
-                Path(args[-1]).write_bytes(b"synthetic pulled bytes")
-                return ""
-            raise AssertionError(args)
-        serial = "192.168.3.42:5555"  # synthetic fixture, using a valid bridge serial
-        with patch.object(apk, "Progress", QuietProgress), patch.object(apk, "_device_list", return_value=[serial]), \
-             patch.object(apk, "_run_adb", side_effect=run), \
-             patch.object(apk, "_merge_apk_view", side_effect=lambda base, splits, out, progress: out), \
-             patch.object(apk, "inspect_apk", side_effect=GameDataError("synthetic critical member", "apk_resource_mismatch")):
-            with self.assertRaises(GameDataError) as cm:
-                apk.pull_apk(str(adb), serial, self.root / "data")
-        return cm.exception
-
-    def test_pulled_base_validation_failure_keeps_code_and_stage(self):
-        error = self._pull_error()
-        self.assertEqual(error.code, "apk_resource_mismatch")
-        self.assertEqual(error.stage, "validate_pulled_apk")
-        self.assertEqual(error.child_code, error.code)
-        self.assertTrue(error.message.startswith("拉取成功，但安装包校验未通过："))
-
-    def test_pulled_merged_validation_failure_keeps_original_code(self):
-        error = self._pull_error(splits=True)
-        self.assertEqual(error.code, "apk_resource_mismatch")
-        self.assertEqual(error.stage, "validate_pulled_apk")
-
-    def test_cmd_pull_emits_stage_and_child_code(self):
-        error = apk._pulled_validation_error(GameDataError("detail", "apk_identity_mismatch"))
-        with patch.object(apk, "pull_apk", side_effect=error), patch.object(apk, "final") as emit:
-            code = apk.cmd_pull(SimpleNamespace(data=str(self.root), adb="unused", serial=None))
-        self.assertEqual(code, 1)
-        self.assertEqual(emit.call_args.kwargs["code"], "apk_identity_mismatch")
-        self.assertEqual(emit.call_args.kwargs["stage"], "validate_pulled_apk")
 
     def test_inspect_expected_build_rejects_legacy_before_generation(self):
         old_native = self.payloads[NATIVE] + b"-legacy"
@@ -447,24 +406,9 @@ class ApkIdentityTests(unittest.TestCase):
         self.assertIn("Extra", row["members"][0]["name"])
         self.assertIn("关键资源", row["error"])
 
-    def test_cmd_pull_final_json_keeps_stage_code_and_bounded_member_details(self):
-        error = GameDataError("synthetic resource difference", "apk_resource_mismatch")
-        error.members = [{"name": "synthetic/member%d" % n, "reason": "missing"} for n in range(8)]
-        error.difference_count = 15
-        pulled = apk._pulled_validation_error(error)
-        output = io.StringIO()
-        with patch.object(apk, "pull_apk", side_effect=pulled), redirect_stdout(output):
-            result = apk.cmd_pull(SimpleNamespace(data=str(self.root), adb="unused", serial=None))
-        row = json.loads(output.getvalue().splitlines()[-1])
-        self.assertEqual(result, 1)
-        self.assertEqual(row["code"], error.code)
-        self.assertEqual(row["child_code"], error.code)
-        self.assertEqual(row["stage"], "validate_pulled_apk")
-        self.assertEqual(row["difference_count"], 15)
-        self.assertEqual(row["members"], error.members)
 
     def test_generic_cli_business_exception_keeps_only_allowed_metadata(self):
-        from xg_gamedata import __main__ as entry
+        from xg_gamedata import __main__ as entry, status
         error = GameDataError("original diagnostic", "apk_resource_mismatch")
         error.members = [{"name": "synthetic/member", "reason": "missing"}]
         error.difference_count = 1
@@ -472,8 +416,8 @@ class ApkIdentityTests(unittest.TestCase):
         error.child_code = error.code
         error.unrelated_detail = "not forwarded"
         output = io.StringIO()
-        with patch.object(apk, "cmd_check", side_effect=error), redirect_stdout(output):
-            result = entry.main(["check-apk", "--apk", "unused.apk"])
+        with patch.object(status, "cmd_status", side_effect=error), redirect_stdout(output):
+            result = entry.main(["status"])
         row = json.loads(output.getvalue().splitlines()[-1])
         self.assertEqual(result, 1)
         self.assertEqual(row["error"], error.message)
@@ -483,58 +427,14 @@ class ApkIdentityTests(unittest.TestCase):
         self.assertNotIn("unrelated_detail", row)
 
     def test_generic_cli_business_exception_without_metadata_keeps_old_shape(self):
-        from xg_gamedata import __main__ as entry
+        from xg_gamedata import __main__ as entry, status
         error = GameDataError("old message", "original_code")
         output = io.StringIO()
-        with patch.object(apk, "cmd_check", side_effect=error), redirect_stdout(output):
-            result = entry.main(["check-apk", "--apk", "unused.apk"])
+        with patch.object(status, "cmd_status", side_effect=error), redirect_stdout(output):
+            result = entry.main(["status"])
         row = json.loads(output.getvalue().splitlines()[-1])
         self.assertEqual(result, 1)
         self.assertEqual(row, {"ok": False, "error": error.message, "code": error.code})
-
-    def _props_cli_failure(self, error, optional=False):
-        from xg_gamedata import __main__ as entry, props, common
-        output = io.StringIO()
-        args = SimpleNamespace(apk="unused.apk", output=str(self.root / "props"),
-                               data=str(self.root), optional=optional)
-        with patch.object(props, "generate", side_effect=error), \
-             patch.object(common, "Progress", QuietProgress), redirect_stdout(output):
-            result = entry.cmd_props(args)
-        return result, json.loads(output.getvalue().splitlines()[-1])
-
-    def test_props_cli_business_reason_keeps_member_crc_and_original_code(self):
-        from xg_gamedata.props import PropGenerationError
-        result, row = self._props_cli_failure(PropGenerationError(
-            "apk_resource_mismatch", "assets/Data/Synthetic.mesh [size/CRC changed]"))
-        self.assertEqual(result, 1)
-        self.assertFalse(row["ok"])
-        self.assertEqual(row["code"], "apk_resource_mismatch")
-        self.assertIn("道具形状未生成", row["error"])
-        self.assertIn("Synthetic.mesh", row["error"])
-        self.assertIn("size/CRC changed", row["error"])
-
-    def test_props_cli_optional_failure_remains_success_warning_with_reason(self):
-        from xg_gamedata.props import PropGenerationError
-        result, row = self._props_cli_failure(PropGenerationError(
-            "apk_resource_mismatch", "synthetic member [CRC changed]"), optional=True)
-        self.assertEqual(result, 0)
-        self.assertTrue(row["ok"])
-        self.assertFalse(row["props"]["ready"])
-        self.assertEqual(row["warning_code"], "apk_resource_mismatch")
-        self.assertIn("CRC changed", row["warning"])
-
-    def test_props_cli_gamedata_business_error_reason_is_preserved(self):
-        result, row = self._props_cli_failure(GameDataError("synthetic member missing", "apk_resource_mismatch"))
-        self.assertEqual(result, 1)
-        self.assertIn("synthetic member missing", row["error"])
-        self.assertEqual(row["code"], "apk_resource_mismatch")
-
-    def test_props_cli_unknown_internal_exception_does_not_leak_details(self):
-        result, row = self._props_cli_failure(RuntimeError("synthetic-internal-detail-not-for-display"))
-        self.assertEqual(result, 1)
-        self.assertEqual(row["code"], "props_generation_failed")
-        self.assertNotIn("synthetic-internal-detail-not-for-display", row["error"])
-        self.assertNotIn("traceback", row)
 
 
 if __name__ == "__main__":

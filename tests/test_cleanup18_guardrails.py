@@ -45,26 +45,12 @@ class Cleanup18Tests(unittest.TestCase):
         r = self.s.purge(p['plan_id'],True)
         self.assertTrue(r['ok'], r)
 
-    def test_check_lexical_data_root_including_control_api(self):
-        api_file = APP / 'bot' / 'control_api.py'
-        func = next(i for i in ast.parse(api_file.read_text(encoding='utf-8-sig')).body
-                    if isinstance(i, ast.FunctionDef) and i.name=='_cleanup_service')
-        other = self.root / '转接路径'
-        other.mkdir()
-        globs = {'Path':Path, '_CLEANUP_SERVICE':None, '_CLEANUP_ROOT':None,
-                 '_cleanup_online':lambda:False, '_cleanup_busy':lambda:False,
-                 'xg_paths':SimpleNamespace(DATA=other)}
-        exec(compile(ast.Module(body=[func],type_ignores=[]), str(api_file), 'exec'),globs)
-        real = Path.lstat
-        def junction(path,*args,**kwargs):
-            if path==other:
-                return SimpleNamespace(st_mode=stat.S_IFDIR,st_file_attributes=0x400,st_nlink=1)
-            return real(path,*args,**kwargs)
-        with patch.object(Path, 'lstat', junction):
-            with self.assertRaises(dc.CleanupError) as error:globs['_cleanup_service']()
-        self.assertEqual(error.exception.code, 'unsafe_link')
-        with self.assertRaises(dc.CleanupError):
-            dc.CleanupService(other/'..',is_online=lambda:False,is_busy=lambda:False)
+
+    def test_check_lexical_data_root(self):
+        for relative in ("../elsewhere", "C:/elsewhere", "folder/../elsewhere"):
+            with self.subTest(relative=relative), self.assertRaises(ValueError):
+                from starter_cleanup import _under
+                _under(self.root, Path(relative))
 
     def test_real_hop_proof_roundtrip_including_large_and_pending(self):
         for suffix, schema in [('', 'bounded-hop-proof-v21-contact'),('.pending','bounded-aerial-proof-v22')]:

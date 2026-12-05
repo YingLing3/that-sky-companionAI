@@ -42,7 +42,6 @@ class VersionPins0168(unittest.TestCase):
 
     def test_runtime_native_pins_agree(self):
         for rel, name in (("bot/hop_actor_profile_v20.py", "CODEC_SHA256"),
-                          ("capture/native_profile.py", "NATIVE_SHA256"),
                           ("qfsky/long0167/codec/scene_wire.py", "PUBLIC_ELF_SHA256_0168")):
             self.assertEqual(_const(rel, name), self.native, rel)
 

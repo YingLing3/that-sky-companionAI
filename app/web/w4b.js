@@ -68,65 +68,9 @@
     });
   }
 
-  function bindCapture() {
-    const start = document.getElementById("b-cap-start");
-    const stop = document.getElementById("b-cap-stop");
-    if (!start || !stop) return;
-    const stateEl = document.getElementById("cap-state");
-    const mumuEl = document.getElementById("cap-mumu");
-    const sceneEl = document.getElementById("cap-scene");
-    const recordedEl = document.getElementById("cap-recorded");
-    const msgEl = document.getElementById("cap-msg");
-
-    async function poll() {
-      try {
-        const c = await j("/api/capture/status");
-        const stale = Array.isArray(c.stale) ? c.stale : [];
-        const running = !!(c.state && !["idle", "stopped", "stale"].includes(c.state));
-        const labels = { idle: "还没开始", starting: "正在启动", searching: "正在找 MuMu",
-          ready: "就绪", waiting: "等进图", recording: "正在录", registering: "正在登记",
-          stale: "需要重新录制遇境", error: "出错", stopped: "已停止" };
-        stateEl.textContent = labels[c.state] || c.state || "—";
-        const m = c.mumu || {};
-        mumuEl.textContent = [m.serial, m.android_label, m.pid ? "进程 " + m.pid : "",
-          typeof m.root === "boolean" ? "Root " + (m.root ? "有" : "没有") : ""].filter(Boolean).join(" · ") || "—";
-        sceneEl.textContent = c.scene ? ((c.scene_name || c.scene) + "（" + c.scene + "）") : "—";
-        recordedEl.textContent = (c.recorded && c.recorded.length) ? c.recorded.join("、")
-          : (stale.length ? ("旧录制：" + stale.map((x) => x.version || "旧版本").join("、")) : "—");
-        const staleOnly = !running && stale.length && !(c.recorded && c.recorded.length);
-        const staleMsg = c.stale_notice || (staleOnly ? ("游戏已更新到 " + (c.current_version || "新版本") +
-          "，之前的遇境录制是 " + (stale[0].version || "旧版本") + " 的，需要用 MuMu 重新录一次遇境（只需遇境一张）。") : "");
-        msgEl.textContent = staleMsg || (c.last_error ? (c.last_error + "；" + (c.message || "")) : (c.message || ""));
-        start.hidden = running;
-        stop.hidden = !running;
-      } catch (e) { /* 录图进程没起也不影响面板 */ }
-    }
-
-    async function act(which) {
-      const btn = which === "start" ? start : stop;
-      btn.disabled = true;
-      try {
-        const r = await j("/api/wizard/capture/" + which, { method: "POST",
-          headers: { "Content-Type": "application/json" }, body: "{}" });
-        msgEl.textContent = r.message || (r.ok ? "已提交" : "操作失败");
-        if (!r.ok && r.detail) msgEl.textContent += "：" + r.detail;
-      } catch (e) {
-        msgEl.textContent = "操作失败：" + e.message;
-      } finally {
-        btn.disabled = false;
-        poll();
-      }
-    }
-
-    start.addEventListener("click", () => act("start"));
-    stop.addEventListener("click", () => act("stop"));
-    poll();
-    setInterval(poll, 3000);
-  }
-
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { maybeWizard(); bindQuit(); bindAutostart(); bindCapture(); });
+    document.addEventListener("DOMContentLoaded", () => { maybeWizard(); bindQuit(); bindAutostart(); });
   } else {
-    maybeWizard(); bindQuit(); bindAutostart(); bindCapture();
+    maybeWizard(); bindQuit(); bindAutostart();
   }
 })();

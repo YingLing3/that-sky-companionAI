@@ -269,36 +269,14 @@ Path(sys.argv[2]).write_text(json.dumps({'node':p,'version':r.stdout.strip()}),e
 
     def test_real_shared_env_pins_node_for_child_from_nonapp_cwd(self):
         code = """import sys,json,subprocess;sys.path.insert(0,sys.argv[1]);import xg_paths
-xg_paths.config=lambda:{};from capture import gamedata
-gamedata._extra_paths=lambda:[]
-e=gamedata.env()
+xg_paths.config=lambda:{}
+e=xg_paths.node_child_env()
 r=subprocess.run([sys.executable,'-B','-c',"import os,json,subprocess; p=os.environ['XG_NODE'];print(json.dumps({'node':p,'version':subprocess.check_output([p,'--version'],text=True).strip()}))"],env=e,capture_output=True,text=True,check=True)
 print(r.stdout.strip())"""
         doc = self.child(code, APP)[-1]
         self.assertEqual(Path(doc["node"]), self.bundle.resolve())
         self.assertGreaterEqual(int(doc["version"].lstrip("v").split(".")[0]), 20)
 
-    def test_real_chain_child_receives_absolute_node(self):
-        fixture = self.folder / "fixture"
-        package = fixture / "xg_gamedata"; package.mkdir(parents=True)
-        (package / "__init__.py").write_text("", encoding="utf-8")
-        (package / "__main__.py").write_text(
-            "import json,os,subprocess\n"
-            "def main(args):\n"
-            " p=os.environ['XG_NODE']\n"
-            " print(json.dumps({'ok':True,'node':p,'version':subprocess.check_output([p,'--version'],text=True).strip(),'args':args}))\n"
-            " return 0\n", encoding="utf-8")
-        code = """import sys,os;sys.path[:0]=[sys.argv[1],sys.argv[1]+'/launcher'];import xg_paths
-xg_paths.config=lambda:{};from capture import gamedata
-gamedata._extra_paths=lambda:[sys.argv[2]]
-os.environ['XG_GAMEDATA_PYTHONPATH']=sys.argv[2]
-os.environ['XG_PYTHON']=sys.executable
-import gamedata_chain
-raise SystemExit(gamedata_chain.run_plan([['node-fixture']], 'data'))"""
-        doc = self.child(code, APP, fixture)[-1]
-        self.assertTrue(doc["ok"])
-        self.assertEqual(doc["args"], ["node-fixture"])
-        self.assertEqual(Path(doc["node"]), self.bundle.resolve())
 
     def test_shipped_launcher_pins_physical_bundle_absolute_path(self):
         # The delivered EXE embeds this baseline desktop entry. It intentionally
@@ -316,13 +294,6 @@ raise SystemExit(gamedata_chain.run_plan([['node-fixture']], 'data'))"""
                      {"str": str, "self": types.SimpleNamespace(root=ROOT)})
         self.assertEqual(Path(value), self.bundle.resolve())
 
-    def test_tasks_and_chain_both_use_shared_environment(self):
-        for filename, name in (("tasks.py", "start"), ("gamedata_chain.py", "run_plan")):
-            source = (APP / "launcher" / filename).read_text(encoding="utf-8")
-            fn = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == name)
-            calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
-                     and isinstance(n.func.value, ast.Name) and n.func.value.id == "gamedata" and n.func.attr == "env"]
-            self.assertEqual(len(calls), 1, filename)
 
     def test_import_does_not_probe_node(self):
         with mock.patch.object(subprocess, "run", side_effect=AssertionError("import-time subprocess")):

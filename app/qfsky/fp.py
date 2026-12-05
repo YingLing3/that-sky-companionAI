@@ -261,7 +261,7 @@ def sky_ua(key: str, version_str: str) -> str:
 
 # ★★ 国服网关双闸门之一：x-sky-build-access-key 每个构建号都会换 ★★
 # 值 = 官方 APK 编译期常量 com.tgc.sky.BuildConfig.SKY_BUILD_ACCESS_KEY。
-# 0.16.8 的新值不写进公开仓库。运行时由 qfsky.build_key 解析：
+# 0.16.9 / 431979 的新值不写进公开仓库。运行时由 qfsky.build_key 解析：
 #   环境变量 SKY_BUILD_ACCESS_KEY_NETEASE
 #   → runtime/private/build_access_key
 #   → 私有登录服务下发后的本机缓存

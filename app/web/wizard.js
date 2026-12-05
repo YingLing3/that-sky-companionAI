@@ -1,10 +1,9 @@
-/* 小光首次安装向导（W4b）：9 步，状态存 config.json，页面只做交互与轮询。 */
+/* 小光首次安装向导：先确认风险，再准备开局数据。 */
 (function () {
   "use strict";
 
-  const STEP_IDS = ["risk", "mumu", "apk", "data", "capture", "login", "ai", "owner", "finish"];
-  const state = { summary: null, step: "risk", taskTimer: null, capTimer: null,
-    taskSeen: false, aiFilled: false, pending: "" };
+  const DEFAULT_STEPS = ["risk", "service", "login", "starter", "ai", "owner", "finish"];
+  const state = { summary: null, step: "risk", aiFilled: false, pending: "", riskConfirmed: false };
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g,
@@ -101,23 +100,22 @@
     });
   }
 
-  function stepIndex(id) { return STEP_IDS.indexOf(id); }
+  function stepRows(s) {
+    const byId = new Map((s.onboarding?.steps || s.steps || []).map(x => [x.id, x]));
+    const signedIn = !!window.XGServiceAccountStatus?.authenticated;
+    return DEFAULT_STEPS.map(id => {
+      const row = byId.get(id) || {id, done: false, title: id === "risk" ? "风险告知" : ""};
+      return id === "service" ? {...row, done: signedIn || !!s.onboarding?.ready || row.done} : row;
+    });
+  }
 
-  // 错误“详情”：错误码 + 异常类型 + 原始文本（后端已把路径里的用户名换成 <user>）。
-  function detailLines(code, detail, extra) {
-    const d = detail || {};
-    const out = [];
-    const c = code || d.code;
-    if (c) out.push("错误码：" + c);
-    if (d.type) out.push("类型：" + d.type);
-    if (d.text) out.push(d.text);
-    if (extra) out.push(extra);
-    if (d.at) out.push("时间：" + d.at);
-    return out.join("\n");
+  function firstStep(s) {
+    return (stepRows(s).find(x => !x.done) || {id: "finish"}).id;
   }
 
   function go(id, push) {
-    if (!STEP_IDS.includes(id)) id = "risk";
+    if (!DEFAULT_STEPS.includes(id)) id = firstStep(state.summary || {});
+    if (!state.riskConfirmed) id = "risk";
     state.step = id;
     document.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== id; });
     document.querySelectorAll("#wz-steps li").forEach((li) => {
@@ -126,17 +124,30 @@
       if (active) li.setAttribute("aria-current", "step");
       else li.removeAttribute("aria-current");
     });
-    if (push !== false) history.replaceState(null, "", "#" + id);
-    $("wz-prev").disabled = stepIndex(id) <= 0;
-    $("wz-next").disabled = stepIndex(id) >= STEP_IDS.length - 1;
+    if (push !== false) {
+      state.initialTarget = "";
+      history.replaceState(null, "", "#" + id);
+    }
+    const index = DEFAULT_STEPS.indexOf(id);
+    $("wz-prev").disabled = index <= 0;
+    $("wz-next").disabled = !state.riskConfirmed || index >= DEFAULT_STEPS.length - 1;
     $("wz-footer-note").textContent = "";
     if (id === "ai" && !state.aiFilled) loadAI().catch(() => {
       state.aiFilled = false;
       $("wz-ai-msg").textContent = "读取 AI 设置失败。请重新进入这一步重试，也可以手动填写。";
     });
     if (id === "login") ensureDevice();
-    if (id === "capture") pollCapture();
+    if (id === "starter" && $("wz-starter-plan")) pollStarter().catch(() => {
+      $("wz-starter-msg").textContent = "未能读取下载状态，请重试。";
+    });
     if (id === "data" && state.summary && state.summary.task) pollTask();
+    if (id === "owner" && !state.personasLoaded) {
+      state.personasLoaded = true;
+      loadPersonas().catch(() => {
+        state.personasLoaded = false;
+        $("wz-owner-msg").textContent = "人设未加载；重新进入这一步可重试读取。";
+      });
+    }
     if (id === "finish") renderSummary();
   }
 
@@ -145,96 +156,30 @@
     state.summary = summary;
     const byId = {};
     (summary.steps || []).forEach((s) => { byId[s.id] = s; });
+    const rows = stepRows(summary);
+    rows.forEach(s => { byId[s.id] = s; });
+    state.riskConfirmed = byId.risk?.done === true;
+    syncRisk();
+    if (!state.riskConfirmed && state.step !== "risk") go("risk");
     document.querySelectorAll("#wz-steps li").forEach((li) => {
       const s = byId[li.dataset.step] || {};
       li.classList.toggle("done", !!s.done);
       li.title = s.done ? ("已完成" + (s.at ? "：" + s.at : "")) : (s.hint || "");
     });
-    const doneCount = (summary.steps || []).filter((s) => s.done).length;
-    $("wz-badge").textContent = summary.completed ? "已完成" : ("已完成 " + doneCount + " / 9");
-    $("wz-risk-state").textContent = byId.risk && byId.risk.done
-      ? "已同意（" + (byId.risk.at || "已记录") + "）。"
-      : "尚未确认，请阅读说明后从告知页继续。";
-    if (summary.apk && !$("wz-apk-path").value) $("wz-apk-path").value = summary.apk;
-    if (summary.capture) renderCapture(summary.capture);
-    if (summary.task) renderTask(summary.task);
-    renderCatalogCertificate(summary);
-    renderProps(summary);
+    const doneCount = rows.filter(s => s.done).length;
+    $("wz-badge").textContent = summary.completed ? "已完成" : ("已完成 " + doneCount + " / " + rows.length);
     if (summary.device) renderDevice(summary.device);
+    if (summary.onboarding) renderStarter(summary.onboarding);
+    const freed = summary.resourceCleanup?.freedBytes;
+    $("wz-cleanup-freed").hidden = !Number.isSafeInteger(freed) || freed <= 0;
+    $("wz-cleanup-freed").textContent = $("wz-cleanup-freed").hidden ? "" : "自动清理：已释放 " + sizeText(freed);
     renderSummary();
-  }
-
-  function renderProps(summary) {
-    const props=summary && (summary.props || (summary.gameData || {}).props);
-    const task=summary && summary.task;
-    const reset=summary && (summary.resourceReset || {}).steps || [];
-    const ready=!!props && props.ready===true && props.state==='ready' && !reset.includes('props');
-    $("wz-props-state").textContent=task && task.kind==='props' && task.running ? '正在生成道具形状…' :
-      (props && props.message) || '道具形状尚未生成，请单独补生成；已有名称表与地形保持不变。';
-    $("wz-props-state").dataset.state=ready?'success':'waiting';
-    $("wz-props-start").disabled=!!state.cleanupBusy||!!state.resourceStartBusy||!!(task&&task.running);
-    $("wz-props-start").textContent=ready?'重新生成道具形状':'补生成道具形状（不重做地形）';
-  }
-
-  function renderCatalogCertificate(summary) {
-    const catalog = summary && summary.catalog;
-    const valid = !!catalog && catalog.certified === true && !!summary.account && String(catalog.account) === String(summary.account);
-    const running = summary && summary.task && summary.task.kind === "catalog" && summary.task.running;
-    $("wz-catalog-start").textContent = valid ? "重新校验/重建地图目录" : "构建地图目录";
-    const checking = !running && !!catalog && catalog.state === "checking" && !!summary.account
-      && String(catalog.account) === String(summary.account);
-    if (checking) {
-      $("wz-cat-progress").value = 0;
-      $("wz-cat-pct").textContent = "正在校验…";
-      $("wz-cat-msg").textContent = catalog.message || "正在校验地图目录…";
-    } else if (!running) {
-      $("wz-cat-progress").value = valid ? 100 : 0;
-      $("wz-cat-pct").textContent = valid ? "100% · 校验通过" : "未生成 / 未通过校验";
-      $("wz-cat-msg").textContent = valid ? "地图目录构建成功 · 当前版本校验通过。" :
-        (catalog && catalog.message) || "目录尚未通过当前版本校验。生成游戏数据 → 遇境采集 → 构建地图目录。";
-    }
-    if (summary && summary.resourceReset && summary.resourceReset.active && (summary.resourceReset.steps || []).includes("data")) {
-      $("wz-data-progress").value = 0;
-      $("wz-data-pct").textContent = "未生成";
-      $("wz-data-msg").textContent = "已清理所选游戏数据。请明确点击生成游戏数据，然后采集遇境、构建地图目录。";
-    }
-  }
-
-  function mountCleanup() {
-    if (!window.XGDataCleanup) return;
-    state.cleanup = window.XGDataCleanup.mount($("wz-cleanup"), {
-      request: (path, body) => api(path, body === undefined ? {timeoutMs:15000} : {method:"POST",body,timeoutMs:15000}),
-      getStatus: () => api("/xiaoguang/status"),
-      isBusy: () => !!state.resourceStartBusy||!!state.resourceTaskRunning||!!(state.summary && state.summary.task && state.summary.task.running),
-      onBusy: busy => {
-        state.cleanupBusy = busy;
-        ["wz-data-start", "wz-props-start", "wz-cap-start", "wz-cap-register", "wz-catalog-start", "wz-finish"].forEach(id => {
-          const button = $(id); if (button) button.disabled = busy || !!(state.summary && state.summary.task && state.summary.task.running);
-        });
-      },
-      navigate: step => { go(step === "data" || step === "props" ? "data" : "capture"); const button=$(step === "props" ? "wz-props-start" : step === "catalog" ? "wz-catalog-start" : step === "capture" ? "wz-cap-start" : "wz-data-start"); if(button)button.focus(); },
-      onUnknown: () => refresh(),
-      onSuccess: async (mode, result) => {
-        const onlyProps=result && result.selection && result.selection.props===true && !['terrain','catalog','names','captures'].some(k=>result.selection[k]);
-        if (mode !== "purge" && !onlyProps) {
-          stopTaskPoll(); if(state.capTimer){clearInterval(state.capTimer);state.capTimer=null;}
-          state.summary=null; $("wz-data-resume").checked=false;
-          $("wz-cat-progress").value=0; $("wz-cat-pct").textContent="未生成 / 待重新校验";
-          $("wz-cat-msg").textContent="数据已变更，等待当前版本目录重新核验。";
-          $("wz-cap-state").textContent="等待重新核验"; $("wz-cap-recorded").textContent="—";
-          $("wz-cap-msg").textContent="数据已变更，旧采集状态不作为完成证明。";
-          $("wz-data-msg").textContent="请重新生成游戏数据，再采集遇境、构建地图目录。";
-        }
-        const summary=await refresh(); if(!summary || summary.ok===false)throw new Error(summary && summary.message || "状态刷新失败");
-        if(mode!=="purge")go("data");
-      }
-    });
   }
 
   function renderSummary() {
     const s = state.summary;
     if (!s) return;
-    $("wz-summary").innerHTML = (s.steps || []).map((x) =>
+    $("wz-summary").innerHTML = stepRows(s).map((x) =>
       "<li>" + (x.done ? "✓ " : "· ") + esc(x.title) + (x.done ? "" : "（未完成）") + "</li>").join("");
   }
 
@@ -262,161 +207,6 @@
     return s;
   }
 
-  // ---------------------------------------------------------------- 长任务
-  function renderTask(t) {
-    if (!t) return;
-    state.resourceTaskRunning=!!t.running;
-    if($("wz-props-start"))$("wz-props-start").disabled=!!t.running||!!state.cleanupBusy||!!state.resourceStartBusy;
-    const p = t.total ? Math.round(100 * (t.done || 0) / t.total) : (t.running ? 0 : 100);
-    $("wz-data-progress").value = Math.min(100, Math.max(0, p));
-    $("wz-data-pct").textContent = t.total ? (t.done || 0) + " / " + t.total : (t.running ? "…" : "—");
-    if (t.running) {
-      $("wz-data-start").disabled = true;
-      $("wz-task-stop").hidden = false;
-      $("wz-data-msg").textContent = (t.msg || t.stage || "正在跑…") +
-        (t.eta_s != null ? "（预计还要 " + Math.max(0, Math.round(t.eta_s / 60)) + " 分钟）" : "");
-      $("wz-data-log").textContent = (t.lines || []).map((x) =>
-        [x.stage, x.msg, x.done != null ? x.done + "/" + (x.total == null ? "?" : x.total) : ""]
-          .filter(Boolean).join("  ")).join("\n");
-    } else {
-      $("wz-data-start").disabled = false;
-      $("wz-task-stop").hidden = true;
-      if (t.error) $("wz-data-msg").textContent = "失败：" + t.error + "（可以点“开始生成”重试，勾上续跑）";
-      else if (t.ok) $("wz-data-msg").textContent = (t.result && t.result.warning) || "完成了。";
-    }
-    const det = t.error_detail || {};
-    if (!t.running && (t.error || det.text)) {
-      $("wz-task-details").hidden = false;
-      $("wz-task-detail").textContent = detailLines(t.error_code, det,
-        t.log ? ("日志：" + t.log) : "");
-    } else {
-      $("wz-task-details").hidden = true;
-    }
-  }
-
-  function stopTaskPoll() {
-    if (state.taskTimer) { clearInterval(state.taskTimer); state.taskTimer = null; }
-  }
-
-  function pollTask(onDone) {
-    stopTaskPoll();
-    let quiet = 0;
-    state.taskTimer = setInterval(async () => {
-      let t;
-      try {
-        t = await api("/api/wizard/task", { timeoutMs: 7000 });
-      } catch (_) { t = { ok: false }; }
-      if (t.ok === false && !t.task) {
-        $("wz-data-msg").textContent = "未读到后台任务状态，不会重复启动；恢复连接后自动重试。";
-        return;
-      }
-      const task = t.task || null;
-      if (task) {
-        state.taskSeen = true;
-        renderTask(task);
-        if (!task.running) {
-          stopTaskPoll();
-          await refresh();
-          if (onDone) {
-            try { await onDone(task); }
-            catch (_) { showResult($("wz-apk-result"), "未能确认拉取结果。请保存安装包路径后重新校验。", false); }
-          }
-        }
-      } else if (++quiet > 8) {
-        stopTaskPoll();
-      }
-    }, 1500);
-  }
-
-  // ---------------------------------------------------------------- 第 2 步
-  async function checkMumu() {
-    const b = $("wz-mumu-check");
-    b.disabled = true;
-    showResult($("wz-mumu-result"), "正在检查 MuMu、adb、Root…", true);
-    const r = await api("/api/wizard/mumu", { method: "POST", body: { adb: $("wz-adb").value.trim() } });
-    b.disabled = false;
-    const lines = [
-      r.message || "",
-      r.adb ? "adb：" + r.adb : "",
-      r.serial ? "MuMu 实例：" + r.serial + (r.pid ? "（游戏进程 " + r.pid + "）" : "") : "",
-      r.android_label || "",
-      Number.isInteger(r.page_size) ? "内存页大小：" + (r.page_size / 1024) + " KiB" : "",
-      r.page_size_message || "",
-      r.root ? "Root：已拿到" : "",
-      r.version_code ? "游戏版本号：" + r.version_code : "",
-      r.scene ? "当前图：" + r.scene : "",
-      r.scene_log_message || "",
-      !r.ok && (r.reason || r.code) ? "错误码：" + (r.reason || r.code) : "",
-    ].filter(Boolean);
-    showResult($("wz-mumu-result"), lines.join("\n"), !!r.ok);
-    if (r.ok) await refresh();
-    return !!r.ok;
-  }
-
-  // ---------------------------------------------------------------- 第 3 步
-  async function pullApk() {
-    const b = $("wz-apk-pull");
-    b.disabled = true;
-    showResult($("wz-apk-result"), "已开始从 MuMu 拉安装包，进度在下面第 4 步的日志里；也可以先做别的。", true);
-    const r = await api("/api/wizard/apk/pull", { method: "POST", body: {} });
-    b.disabled = false;
-    if (!r.ok) { showResult($("wz-apk-result"), r.message || "拉取失败。请打开 MuMu 后重试。", false); return false; }
-    pollTask(async (task) => {
-      if (task && task.ok) {
-        await refresh();
-        const apk = (state.summary && state.summary.apk) || "";
-        if (apk) {
-          $("wz-apk-path").value = apk;
-          await checkApk(true);
-        }
-      } else if (task && !task.ok) {
-        const message = task.error || task.result?.error || "拉取失败：未知错误";
-        const code = task.error_code || task.result?.code || "";
-        showResult($("wz-apk-result"), message + (code ? "（错误码：" + code + "）" : ""), false);
-        retryState(b, true);
-      }
-    });
-  }
-
-  async function checkApk(auto) {
-    const path = $("wz-apk-path").value.trim();
-    if (!path) { showResult($("wz-apk-result"), "先填 APK 路径，或点“从 MuMu 拉安装包”。", false); return false; }
-    const b = $("wz-apk-check");
-    b.disabled = true;
-    showResult($("wz-apk-result"), auto ? "拉取完成，正在校验安装包…" : "正在校验安装包…", true);
-    let r;
-    try { r = await api("/api/wizard/apk/check", { method: "POST", body: { path: path } }); }
-    finally { b.disabled = false; }
-    const code = !r.ok && r.code ? "（错误码：" + r.code + "）" : "";
-    showResult($("wz-apk-result"), (r.ok ? "✓ " : "✗ ") + (r.message || "") + code, !!r.ok);
-    if (r.ok) await refresh();
-    retryState(b, !r.ok);
-    return !!r.ok;
-  }
-
-  // ---------------------------------------------------------------- 第 4 步
-  async function startResource(kind) {
-    if(state.cleanupBusy||state.resourceStartBusy||state.resourceTaskRunning)return;
-    state.resourceStartBusy=true;
-    const props=kind==='props', message=$(props?'wz-props-state':'wz-data-msg');
-    $("wz-data-start").disabled=$("wz-props-start").disabled=true;
-    message.textContent='正在核验离线状态…';
-    try{
-      if(state.summary && state.summary.task && state.summary.task.running)throw new Error('请等待当前构建任务完成。');
-      if(!window.XGDataCleanup)throw new Error('无法确认离线状态，请刷新后重试。');
-      const problem=window.XGDataCleanup.offlineProblem(await api('/xiaoguang/status'));
-      if(problem)throw new Error(problem.replace(/清理/g,'生成资源'));
-      const r=await api('/api/wizard/'+kind+'/start',{method:'POST',body:props?{}:{resume:$("wz-data-resume").checked}});
-      if(!r.ok)throw new Error(r.message || '资源任务启动失败');
-      message.textContent='任务已启动，可在本页查看进度。';
-      state.resourceTaskRunning=true;pollTask();
-    }catch(error){message.textContent=(error instanceof TypeError ? '本机服务未响应，请重新打开小光' : (error.message || '资源任务启动失败'))+'，然后重试。';message.setAttribute('role','alert');return false;}
-    finally{state.resourceStartBusy=false;$("wz-data-start").disabled=$("wz-props-start").disabled=!!state.cleanupBusy||!!state.resourceTaskRunning;}
-  }
-  async function startData(){return startResource('data');}
-  async function startProps(){return startResource('props');}
-
-  // ---------------------------------------------------------------- 第 5 步
   function platform() {
     const el = document.querySelector("input[name=wz-platform]:checked");
     return el ? el.value : "android";
@@ -599,6 +389,14 @@
   }
 
   async function loginDone() {
+    if (state.summary && state.summary.onboarding) {
+      $("wz-password").value = "";
+      $("wz-code").value = "";
+      state.retry = null;
+      await refresh();
+      $("wz-account-msg").textContent = "已添加，请从列表选用这个游戏号。";
+      return true;
+    }
     const r = await api("/api/wizard/login/done", { method: "POST", body: {} });
     $("wz-login-msg").textContent = r.message || (r.ok ? "这一步完成了" : "还没登录成功");
     if (r.ok) {
@@ -610,138 +408,111 @@
     return !!r.ok;
   }
 
-  // ---------------------------------------------------------------- 第 5 步（录制遇境）
-  function renderCapture(c) {
-    if (!c) return;
-    const resetCapture=!!(state.summary && state.summary.resourceReset && state.summary.resourceReset.active && (state.summary.resourceReset.steps || []).includes("capture"));
-    const stale = Array.isArray(c.stale) ? c.stale : [];
-    const running = !!c.worker_pid || ["starting", "searching", "ready", "waiting", "recording", "registering"].includes(c.state);
-    const label = { idle: "还没开始", starting: "正在启动", searching: "正在找 MuMu",
-      ready: "就绪", waiting: "等进图", recording: "正在录", registering: "正在登记",
-      stale: "需要重新录制遇境", error: "出错", stopped: "已停止" }[c.state] || c.state || "—";
-    $("wz-cap-state").textContent = resetCapture && !running ? "未生成 · 等待重新采集" : label;
-    const m = c.mumu || {};
-    const mumuDetails = [m.android_label, m.pid ? "进程 " + m.pid : "",
-      typeof m.root === "boolean" ? "Root " + (m.root ? "有" : "没有") : ""].filter(Boolean);
-    $("wz-cap-mumu").textContent = [m.serial, ...mumuDetails].filter(Boolean).join(" · ") || "—";
-    $("wz-cap-scene").textContent = c.scene ? ((c.scene_name || c.scene) + "（" + c.scene + "）") : "—";
-    $("wz-cap-recorded").textContent = (c.recorded && c.recorded.length) ? c.recorded.join("、")
-      : (stale.length ? ("旧录制：" + stale.map((x) => x.version || "旧版本").join("、")) : "—");
-    const staleOnly = !running && stale.length && !(c.recorded && c.recorded.length);
-    const staleMsg = c.stale_notice || (staleOnly ? ("游戏已更新到 " + (c.current_version || "新版本") +
-      "，之前的遇境录制是 " + (stale[0].version || "旧版本") + " 的，需要用 MuMu 重新录一次遇境（只需遇境一张）。") : "");
-    $("wz-cap-msg").textContent = c.last_error_code ? (c.message || c.last_error || "录制失败，请重试。") :
-      (staleMsg || c.message || c.last_error || "—");
-    if (resetCapture && !running && !c.last_error_code) $("wz-cap-msg").textContent = "清理后的旧录制状态不作为完成证明，请明确重新采集遇境或登记当前有效录制。";
-    $("wz-cap-start").hidden = running;
-    $("wz-cap-stop").hidden = !running;
-    if (!running) retryState($("wz-cap-start"), !!c.last_error_code);
-    const capDet = c.last_error_detail || {};
-    if (c.last_error || capDet.text) {
-      $("wz-cap-details").hidden = false;
-      $("wz-cap-detail").textContent = detailLines(c.last_error_code, capDet,
-        c.last_record_dir ? ("录制目录：" + c.last_record_dir) : "");
-    } else {
-      $("wz-cap-details").hidden = true;
+  function renderStarter(flow) {
+    const select = $("wz-account-choice"), plan = $("wz-starter-plan");
+    if (!select || !plan) return;
+    const ids = (flow.accounts || []).map(x => [x.id, x.alias]);
+    const signature = JSON.stringify(ids);
+    if (state.accountOptions !== signature) {
+      const old = select.value;
+      select.replaceChildren();
+      for (const [id, alias] of ids) {
+        const option = document.createElement("option");
+        option.value = id; option.textContent = alias;
+        select.append(option);
+      }
+      select.value = ids.some(x => x[0] === old) ? old : (flow.selected || (ids[0] || [])[0] || "");
+      state.accountOptions = signature;
     }
-    $("wz-cap-register").hidden = !(c.last_record_dir && !running &&
-      (c.state === "error" || !!c.last_error));
-    const cat = c.catalog || {};
-    $("wz-catalog-start").hidden = !(cat.needed || (state.summary && state.summary.account));
+    $("wz-account-select").disabled = !ids.length;
+    if (state.offer && flow.selected !== state.offer.account) resetOffer();
+    plan.disabled = !ids.length || !!state.starterRunning;
+    if (!state.starterRunning && !state.starterSettled && !state.offer)
+      $("wz-starter-msg").textContent = flow.ready ? "当前游戏号开局数据已可用，可检查其他游戏号和下载状态。" :
+        (flow.checking ? "正在校验开局数据…" : "请查看下载大小，再为本机游戏号准备开局数据。");
   }
 
-  async function pollCapture() {
-    if (state.capTimer) clearInterval(state.capTimer);
-    state.capTimer = setInterval(async () => {
-      if (state.step !== "capture") { clearInterval(state.capTimer); state.capTimer = null; return; }
-      let t;
-      try {
-        const c = await api("/api/capture/status", { timeoutMs: 7000 });
-        if (c && c.ok !== false && (!c.__http || c.__http === 200)) renderCapture(c);
-        else throw new Error("capture status unavailable");
-        t = await api("/api/wizard/task", { timeoutMs: 7000 });
-      } catch (_) {
-        $("wz-cap-msg").textContent = "暂时读不到录图状态；恢复连接后自动重试。若持续失败，请重新打开小光。";
-        return;
-      }
-      if (t && t.task) {
-        renderTask(t.task);
-        if (t.task.kind === "catalog" && t.task.running) {
-          const p = t.task.total ? Math.round(100 * (t.task.done || 0) / t.task.total) : 0;
-          $("wz-cat-progress").value = p;
-          $("wz-cat-pct").textContent = t.task.total ? (t.task.done || 0) + " / " + t.task.total : "…";
-          $("wz-cat-msg").textContent = t.task.msg || "正在生成地图目录…";
-        } else if (t.task.kind === "catalog" && !t.task.running) {
-          $("wz-catalog-start").disabled = false;
-          $("wz-cat-msg").textContent = t.task.ok ? "任务已结束，正在校验当前版本目录；尚未确认完成。" :
-            ("生成失败：" + (t.task.error || "未知错误") + "，可以重试。");
-          if (!t.task.ok) {
-            $("wz-cat-details").hidden = false;
-            $("wz-cat-detail").textContent = detailLines(t.task.error_code,
-              t.task.error_detail, t.task.log ? ("日志：" + t.task.log) : "");
-          } else {
-            $("wz-cat-details").hidden = true;
-          }
-          if (t.task.ok) refresh();
-        }
-      }
-    }, 2000);
-  }
-
-  async function capStart() {
-    if (state.cleanupBusy) return;
-    const r = await api("/api/wizard/capture/start", { method: "POST", body: {} });
-    $("wz-cap-msg").textContent = r.message || (r.ok ? "已开始" : "启动失败");
-    if (!r.ok) {
-      if (r.error_detail) {
-        $("wz-cap-details").hidden = false;
-        $("wz-cap-detail").textContent = detailLines(r.code, r.error_detail);
-      }
-      return false;
-    }
+  async function selectGameAccount() {
+    const account = $("wz-account-choice").value;
+    if (!account) return false;
+    const r = await api("/xiaoguang/accounts/select", { method: "POST", body: {account}, timeoutMs: 30000 });
+    $("wz-account-msg").textContent = r.message || (r.ok ? "已选择" : "未能选择，请重试。");
+    if (!r.ok) return false;
+    resetOffer();
+    state.starterSettled = false;
     await refresh();
+    go("starter");
     return true;
   }
 
-  async function capStop() {
-    const r = await api("/api/wizard/capture/stop", { method: "POST", body: {} });
-    $("wz-cap-msg").textContent = r.message || (r.ok ? "已停止" : "未停止，请重试。");
-    if (r.ok) await refresh();
-    return !!r.ok;
+  function resetOffer() {
+    state.offer = null;
+    if ($("wz-starter-start")) $("wz-starter-start").hidden = true;
+    if ($("wz-starter-size")) $("wz-starter-size").textContent = "";
   }
 
-  async function capRegister() {
-    if (state.cleanupBusy) return;
-    const b = $("wz-cap-register");
-    b.disabled = true;
-    $("wz-cap-msg").textContent = "正在重新登记已有录制…";
-    const r = await api("/api/wizard/capture/register", { method: "POST", body: {} });
-    $("wz-cap-msg").textContent = r.message || (r.ok ? "已重新登记" : "重新登记失败");
-    if (!r.ok && r.detail) {
-      $("wz-cap-details").hidden = false;
-      $("wz-cap-detail").textContent = detailLines(r.detail.code, r.detail);
-    }
-    b.disabled = false;
-    if (r.ok) { await refresh(); pollCapture(); }
-    return !!r.ok;
+  function sizeText(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1024 ** 2) return (n / 1024).toFixed(1) + " KiB";
+    if (n < 1024 ** 3) return (n / (1024 ** 2)).toFixed(1) + " MiB";
+    return (n / (1024 ** 3)).toFixed(2) + " GiB";
   }
 
-  async function catalogStart() {
-    if(state.cleanupBusy || state.catalogBusy)return;
-    state.catalogBusy=true;
-    $("wz-catalog-start").disabled = true;
-    try {
-      const r = await api("/api/wizard/catalog/start", { method: "POST", body: {} });
-      $("wz-cat-msg").textContent = r.message || (r.ok ? "已开始生成地图目录" : "启动失败");
-      if (r.ok) pollTask();
-      return !!r.ok;
-    } catch (error) {
-      $("wz-cat-msg").textContent = "启动失败：" + (error.message || "请求中断，请重试。");
-      return false;
-    } finally {
-      state.catalogBusy=false;
-      $("wz-catalog-start").disabled = !!state.cleanupBusy;
-    }
+  async function previewStarter() {
+    resetOffer();
+    $("wz-starter-msg").textContent = "正在读取资源清单…";
+    const r = await api("/api/wizard/starter/plan", { method: "POST", body: {}, timeoutMs: 45000 });
+    $("wz-starter-msg").textContent = r.message || "";
+    if (r.existing) { await refresh(); return true; }
+    if (!r.ok || !r.approval || !Number.isSafeInteger(r.bytes) || r.bytes < 0) return false;
+    state.offer = r;
+    $("wz-starter-size").textContent = "下载上限：" + sizeText(r.bytes) + "（" + r.count +
+      " 个包，已校验的缓存可复用）。" + (Number.isSafeInteger(r.accountCount) ? " 将处理 " + r.accountCount + " 个游戏号。" : "");
+    $("wz-starter-start").hidden = false;
+    return true;
+  }
+
+  function renderDownload(task) {
+    if (!task || !task.stage) return;
+    if (task.running) resetOffer();
+    state.starterRunning = !!task.running;
+    state.starterSettled = !task.running;
+    const p = $("wz-starter-progress");
+    const measurable = Number.isSafeInteger(task.bytes) && Number.isSafeInteger(task.total) && task.total > 0;
+    p.hidden = !task.running && task.ok !== true;
+    if (task.running && (task.stage !== "download" || !measurable)) p.removeAttribute("value");
+    else p.value = task.running ? Math.max(0, Math.min(99, 100 * task.bytes / task.total)) : 100;
+    $("wz-starter-cancel").hidden = !task.running || task.stage !== "download";
+    $("wz-starter-msg").textContent = (task.message || "") +
+      (task.stage === "download" && measurable ? " " + sizeText(Math.max(0, task.bytes)) + " / " + sizeText(task.total) : "");
+    if (state.summary?.onboarding) renderStarter(state.summary.onboarding);
+  }
+
+  async function pollStarter() {
+    clearTimeout(state.starterTimer);
+    const r = await api("/api/wizard/starter", { timeoutMs: 8000 });
+    if (!r.ok) throw new Error("status");
+    const wasRunning = state.starterRunning;
+    renderDownload(r.task);
+    if (state.starterRunning && state.step === "starter") state.starterTimer = setTimeout(() => {
+      pollStarter().catch(() => {
+        $("wz-starter-msg").textContent = "下载状态暂不可读；再次进入本步骤可重试查询。";
+      });
+    }, 1000);
+    else if (wasRunning) await refresh();
+  }
+
+  async function startStarter() {
+    if (!state.offer) return false;
+    const approval = state.offer.approval;
+    resetOffer();
+    const r = await api("/api/wizard/starter/start", {
+      method: "POST", body: {approval, confirm: true}, timeoutMs: 8000
+    });
+    if (!r.ok) { $("wz-starter-msg").textContent = r.message || "请重新查看大小并确认。"; return false; }
+    renderDownload(r);
+    await pollStarter();
+    return true;
   }
 
   // ---------------------------------------------------------------- 第 7 步
@@ -818,7 +589,7 @@
   let friendsRecovering = false;
   async function recoverFriends() {
     if (friendsRecovering) return;
-    if (!window.confirm("恢复会话会续期当前小光账号，可能使游戏里的旧登录退出。请确认已退出 MuMu 中的小光账号，再继续。")) return;
+    if (!window.confirm("恢复会话会续期当前小光账号，可能使游戏里的旧登录退出。请确认已在游戏客户端退出小光账号，再继续。")) return;
     friendsRecovering = true;
     const button = $("wz-friends-recover");
     const refreshButton = $("wz-friends-refresh");
@@ -849,9 +620,9 @@
     const list = $("wz-friends");
     list.innerHTML = "";
     const rows = r.friends || r.rows || r.list || (Array.isArray(r) ? r : []);
-    if (!r.ok) { $("wz-friends-msg").textContent = r.message || "读不到好友。先完成第 6 步登录，再重试。"; return false; }
+    if (!r.ok) { $("wz-friends-msg").textContent = r.message || "读不到好友。请先完成游戏号登录，再重试。"; return false; }
     if (!rows.length) { $("wz-friends-msg").textContent = "好友列表是空的：先在游戏里互加好友，再重试。"; return false; }
-    $("wz-friends-msg").textContent = "点一个好友选为“哥哥”。";
+    $("wz-friends-msg").textContent = "点一个好友选为主人。";
     rows.forEach((f) => {
       const li = document.createElement("li");
       const name = f.name || f.nickname || f.alias || (f.uuid || "").slice(0, 8);
@@ -859,7 +630,7 @@
       const b = document.createElement("button");
       b.className = "wz-btn quiet";
       b.type = "button";
-      b.textContent = "选他";
+      b.textContent = "选择";
       b.addEventListener("click", () => {
         $("wz-owner-uuid").value = f.uuid || "";
         list.querySelectorAll("li").forEach((x) => x.classList.remove("sel"));
@@ -896,7 +667,7 @@
 
   // ---------------------------------------------------------------- 第 9 步
   async function finishWizard() {
-    if (state.cleanupBusy) return;
+    if (!state.riskConfirmed) { go("risk"); return false; }
     const b = $("wz-finish");
     b.disabled = true;
     try {
@@ -912,33 +683,89 @@
   }
 
   // ---------------------------------------------------------------- 绑定
+  function syncRisk() {
+    const risk = stepRows(state.summary || {})[0];
+    $("wz-risk-choice").hidden = state.riskConfirmed;
+    $("wz-risk-save").hidden = state.riskConfirmed;
+    $("wz-risk-accept").disabled = !state.summary || state.riskConfirmed || !!state.riskSaving;
+    $("wz-risk-save").disabled = $("wz-risk-accept").disabled || !$("wz-risk-accept").checked;
+    $("wz-next").disabled = !state.riskConfirmed || state.step === "finish";
+    if (!state.riskSaving)
+      $("wz-risk-state").textContent = state.riskConfirmed ? "已同意（" + (risk.at || "已记录") + "）。" :
+        (state.summary ? "请先阅读并勾选确认。" : "读取同意状态…");
+  }
+
+  async function acceptRisk() {
+    if (state.riskConfirmed || state.riskSaving || !$("wz-risk-accept").checked || !state.summary) return false;
+    state.riskSaving = true;
+    syncRisk();
+    $("wz-risk-state").textContent = "正在保存…";
+    let error = "";
+    try {
+      const response = await api("/api/consent", {method:"POST", body:{accepted:true}, timeoutMs:8000});
+      if (!response.ok) {
+        error = response.message || "未能保存同意状态，请重试。";
+        return false;
+      }
+      const summary = await refresh();
+      if (!state.riskConfirmed || !summary.ok) {
+        error = "同意状态未确认，请重试。";
+        return false;
+      }
+      go(firstStep(summary));
+      return true;
+    } finally {
+      state.riskSaving = false;
+      syncRisk();
+      if (error) $("wz-risk-state").textContent = error;
+    }
+  }
+
   function bind() {
+    syncRisk();
+    $("wz-risk-accept").addEventListener("change", syncRisk);
+    bindAction("wz-risk-save", acceptRisk, "wz-risk-state");
+    function navigate(id) {
+      if (state.summary?.onboarding && DEFAULT_STEPS.includes(id)) {
+        const target = DEFAULT_STEPS.indexOf(id);
+        const missing = stepRows(state.summary).slice(0, target).find(row => !row.done);
+        if (missing) {
+          go(missing.id);
+          $("wz-footer-note").textContent = "先完成：" + missing.title;
+          return;
+        }
+      }
+      go(id);
+    }
     document.querySelectorAll("#wz-steps li").forEach((li) => {
-      li.addEventListener("click", () => go(li.dataset.step));
+      li.addEventListener("click", () => navigate(li.dataset.step));
       if (!li.querySelector("button,a")) {
         li.tabIndex = 0;
         li.setAttribute("role", "button");
         li.addEventListener("keydown", (event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            go(li.dataset.step);
+          navigate(li.dataset.step);
           }
         });
       }
     });
-    $("wz-prev").addEventListener("click", () => go(STEP_IDS[Math.max(0, stepIndex(state.step) - 1)]));
-    $("wz-next").addEventListener("click", () => go(STEP_IDS[Math.min(STEP_IDS.length - 1, stepIndex(state.step) + 1)]));
+    $("wz-prev").addEventListener("click", () => go(DEFAULT_STEPS[Math.max(0, DEFAULT_STEPS.indexOf(state.step) - 1)]));
+    $("wz-next").addEventListener("click", () => navigate(DEFAULT_STEPS[Math.min(DEFAULT_STEPS.length - 1, DEFAULT_STEPS.indexOf(state.step) + 1)]));
+    bindAction("wz-account-select", selectGameAccount, "wz-account-msg");
+    bindAction("wz-starter-plan", previewStarter, "wz-starter-msg");
+    bindAction("wz-starter-start", startStarter, "wz-starter-msg");
+    bindAction("wz-starter-cancel", async () => {
+      const r = await api("/api/wizard/starter/cancel", { method: "POST", body: {}, timeoutMs: 8000 });
+      if (!r.ok) {
+        $("wz-starter-msg").textContent = r.message || "取消未完成，请刷新状态后重试。";
+        return false;
+      }
+      $("wz-starter-msg").textContent = r.message || "";
+      await pollStarter();
+      return true;
+    }, "wz-starter-msg");
 
-    bindAction("wz-mumu-check", checkMumu, "wz-mumu-result");
-    bindAction("wz-apk-pull", pullApk, "wz-apk-result");
-    bindAction("wz-apk-check", () => checkApk(false), "wz-apk-result");
-    bindAction("wz-data-start", startData, "wz-data-msg");
-    bindAction("wz-props-start", startProps, "wz-props-state");
-    bindAction("wz-task-stop", async () => {
-      const response = await api("/api/wizard/task/stop", { method: "POST", body: {} });
-      if (!response.ok) { $("wz-data-msg").textContent = response.message || "未停止，请确认状态后重试。"; return false; }
-      stopTaskPoll(); await refresh();
-    }, "wz-data-msg");
     $("wz-tab-sms").addEventListener("click", () => {
       $("wz-pane-sms").hidden = false; $("wz-pane-email").hidden = true;
       $("wz-tab-sms").classList.add("active"); $("wz-tab-email").classList.remove("active");
@@ -953,11 +780,6 @@
     bindAction("wz-email-btn", emailLogin, "wz-login-msg", "登录结果未确认。请检查账号状态和服务连接后重试。");
     bindAction("wz-login-done", loginDone, "wz-login-msg");
     bindAction("wz-device-register", reRegisterDevice, "wz-device-msg");
-
-    bindAction("wz-cap-start", capStart, "wz-cap-msg");
-    bindAction("wz-cap-stop", capStop, "wz-cap-msg");
-    bindAction("wz-cap-register", capRegister, "wz-cap-msg");
-    bindAction("wz-catalog-start", catalogStart, "wz-cat-msg");
 
     $("wz-provider").addEventListener("change", () => fillProvider("").catch(() => {
       $("wz-ai-msg").textContent = "读取服务商配置失败；可以手填地址，也可以切换服务商后重试。";
@@ -1001,18 +823,14 @@
     setupWindowControls();
     window.addEventListener("pywebviewready", setupWindowControls);
     bind();
-    mountCleanup();
     let initialized = false;
     async function load() {
       const s = await refresh();
       if (!s || s.ok === false) return false;
       if (!initialized) {
         initialized = true;
-        loadPersonas().catch(() => {
-          $("wz-owner-msg").textContent = "人设未加载，可先保存称呼；重新打开向导可重试读取。";
-        });
-        const wanted = (location.hash || "").replace("#", "");
-        go(STEP_IDS.includes(wanted) ? wanted : (s.current || (s.completed ? "finish" : "risk")), false);
+        state.initialTarget = (location.hash || "").replace("#", "");
+        go(approvedTarget(s) || firstStep(s), false);
         setInterval(refresh, 5000);
       }
       return true;
@@ -1021,7 +839,23 @@
     await load();
   }
 
-  window.addEventListener("xg-service-account-changed", () => { refresh(); });
+  function approvedTarget(summary) {
+    const index = DEFAULT_STEPS.indexOf(state.initialTarget);
+    return index > 0 && stepRows(summary).slice(0, index).every(row => row.done) ? state.initialTarget : "";
+  }
+
+  window.addEventListener("xg-service-account-status", () => {
+    if (!state.summary?.onboarding) return;
+    render(state.summary);
+    const target = state.step === "service" && approvedTarget(state.summary);
+    if (target) go(target);
+  });
+  window.addEventListener("xg-service-account-changed", async () => {
+    resetOffer();
+    const s = await refresh();
+    if (state.step === "service" && s?.onboarding && window.XGServiceAccountStatus?.authenticated)
+      go(firstStep(s));
+  });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

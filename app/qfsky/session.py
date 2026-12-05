@@ -11,7 +11,7 @@ import threading
 import time
 import uuid
 
-from . import enet, joingame, version, current_join
+from . import enet, joingame, version, current_join, wire0169
 from .skyapi import SkyClient
 from .util import derive_peer_key
 
@@ -38,8 +38,8 @@ def load_jg_template(map_level_id: int) -> bytes | None:
 #   2026-09-24 游戏切到 0.16.5.412659 正式版 —— 代际**未观察到新的漂移**，仍保持 438/5124；
 #   一旦线上出现 418，由 _auto_fix_generation 扫描出新代际并写回 override（内存态）。
 #   418 = 代际过期。漂移时 fetch_ticket 会自动扫描新代际并写回 override（见 _auto_fix_generation）。
-CN_SERVER_VERSION = 442
-CN_CLIENT_VERSION = 5127
+CN_SERVER_VERSION = wire0169.SERVER_VERSION
+CN_CLIENT_VERSION = wire0169.CLIENT_VERSION
 CN_LEVEL_HASH = 55942
 CN_LEVEL_ID = 3526133726
 
@@ -78,12 +78,17 @@ def _p(key: str, default: int) -> int:
 
 
 def resolve_build(preferred_version: str = "") -> int | None:
+    """返回本地档案/缓存使用的内部构建号（0.16.9 仍为 421629）。
+
+    登录/UA/出站包用真实构建号 431979；这里只做缓存与档案匹配，
+    不能把 431979 传进 current_join（会被 421629 门拒绝）。
+    """
     v = (preferred_version or "").strip() or version.cn_version()
     b = version.build_from_version(v)
-    if b:
-        return b
-    version.refresh_cn_version()
-    return version.build_from_version(version.cn_version())
+    if not b:
+        version.refresh_cn_version()
+        b = version.build_from_version(version.cn_version())
+    return wire0169.back(b)
 
 
 # ── 保活会话池 ──
@@ -244,7 +249,8 @@ def join(
             move_ts=ticket["move_ts"],
             server_version=sv,
             client_version=cv,
-            build_number=build_number if (build_number or 0) > 0 else None,
+            # 历史布局直接写字节，没有 codec 换值口；这里显式换成线上构建号。
+            build_number=wire0169.out(build_number) if (build_number or 0) > 0 else None,
             join_level_id=lh,
             level_id=level_id,
             fix_net_version=False,

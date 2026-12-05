@@ -4,7 +4,7 @@ const ROOT=path.resolve(__dirname,'../..');
 const source=fs.readFileSync(path.join(ROOT,'app/web/desktop.js'),'utf8');
 const begin=source.indexOf('function checkedTitle()'),end=source.indexOf('async function refreshLogs()',begin);
 assert(begin>=0&&end>begin);
-const warning='仅完成基本格式校验；本地词表未生成，未进行本地词表审核，游戏内仍可能屏蔽或拦截。';
+const warning='仅完成基本格式校验；开局数据还没下载，没有检查违规词，游戏内仍可能屏蔽或拦截。';
 function fixture(reject=false){
   const nodes=new Map(),calls=[],messages=[],confirmations=[];
   const byId=id=>{if(!nodes.has(id))nodes.set(id,{value:'',hidden:false,placeholder:''});return nodes.get(id);};
@@ -25,7 +25,7 @@ function fixture(reject=false){
   f=fixture();await f.ctx.save();
   assert.equal(f.calls.length,2);assert.equal(f.confirmations.length,1);
   assert.equal(f.calls[1].body.title,'姐姐');assert.equal(f.calls[1].body.check,undefined);
-  assert.equal(f.messages.length,2);for(const m of f.messages){assert(m.message.includes('未进行本地词表审核'));assert(!m.message.includes('审核通过'));}
+  assert.equal(f.messages.length,2);for(const m of f.messages){assert(m.message.includes('没有检查违规词'));assert(!m.message.includes('审核通过'));}
   assert.equal(f.byId('owner-title-current').textContent,'当前称呼：姐姐');
   assert.equal(f.byId('owner-title-restart').hidden,true);
   f=fixture(true);await assert.rejects(()=>f.ctx.save(),/审核规则不可用/);

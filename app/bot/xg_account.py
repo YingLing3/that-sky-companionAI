@@ -13,7 +13,7 @@ runtime/runtime-data/accounts.json（里面有会话和密钥，不往外给）�
   地图目录由 TASK1 的 bot/account_catalog.py 提供：
     manifest-for <id> → 打印这个号该用的 manifest，退出码 3 = 没有专属目录；
     status <id>       → {"real_captures","synth_captures","catalog","manifest",...}。
-  没有真录过 → ok=False，note 提示先用这个号在 MuMu 里录一张。
+  没有可用资源 → ok=False，提示先准备开局数据。
 """
 import json
 import os
@@ -62,9 +62,8 @@ DATE_FORMATS = ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d")
 
 CATALOG_TTL = 60.0        # account_catalog 结果缓存（秒）：面板轮询时不反复起子进程
 FRIENDS_TTL = 120.0       # 好友检查缓存（秒）：friends 要连服务器，别每刷一次都查
-NO_CAPTURE_NOTE = ("这个号还没录过图：用这个号在 MuMu 里录一张（遇境最好），"
-                   "录完会自动生成全部地图，大约 3 分钟")
-FRIEND_NOTE = "新号还没加哥哥好友，好友传送和跟随会用不了"
+NO_CAPTURE_NOTE = "这个号还没有可用的开局数据，请到“安装与资源”准备开局数据。"
+FRIEND_NOTE = "新号还没加主人好友，好友传送和跟随会用不了"
 
 _st = {"catalog": {}, "friends": {"key": None, "at": 0.0, "value": None}}
 
@@ -332,12 +331,25 @@ def readiness(account_id=None):
     elif banned:
         ok = False
         notes.append(f"这个号被封了（禁止登录{('至 ' + until) if until else ''}），不能上线")
-    elif known and real == 0 and not real_recorded_maps((acc or {}).get("user_uuid")):
-        ok = False
-        notes.append(NO_CAPTURE_NOTE)
+    elif real == 0 and not real_recorded_maps((acc or {}).get("user_uuid")):
+        from xg_gamedata import bootstrap
+        account_uuid = acc.get("user_uuid")
+        if bootstrap.is_bound(ROOT, aid, account_uuid):
+            from xg_gamedata.catalog_state import certify
+            starter = certify(ROOT, aid, account_uuid)
+            ok = starter.get("certified") is True
+            if ok:
+                maps = starter["maps"]
+            else:
+                notes.append(starter.get("message") or "当前账号的开局目录校验未通过")
+        elif known:
+            ok = False
+            notes.append(NO_CAPTURE_NOTE)
+        elif maps <= 0:
+            notes.append("读不到这个号的开局数据状态，请刷新或重试。")
     elif not known and maps <= 0:
         ok = False
-        notes.append("读不到这个号的地图目录/录制情况：bot/account_catalog.py 不可用或没有返回")
+        notes.append("读不到这个号的开局数据状态，请刷新或重试。")
     elif maps <= 0:
         notes.append(NO_CAPTURE_NOTE)
     f = friends_ok(aid) if aid == active_id() else None

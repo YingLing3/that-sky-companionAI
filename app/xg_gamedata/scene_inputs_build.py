@@ -44,6 +44,11 @@ CACHE_SIZE = 8208
 NATIVE_RECORD_SIZE = 25536
 NATIVE_MEMBER = "lib/arm64-v8a/libBootloader.so"
 EVIDENCE_NAME = "scene_evidence.json"
+EVIDENCE_BY_BUILD = {421629: "scene_evidence.json", 431979: "scene_evidence_431979.json"}
+NATIVE_431979 = "55437dfa2c01320b9783445e0c002b0698b9878d01506f13afdbc6c6cd0a6aa8"
+ADDRESSES_431979 = "native_addresses_431979.json"
+# 0.16.8 的“没有性能追踪器”正常路径地址；431979 在 addr_map 里另有地址。
+DIAGNOSTIC_TRACKER = 0x4BDEBC0
 
 # 序列化入口与 review 过的函数地址（来自 T9 emulate_scene_cache_v32.py 的 ALLOWED；
 # 来源：scene-serializer-deps-01/02.asm.txt、levelobjects-factory-and-scene-serializer-02.asm.txt）
@@ -304,7 +309,7 @@ class SceneEmulator:
         for address in self.zero_proof["globals"]:
             self.uc.mem_write(int(address["address"], 16), bytes(4))
         # 显式“没有性能追踪器”的正常路径策略
-        self.uc.mem_write(0x4BDEBC0, bytes(8))
+        self.uc.mem_write(DIAGNOSTIC_TRACKER, bytes(8))
         self.serializer_spans = self._spans(ALLOWED)
         self.constructor_spans = self._spans(CTOR_ALLOWED)
         self.phase = "serialize"
@@ -454,21 +459,55 @@ class SceneEmulator:
 
 
 # ---------------------------------------------------------------- evidence / groups
-def evidence_path() -> Path:
-    return Path(__file__).with_name(EVIDENCE_NAME)
+def evidence_path(build=None) -> Path:
+    return Path(__file__).with_name(EVIDENCE_BY_BUILD.get(APK_BUILD if build is None else build,
+                                                          EVIDENCE_NAME))
 
 
-def load_evidence() -> dict:
-    path = evidence_path()
+def load_evidence(build=None) -> dict:
+    target_build = APK_BUILD if build is None else build
+    path = evidence_path(target_build)
     try:
         doc = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise GameDataError("版本证据读不出来：%s（%s）" % (path, exc), "scene_evidence") from None
     if (doc.get("schema") != "xg-scene-inputs-evidence-v1"
-            or doc.get("apk_build") != APK_BUILD
+            or doc.get("apk_build") != target_build
             or not isinstance(doc.get("scenes"), dict)):
         raise GameDataError("版本证据格式不对：%s" % path, "scene_evidence_shape")
+    doc["_path"] = str(path)
     return doc
+
+
+def apply_native_profile(native_sha256):
+    """按 native 摘要切换入口/白名单/桩地址；421629 保持模块原常量。"""
+    global ENTRY, ALLOWED, CTOR_ENTRY, CTOR_ALLOWED
+    global HOTPATCH_STUB, MEMSET_STUB, MEMCPY_STUB, ENTITY_CHECK, SPECIAL, DIAGNOSTIC_TRACKER
+    global ZERO_INITIALIZERS
+    if native_sha256 != NATIVE_431979:
+        return False
+    path = Path(__file__).with_name(ADDRESSES_431979)
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise GameDataError("0.16.9 native 地址证据缺失：%s" % path, "native_addresses") from None
+    if doc.get("schema") != "xg-native-addresses-431979-v1" or doc.get("native_sha256") != native_sha256:
+        raise GameDataError("0.16.9 native 地址证据格式不对", "native_addresses_shape")
+    ENTRY = int(doc["serializer"], 16)
+    # 入口本身不在 addr_map.allowed 里；静态白名单的 span 集合必须包含它。
+    ALLOWED = [ENTRY] + [int(x, 16) for x in doc["allowed"]]
+    CTOR_ENTRY = int(doc["ctor_entry"], 16)
+    CTOR_ALLOWED = [CTOR_ENTRY] + [int(x, 16) for x in doc["ctor_callees"]]
+    HOTPATCH_STUB = int(doc["patch_handler"], 16)
+    MEMSET_STUB = int(doc["memset"], 16)
+    MEMCPY_STUB = int(doc["memcpy"], 16)
+    ENTITY_CHECK = int(doc["entity_check"], 16)
+    DIAGNOSTIC_TRACKER = int(doc["diagnostic_tracker"], 16)
+    SPECIAL = {HOTPATCH_STUB, MEMSET_STUB, MEMCPY_STUB, ENTITY_CHECK}
+    # 0169 构造器不再需要 0168 这组显式 zero-init 指令；实测构造器/缓存产物与
+    # 0168 逐字节相同（native-0169/emulation-comparison.json）。
+    ZERO_INITIALIZERS = ()
+    return True
 
 
 def _bool(obj, field: str) -> bool:
@@ -730,9 +769,12 @@ def check_artifacts(body: bytes, cache: bytes, wire: bytes, report: dict, eviden
         raise GameDataError("证明必须列出缺失输入", "missing_uncertainty")
 
 
-def _pins() -> dict:
+def _pins(evidence=None) -> dict:
     base = Path(__file__).resolve().parent
-    names = ("scene_inputs_build.py", "tgcl_scene.py", EVIDENCE_NAME)
+    evidence_name = Path((evidence or {}).get("_path") or evidence_path()).name
+    names = ("scene_inputs_build.py", "tgcl_scene.py", evidence_name)
+    if evidence_name != EVIDENCE_NAME:
+        names += (ADDRESSES_431979,)
     return {"xg_gamedata/" + name: sha256_bytes((base / name).read_bytes()) for name in names}
 
 
@@ -903,15 +945,24 @@ def peak_working_set_mb() -> float | None:
 
 # ---------------------------------------------------------------- public API
 def ensure_scene_inputs(apk: Path, cache_dir: Path, progress: Progress | None = None,
-                        force: bool = False) -> dict:
-    """从 APK 生成/补齐 catalog-inputs；返回 index。可反复调用（续跑）。"""
+                        force: bool = False, build=None, only=None) -> dict:
+    """从 APK 生成/补齐 catalog-inputs；返回 index。可反复调用（续跑）。
+
+    build=431979 时读 scene_evidence_431979.json 与 native_addresses_431979.json；
+    默认仍是 421629。
+    """
     started = time.monotonic()
+    target_build = APK_BUILD if build is None else build
     apk = Path(apk)
     cache_dir = Path(cache_dir)
     _require_native_deps()
-    evidence = load_evidence()
+    evidence = load_evidence(target_build)
+    apply_native_profile(evidence["native_sha256"])
     from .spawn_loader import load as load_pack
-    scenes = sorted(load_pack()["placements"])
+    scenes = sorted(load_pack(build=target_build)["placements"])
+    if only is not None:
+        wanted = set(only)
+        scenes = [scene for scene in scenes if scene in wanted]
     missing = [s for s in scenes if s not in evidence["scenes"]]
     if missing:
         raise GameDataError("落点包里的场景没有版本证据：%s" % missing[:6], "scene_evidence_missing")
@@ -925,7 +976,7 @@ def ensure_scene_inputs(apk: Path, cache_dir: Path, progress: Progress | None = 
         raise GameDataError("APK 打不开：%s" % apk, "apk_bad_zip") from None
     try:
         from .apk_identity import validate_apk_members
-        identity = validate_apk_members(zf, consumers=("catalog",), expected_build=APK_BUILD)
+        identity = validate_apk_members(zf, consumers=("catalog",), expected_build=target_build)
         # The reference evidence remains immutable in meaning; actual channel directory is separate.
         evidence = dict(evidence)
         evidence["actual_apk_identity"] = identity
@@ -940,7 +991,7 @@ def ensure_scene_inputs(apk: Path, cache_dir: Path, progress: Progress | None = 
         ctor_static = static_whitelist(native, CTOR_ENTRY, CTOR_ALLOWED)
         emulator = SceneEmulator(native)
         finite = FiniteGroups(evidence)
-        pins = _pins()
+        pins = _pins(evidence)
 
         cache_dir.mkdir(parents=True, exist_ok=True)
         baseline_path = cache_dir / ".baseline.bin"
@@ -997,7 +1048,7 @@ def ensure_scene_inputs(apk: Path, cache_dir: Path, progress: Progress | None = 
         index = {
             "schema": INDEX_SCHEMA,
             "apk": str(apk),
-            "apk_build": APK_BUILD,
+            "apk_build": target_build,
             "native_sha256": evidence["native_sha256"],
             "apk_archive_directory_sha256": identity["apk_archive_directory_sha256"],
             "reference_apk_archive_directory_sha256": evidence["apk_archive_directory_sha256"],

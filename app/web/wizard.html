@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang='zh-CN'>
+<html lang='zh-CN' data-theme='dawn'>
 <head>
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
@@ -7,7 +7,6 @@
 <title>小光 · 首次安装向导</title>
 <link rel='stylesheet' href='/static/desktop.css'>
 <link rel='stylesheet' href='/static/wizard.css'>
-<link rel='stylesheet' href='/static/reset_cleanup.css?v=reset11'>
 </head>
 <body class='wz-body'>
 <svg class='wz-sprite' aria-hidden='true' focusable='false' xmlns='http://www.w3.org/2000/svg'>
@@ -49,17 +48,15 @@
 </header>
 <div class='wz-wrap'>
 <aside class='wz-side glass-panel' aria-label='安装步骤'>
-<div class='wz-side-head'><span class='wz-eyebrow'>首次安装向导</span><p class='wz-side-title'>九步，慢慢来</p></div>
+<div class='wz-side-head'><span class='wz-eyebrow'>首次安装向导</span><p class='wz-side-title'>七步开局</p></div>
 <ol class='wz-steps' id='wz-steps'>
-<li data-step='risk'><span class='wz-step-group-label'>环境准备</span><button class='wz-step-hit' type='button'><span class='n'>1</span><span class='wz-step-label'>风险告知</span><b class='tick' aria-hidden='true'>✓</b></button></li>
-<li data-step='mumu'><button class='wz-step-hit' type='button'><span class='n'>2</span><span class='wz-step-label'>检查 MuMu</span><b class='tick' aria-hidden='true'>✓</b></button></li>
-<li data-step='apk'><button class='wz-step-hit' type='button'><span class='n'>3</span><span class='wz-step-label'>游戏安装包</span><b class='tick' aria-hidden='true'>✓</b></button></li>
-<li data-step='data'><span class='wz-step-group-label'>游戏与地图</span><button class='wz-step-hit' type='button'><span class='n'>4</span><span class='wz-step-label'>生成游戏数据</span><b class='tick' aria-hidden='true'>✓</b></button></li>
-<li data-step='capture'><button class='wz-step-hit' type='button'><span class='n'>5</span><span class='wz-step-label'>录制遇境</span><b class='tick' aria-hidden='true'>✓</b></button></li>
-<li data-step='login'><span class='wz-step-group-label'>陪伴设置</span><button class='wz-step-hit' type='button'><span class='n'>6</span><span class='wz-step-label'>登录游戏号</span><b class='tick' aria-hidden='true'>✓</b></button></li>
-<li data-step='ai'><button class='wz-step-hit' type='button'><span class='n'>7</span><span class='wz-step-label'>AI 接口</span><b class='tick' aria-hidden='true'>✓</b></button></li>
-<li data-step='owner'><button class='wz-step-hit' type='button'><span class='n'>8</span><span class='wz-step-label'>选“哥哥”</span><b class='tick' aria-hidden='true'>✓</b></button></li>
-<li data-step='finish'><span class='wz-step-group-label'>准备上线</span><button class='wz-step-hit' type='button'><span class='n'>9</span><span class='wz-step-label'>完成上线</span><b class='tick' aria-hidden='true'>✓</b></button></li>
+<li data-step='risk'><button class='wz-step-hit' type='button'><span class='n'>1</span><span class='wz-step-label'>风险告知</span><b class='tick' aria-hidden='true'>✓</b></button></li>
+<li data-step='service'><button class='wz-step-hit' type='button'><span class='n'>2</span><span class='wz-step-label'>服务登录</span><b class='tick' aria-hidden='true'>✓</b></button></li>
+<li data-step='login'><button class='wz-step-hit' type='button'><span class='n'>3</span><span class='wz-step-label'>选游戏号</span><b class='tick' aria-hidden='true'>✓</b></button></li>
+<li data-step='starter'><button class='wz-step-hit' type='button'><span class='n'>4</span><span class='wz-step-label'>准备开局数据</span><b class='tick' aria-hidden='true'>✓</b></button></li>
+<li data-step='ai'><button class='wz-step-hit' type='button'><span class='n'>5</span><span class='wz-step-label'>AI 接口</span><b class='tick' aria-hidden='true'>✓</b></button></li>
+<li data-step='owner'><button class='wz-step-hit' type='button'><span class='n'>6</span><span class='wz-step-label'>选择主人</span><b class='tick' aria-hidden='true'>✓</b></button></li>
+<li data-step='finish'><button class='wz-step-hit' type='button'><span class='n'>7</span><span class='wz-step-label'>完成上线</span><b class='tick' aria-hidden='true'>✓</b></button></li>
 </ol>
 <p class='wz-side-note'>每一步都能回来看；状态存在 <code>data&#92;config.json</code>，关了页面不会丢。失败的可以重试。</p>
 </aside>
@@ -70,115 +67,38 @@
 <button id='wz-summary-retry' class='wz-btn' type='button'>重试读取向导</button>
 </div>
 <p id='wz-environment-warnings' class='wz-result bad' role='status' hidden></p>
-<div id='wz-cleanup' class='xg-reset-host'></div>
 <section class='wz-panel glass-strong' data-panel='risk'>
 <header class='wz-panel-head'>
 <span class='wz-panel-icon' aria-hidden='true'><svg class='wz-icon'><use href='#wz-i-alert'></use></svg></span>
-<div class='wz-panel-heading'><span class='wz-eyebrow'>第 1 步 · 环境准备</span><h1>风险告知</h1><p class='wz-panel-sub'>先看清会发生什么，再决定是否继续。小光不是网易官方产品。</p></div>
+<div class='wz-panel-heading'><span class='wz-eyebrow'>第 1 步</span><h1>风险告知</h1><p class='wz-panel-sub'>先看清会发生什么，再决定是否继续。小光不是网易官方产品。</p></div>
 </header>
 <div class='wz-risk-lead'><span class='wz-risk-lead-icon' aria-hidden='true'><svg class='wz-icon'><use href='#wz-i-shield'></use></svg></span><p><b>第三方程序、直连网易服务器、账号可能被封（我们的号曾被判“使用外挂、脚本”封禁）、不得使用主号。</b></p></div>
 <div class='wz-card wz-risk'>
 <ul class='wz-risk-list'>
-<li>不是网易官方产品，按游戏协议直接连接网易服务器；使用它违反游戏用户协议。</li>
+<li>它不是网易官方产品，和网易没有任何关系；它按游戏协议直接连接网易的服务器。</li>
+<li>使用它违反游戏用户协议，账号存在被检测、封禁的风险；我们自己的号就曾被判“使用外挂、脚本”封禁。</li>
 <li><b>不得使用主号</b>：只用一个单独的、丢了也不心疼的账号。</li>
-<li>游戏名称与地形由本机生成；账号登录与自动续期通过你配置的私有服务完成，本机不保存邮箱密码。</li>
+<li>小光在本机运行；开局数据和地形从小光服务下载。账号登录与自动续期由你配置的私有服务完成，本机不保存邮箱密码。</li>
 <li>密码摘要与续期凭据由私有服务加密托管；设备由私有服务在登录时登记。</li>
+<li>可以随时关掉程序；卸载时是否保留用户数据由你决定。</li>
 </ul>
+<label class='wz-field' id='wz-risk-choice'><span><input type='checkbox' id='wz-risk-accept' disabled> 我已经阅读并理解以上风险，知道这可能违反游戏用户协议并导致账号被封；我自愿使用并自行承担风险，且不会使用主号。</span></label>
+<p class='wz-note' id='wz-risk-persistence'>同意后会在本机数据目录的 config.json 记下同意时间，以后无需重复确认。</p>
 <p class='wz-note wz-risk-state' id='wz-risk-state' role='status' aria-live='polite'>读取同意状态…</p>
 </div>
-<div class='wz-actions'><a class='wz-btn primary' href='/'>回到风险告知页</a></div>
+<div class='wz-actions'><button type='button' class='wz-btn primary' id='wz-risk-save' disabled>同意并继续</button></div>
 </section>
-<section class='wz-panel glass-strong' data-panel='mumu' hidden>
-<header class='wz-panel-head'>
-<span class='wz-panel-icon' aria-hidden='true'><svg class='wz-icon'><use href='#wz-i-phone'></use></svg></span>
-<div class='wz-panel-heading'><span class='wz-eyebrow'>第 2 步 · 环境准备</span><h1>检查 MuMu</h1><p class='wz-panel-sub'>小光要在 MuMu 模拟器里读游戏画面和内存来录图。</p></div>
-</header>
-<p class='wz-note wz-lede'>需要：MuMu（Android 15，兼容旧版）、<b>打开「手机 Root 权限」并重启模拟器</b>、在 MuMu 里装好光遇并登进遇境。</p>
-<div class='wz-card'>
-<label class='wz-field'><span>adb.exe 路径（自动找不到时手填）</span><input id='wz-adb' autocomplete='off' spellcheck='false' placeholder='例如 D:&#92;GAME&#92;MuMuPlayer&#92;nx_device&#92;15.0&#92;shell&#92;adb.exe'></label>
-<p class='wz-note'>路径只是示例，请按本机实际安装位置填写；留空自动查找。实例与端口从设备列表读取，也会实时读取 MuMu 管理器中的桥接地址。USB 真机和公网设备不支持。</p>
-<div class='wz-actions'><button class='wz-btn primary' id='wz-mumu-check' type='button'>检查 MuMu</button></div>
-<div class='wz-result' id='wz-mumu-result' hidden role='status' aria-live='polite'></div>
-</div>
-<ol class='wz-tips'>
-<li>MuMu 设置 → 其他设置 → 打开「手机 Root 权限」，然后<b>重启模拟器</b>。</li>
-<li>MuMu 里安装与当前客户端支持版本一致的光遇，登录要给小光用的号，走进遇境。</li>
-<li>如果桥接模式连不上，确认 Windows 与模拟器在同一局域网、当前实例已启用 ADB 调试，然后重试。有多个实例时，先将要用的光遇切到前台。</li>
-<li>如果 adb 被拦截，在 Windows 安全中心查看保护历史记录，核对是否为 MuMu 官方安装的文件后再恢复。</li>
-</ol>
-</section>
-<section class='wz-panel glass-strong' data-panel='apk' hidden>
-<header class='wz-panel-head'>
-<span class='wz-panel-icon' aria-hidden='true'><svg class='wz-icon'><use href='#wz-i-package'></use></svg></span>
-<div class='wz-panel-heading'><span class='wz-eyebrow'>第 3 步 · 环境准备</span><h1>游戏安装包</h1><p class='wz-panel-sub'>使用从 MuMu 拉取或手动选择的安装包生成游戏数据。当前需要网易官服 <b>0.16.8 / 421629</b>，版本不对会明确说明。</p></div>
-</header>
-<div class='wz-card'>
-<div class='wz-actions wz-actions-flat'>
-<button class='wz-btn primary' id='wz-apk-pull' type='button'>从 MuMu 拉安装包</button>
-<span class='wz-sep'>或</span>
-<input id='wz-apk-path' class='wz-grow' autocomplete='off' spellcheck='false' placeholder='手动填 APK 的完整路径'>
-<button class='wz-btn' id='wz-apk-check' type='button'>校验这个文件</button>
-</div>
-<div class='wz-result' id='wz-apk-result' hidden role='status' aria-live='polite'></div>
-<p class='wz-note'>Android 分拆安装时，向导会尝试拉取 base 与各 split APK，再校验资源；若镜像不允许读取，可手动选本机的完整 APK。</p>
-</div>
-</section>
-<section class='wz-panel glass-strong' data-panel='data' hidden>
-<header class='wz-panel-head'>
-<span class='wz-panel-icon' aria-hidden='true'><svg class='wz-icon'><use href='#wz-i-database'></use></svg></span>
-<div class='wz-panel-heading'><span class='wz-eyebrow'>第 4 步 · 游戏与地图</span><h1>生成游戏数据</h1><p class='wz-panel-sub'>名称表、地形与道具形状由本机 APK 生成；道具失败可单独补生成。</p></div>
-</header>
-<p class='wz-note wz-lede'>先名称表、再地形、最后道具形状。道具失败不影响前两项成功。地形约 <b>25 分钟</b>。可以关掉这个页面，后台会继续跑；回来接着看进度。失败可以重试 / 续跑。</p>
-<div class='wz-task-stage' aria-hidden='true'><span>名称表</span><i></i><span>地形</span><i></i><span>道具形状</span></div>
-<div class='wz-card'>
-<div class='wz-actions wz-actions-flat'>
-<button class='wz-btn primary' id='wz-data-start' type='button'>开始生成</button>
-<label class='wz-check'><input type='checkbox' id='wz-data-resume' checked> 失败后续跑（terrain --resume）</label>
-<button class='wz-btn quiet' id='wz-task-stop' type='button' hidden>取消任务</button>
-</div>
-<div class='wz-progress'><progress id='wz-data-progress' max='100' value='0'></progress><span id='wz-data-pct'>0%</span></div>
-<p class='wz-note' id='wz-data-msg' role='status' aria-live='polite'>还没开始。</p>
-<div class='wz-card'><h3>道具形状</h3><p class='wz-note' id='wz-props-state' role='status' aria-live='polite'>读取道具形状状态…</p>
-<p class='wz-note'>已生成名称表与地形的旧用户，只需单独补生成这一项；不需要重新跑地形或录图。未生成道具资产时暂停道具地形与坐座位，行走可用。</p>
-<button class='wz-btn quiet' id='wz-props-start' type='button'>补生成道具形状（不重做地形）</button></div>
-<details class='wz-details' id='wz-task-details' hidden><summary>详情（错误码 / 原始信息 / 日志位置）</summary><pre class='wz-log' id='wz-task-detail' tabindex='0' aria-label='生成任务详情'></pre></details>
-</div>
-<div class='wz-log-wrap'><span class='wz-log-label'>运行日志</span><pre class='wz-log' id='wz-data-log' tabindex='0' role='log' aria-live='polite' aria-label='游戏数据生成日志'></pre></div>
-</section>
-<section class='wz-panel glass-strong' data-panel='capture' hidden>
-<header class='wz-panel-head'>
-<span class='wz-panel-icon' aria-hidden='true'><svg class='wz-icon'><use href='#wz-i-camera'></use></svg></span>
-<div class='wz-panel-heading'><span class='wz-eyebrow'>第 5 步 · 游戏与地图</span><h1>录制遇境</h1><p class='wz-panel-sub'>先在 MuMu 里用<b>要给小光用的那个号</b>走进<b>遇境</b>，点“开始录图”（登录放到第 6 步）。</p></div>
-</header>
-<p class='wz-note wz-lede'>录的时候站稳别动，不要切图。录完会在本机登记。清理后请明确点击构建地图目录；不会自动生成，也不需要逐张跑图。</p>
-<div class='wz-actions'>
-<button class='wz-btn primary' id='wz-cap-start' type='button'>开始录图</button>
-<button class='wz-btn danger' id='wz-cap-stop' type='button' hidden>停止录图</button>
-<button class='wz-btn quiet' id='wz-cap-register' type='button' hidden>重新登记已有录制</button>
-<button class='wz-btn quiet' id='wz-catalog-start' type='button'>生成这个号的地图目录</button>
-</div>
-<div class='wz-card wz-cap-card' id='wz-cap-card'>
-<div class='wz-status-grid'>
-<p><b>状态：</b><span id='wz-cap-state' role='status' aria-live='polite'>还没开始</span></p>
-<p><b>MuMu：</b><span id='wz-cap-mumu'>—</span></p>
-<p><b>当前图：</b><span id='wz-cap-scene'>—</span></p>
-<p><b>已录：</b><span id='wz-cap-recorded'>—</span></p>
-<p class='wz-status-wide'><b>说明：</b><span id='wz-cap-msg' role='status' aria-live='polite'>—</span></p>
-</div>
-<details class='wz-details' id='wz-cap-details' hidden><summary>详情（错误码 / 原始信息 / 录制目录）</summary><pre class='wz-log' id='wz-cap-detail' tabindex='0' aria-label='录制详情'></pre></details>
-</div>
-<div class='wz-catalog-block'>
-<span class='wz-log-label'>地图目录生成</span>
-<div class='wz-progress'><progress id='wz-cat-progress' max='100' value='0'></progress><span id='wz-cat-pct'>0%</span></div>
-<p class='wz-note' id='wz-cat-msg' role='status' aria-live='polite'></p>
-<details class='wz-details' id='wz-cat-details' hidden><summary>详情（错误码 / 原始信息 / 日志位置）</summary><pre class='wz-log' id='wz-cat-detail' tabindex='0' aria-label='地图目录生成详情'></pre></details>
-</div>
+<section class='wz-panel glass-strong' data-panel='service' hidden>
+<header class='wz-panel-head'><div class='wz-panel-heading'><span class='wz-eyebrow'>第 2 步</span><h1>登录小光服务</h1><p class='wz-panel-sub'>小光服务账号与网易游戏号分开。订阅有效时，可下载开局数据和地形。</p></div></header>
+<div id='wizard-auth-service-mount'></div>
 </section>
 <section class='wz-panel glass-strong' data-panel='login' hidden>
 <header class='wz-panel-head'>
 <span class='wz-panel-icon' aria-hidden='true'><svg class='wz-icon'><use href='#wz-i-key'></use></svg></span>
-<div class='wz-panel-heading'><span class='wz-eyebrow'>第 6 步 · 陪伴设置</span><h1>登录游戏号</h1><p class='wz-panel-sub'>登录通过你配置的私有服务完成，游戏号仍存在被封风险。</p></div>
+<div class='wz-panel-heading'><span class='wz-eyebrow'>第 3 步</span><h1>选择游戏号</h1><p class='wz-panel-sub'>已有号可直接选择；没有的话，先用下方入口添加游戏号。</p></div>
 </header>
+<div class='wz-row'><label for='wz-account-choice'>游戏号</label><select id='wz-account-choice'></select><button type='button' id='wz-account-select' class='wz-btn primary'>使用这个号</button></div>
+<p class='wz-note' id='wz-account-msg' role='status'></p>
 <p class='wz-warn'><b>不得使用主号。</b>请只用一个单独的、丢了也不心疼的账号。登录通过你配置的私有服务完成，账号仍有被封风险。</p>
 <div class='wz-tabs' role='group' aria-label='登录方式'>
 <button class='wz-tab active' id='wz-tab-sms' type='button' aria-controls='wz-pane-sms'>手机号验证码</button>
@@ -196,23 +116,30 @@
 <label class='wz-check'><input type='checkbox' id='wz-remember' checked disabled> 自动续期已启用：密码摘要与续期凭据由私有服务加密托管，本机不保存邮箱密码</label>
 </div>
 <div class='wz-card warn' id='wz-risk-card' hidden role='alert' aria-live='assertive'><b>网易要求做一次账号安全验证</b><p class='wz-note' id='wz-risk-tips'></p><p class='wz-note' id='wz-risk-extra'></p></div>
-<section class='wz-auth-block' aria-labelledby='wz-auth-heading'>
-<div class='wz-section-head'><h2 id='wz-auth-heading'>小光服务账号</h2><p>这是小光账号注册与登录，与上方网易游戏账号分开。注册或重置密码需8至30个字符，包含大写字母、小写字母和符号，不强制数字。</p></div>
-<div id='wizard-auth-service-mount'></div>
-</section>
 <div class='wz-card' id='wz-device-card'>
 <div class='wz-inline-head'><b>私有登录服务：</b><span id='wz-device-status' role='status' aria-live='polite'>正在检查服务状态…</span></div>
 <p class='wz-note'>设备由私有服务在登录时登记，后续会继续复用同一设备；换环境可能触发网易安全验证。</p>
 <div class='wz-actions'><button class='wz-btn quiet' id='wz-device-register' type='button'>检查服务连接</button><span class='wz-note' id='wz-device-msg' role='status' aria-live='polite'></span></div>
 </div>
 <p class='wz-note wz-login-msg' id='wz-login-msg' role='status' aria-live='polite'></p>
-<p class='wz-note'>登录成功后点“这一步完成了”，或直接去第 7 步。大多数账号是安卓注册的，平台选错可能登不上。</p>
-<div class='wz-actions'><button class='wz-btn primary' id='wz-login-done' type='button'>这一步完成了</button></div>
+<p class='wz-note'>添加后，从上面的列表选择要为小光使用的游戏号。</p>
+</section>
+<section class='wz-panel glass-strong' data-panel='starter' hidden>
+<header class='wz-panel-head'><div class='wz-panel-heading'><span class='wz-eyebrow'>第 4 步</span><h1>准备开局数据</h1><p class='wz-panel-sub'>先查看大小，再确认下载。全部地形校验完成后，为本机每个游戏号准备开局数据。新数据通过校验后才会切换；各游戏号使用新数据成功进房前，其旧数据会保留。</p></div></header>
+<div class='wz-actions'>
+<button type='button' id='wz-starter-plan' class='wz-btn'>查看下载大小 / 重试</button>
+<button type='button' id='wz-starter-start' class='wz-btn primary' hidden>确认下载</button>
+<button type='button' id='wz-starter-cancel' class='wz-btn quiet' hidden>取消下载</button>
+</div>
+<p id='wz-starter-size' class='wz-note' role='status'></p>
+<progress id='wz-starter-progress' aria-label='开局下载进度' max='100' value='0' hidden></progress>
+<p id='wz-starter-msg' class='wz-note' role='status' aria-live='polite'></p>
+<p id='wz-cleanup-freed' class='wz-note' role='status' hidden></p>
 </section>
 <section class='wz-panel glass-strong' data-panel='ai' hidden>
 <header class='wz-panel-head'>
 <span class='wz-panel-icon' aria-hidden='true'><svg class='wz-icon'><use href='#wz-i-cpu'></use></svg></span>
-<div class='wz-panel-heading'><span class='wz-eyebrow'>第 7 步 · 陪伴设置</span><h1>AI 接口</h1><p class='wz-panel-sub'>小光的聊天、换装、带路都靠模型。选服务商、填 Key、拉模型、点“测试”确认支持工具调用，再保存。Key 用 Windows DPAPI 加密存本机。</p></div>
+<div class='wz-panel-heading'><span class='wz-eyebrow'>第 5 步</span><h1>AI 接口</h1><p class='wz-panel-sub'>小光的聊天、换装、带路都靠模型。选服务商、填 Key、拉模型、点“测试”确认支持工具调用，再保存。Key 用 Windows DPAPI 加密存本机。</p></div>
 </header>
 <div class='wz-card'>
 <div class='wz-section-head'><h2>连接</h2><p>接口由你选择的服务商提供。</p></div>
@@ -235,7 +162,7 @@
 <section class='wz-panel glass-strong' data-panel='owner' hidden>
 <header class='wz-panel-head'>
 <span class='wz-panel-icon' aria-hidden='true'><svg class='wz-icon'><use href='#wz-i-heart'></use></svg></span>
-<div class='wz-panel-heading'><span class='wz-eyebrow'>第 8 步 · 陪伴设置</span><h1>选“哥哥”</h1><p class='wz-panel-sub'>从当前小光号的<b>好友</b>里选一个人当“哥哥”（先互相加好友）。也可以直接填他的 uuid。称呼会做字数和保留字检查。</p></div>
+<div class='wz-panel-heading'><span class='wz-eyebrow'>第 6 步</span><h1>选择主人</h1><p class='wz-panel-sub'>从当前小光号的<b>好友</b>里选一个人当小光的主人（先互相加好友）。也可以直接填 TA 的 uuid。称呼可以自己定，保存时会检查游戏违规词。</p></div>
 </header>
 <div class='wz-owner-grid'>
 <div class='wz-card'>
@@ -244,9 +171,9 @@
 </div>
 <div class='wz-card'>
 <label class='wz-field'><span>或手填好友 uuid</span><input id='wz-owner-uuid' autocomplete='off' spellcheck='false' placeholder='xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'></label>
-<label class='wz-field'><span>小光怎么称呼他</span><input id='wz-title' maxlength='6' placeholder='例如 哥哥、姐姐、宝宝'></label>
+<label class='wz-field'><span>小光怎么称呼 TA</span><input id='wz-title' maxlength='6' placeholder='自己定，例如 姐姐、宝宝；不填叫“哥哥”'></label>
 <label class='wz-field'><span>人设</span><select id='wz-persona'><option value=''>用默认人设</option></select></label>
-<div class='wz-actions'><button class='wz-btn primary' id='wz-owner-save' type='button'>保存“哥哥”和称呼</button></div>
+<div class='wz-actions'><button class='wz-btn primary' id='wz-owner-save' type='button'>保存主人和称呼</button></div>
 <p class='wz-note' id='wz-owner-msg' role='status' aria-live='polite'></p>
 </div>
 </div>
@@ -254,7 +181,7 @@
 <section class='wz-panel glass-strong' data-panel='finish' hidden>
 <header class='wz-panel-head'>
 <span class='wz-panel-icon' aria-hidden='true'><svg class='wz-icon'><use href='#wz-i-flag'></use></svg></span>
-<div class='wz-panel-heading'><span class='wz-eyebrow'>第 9 步 · 准备上线</span><h1>完成上线</h1><p class='wz-panel-sub'>九步都完成后点下面按钮。小光会按当前号上线；以后双击桌面“小光”就能打开后台。</p></div>
+<div class='wz-panel-heading'><span class='wz-eyebrow'>第 7 步</span><h1>完成上线</h1><p class='wz-panel-sub'>完成设置后，小光会按当前号上线；以后双击桌面“小光”就能打开后台。</p></div>
 </header>
 <div class='wz-card'><ul class='wz-summary' id='wz-summary' aria-live='polite' aria-label='完成检查'></ul></div>
 <div class='wz-actions'><button class='wz-btn primary' id='wz-finish' type='button'>完成，上线</button><span class='wz-note' id='wz-finish-msg' role='status' aria-live='polite'></span></div>
@@ -263,13 +190,12 @@
 <div class='wz-footer glass-strong'>
 <button class='wz-btn quiet' id='wz-prev' type='button'>上一步</button>
 <span class='wz-note' id='wz-footer-note' role='status' aria-live='polite'></span>
-<button class='wz-btn primary' id='wz-next' type='button'>下一步</button>
+<button class='wz-btn primary' id='wz-next' type='button' disabled>下一步</button>
 </div>
 </main>
 </div>
 </div>
-<script src='/static/reset_cleanup.js?v=reset11'></script>
-<script src='/static/wizard.js?v=t114b'></script>
+<script src='/static/wizard.js?v=t133'></script>
 <script src='/static/auth_service.js'></script>
 <script src="/static/service_account.js"></script></body>
 </html>

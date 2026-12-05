@@ -13,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]
 APP=ROOT/'app'
 sys.path[:0]=[str(APP),str(APP/'src'),str(ROOT/'tests')]
 import test_apk_identity12 as fixture
-from xg_gamedata import props as gen, apk_identity as identity, terrain
+from xg_gamedata import props as gen, apk_identity as identity
 from xg_gamedata.common import GameDataError
 from xg_gamedata.prop_build import extract,budget,reviewed_geometry,rules
 from prop_synthetic_fixtures import profile
@@ -177,9 +177,5 @@ class GeneratorChannelTests(unittest.TestCase):
         ns=helpers(PIPE/'src/skyterrain/cli.py',{'build_map'},{'os':__import__('os'),'NodeMeshoptDecoder':lambda *a:None,'FormatError':ValueError,'xg_paths':types.SimpleNamespace(require_node_exe=lambda value:value)})
         with self.assertRaisesRegex(ValueError,'duplicate_archive_members'):
             ns['build_map'](path,'CandleSpace',self.root/'generic-output',node='unused',meshopt='unused',profile=None)
-    def test_terrain_launcher_scopes_validation_to_terrain_and_current_build(self):
-        with patch.object(terrain,'ensure_pipeline'),patch.object(terrain,'inspect_apk',side_effect=RuntimeError('stop before process')) as checked:
-            with self.assertRaisesRegex(RuntimeError,'stop before process'):terrain.run(self.base,self.root,[],False,1,types.SimpleNamespace())
-        checked.assert_called_once_with(self.base,progress=None,consumers=('terrain',),expected_build=421629)
 
 if __name__=='__main__':unittest.main()

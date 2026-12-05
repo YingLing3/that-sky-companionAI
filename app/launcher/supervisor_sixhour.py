@@ -136,14 +136,17 @@ def connection_ready(value, modified, launch_wall, now, expected_map):
         0 <= now - generated <= 2 and 0 <= now - modified <= 2
 
 
-def read_ready(path, launch_wall, expected_map):
+def read_ready(path, launch_wall, expected_map, *, account=None):
     try:
         stat = path.stat()
         if not 0 < stat.st_size <= 2 * 1024 * 1024:
             return False
         raw = path.read_bytes()
-        return len(raw) <= 2 * 1024 * 1024 and connection_ready(
-            json.loads(raw), stat.st_mtime, launch_wall, time.time(), expected_map)
+        if len(raw) > 2 * 1024 * 1024:
+            return False
+        doc = json.loads(raw)
+        return (connection_ready(doc, stat.st_mtime, launch_wall, time.time(), expected_map)
+                and (account is None or doc.get("desktop_account") == account))
     except (OSError, ValueError, TypeError):
         return False
 
@@ -281,6 +284,16 @@ def supervise(payload, lease, duration=21600, grace=5):
                                  deadline_monotonic=effective_deadline,
                                  effective_duration_seconds=max(0., effective_deadline - start))
                     need(save(), "running_lease_write_failed")
+                    # Passive cleanup evidence; never changes the room lifecycle.
+                    try:
+                        proof = payload.get("data_use")
+                        account = proof.get("account") if isinstance(proof, dict) else None
+                        if (isinstance(account, str) and process.poll() is None and
+                                read_ready(xg_paths.POSE_STATE, launch_wall, expected_map, account=account)):
+                            from starter_cleanup import record_room_use
+                            record_room_use(xg_paths.DATA, account, proof.get("generation"), proof.get("packs"))
+                    except (OSError, ValueError, TypeError, RuntimeError, ImportError):
+                        pass  # Without proof cleanup defers; a bookkeeping issue never blocks entry.
                 elif now >= launch_start + 120:
                     break
             elif now >= effective_deadline:

@@ -232,12 +232,12 @@
     el('refresh').addEventListener('click', refresh);
     el('logout').addEventListener('click', () => {
       if (info.busy) return notify(MESSAGES.client_running_stop_first);
-      if (!root.confirm('退出本机小光服务账号？仅清本地登录及运行凭据，地形、录图和其他配置保留。')) return;
+      if (!root.confirm('退出本机小光服务账号？仅清本地登录及运行凭据，开局数据、地形和其他配置保留。')) return;
       perform(async () => {
         await api('logout', {});
         mode = 'login';
         el('password').value = ''; invalidateVerification(); await refresh();
-        notify('已退出本机服务账号，地形和录图未删除。');
+        notify('已退出本机服务账号，开局数据和地形未删除。');
         root.dispatchEvent(new Event('xg-service-account-changed'));
       });
     });

@@ -315,12 +315,12 @@ def cmd_owner(req):
         return {"ok": False, "message": "这个人无效"}
     try:
         if uid not in {r["uuid"] for r in _active_friends()}:
-            return {"ok": False, "message": "只能把当前小光号的好友设为哥哥"}
+            return {"ok": False, "message": "只能把当前小光号的好友设为主人"}
     except Exception as exc:
         return {"ok": False, "message": "读不到好友列表：" + str(exc)[:120]}
     OWNER_FILE.parent.mkdir(parents=True, exist_ok=True)
     OWNER_FILE.write_text(uid + "\n", encoding="utf-8")
-    return {"ok": True, "owner": uid, "message": "已设为哥哥"}
+    return {"ok": True, "owner": uid, "message": "已设为主人"}
 
 
 
@@ -397,6 +397,10 @@ def cmd_delete(req):
     try:
         if not pending:
             cache_mark_delete_pending(identity)
+        import xg_account
+        from xg_gamedata import bootstrap
+        row = xg_account.account_by_id(identity) or {}
+        bootstrap.remove(xg_paths.DATA, identity, row.get("user_uuid"))
         cache_delete(identity)
         if active_id() == identity:
             atomic(xg_paths.ACTIVE_ACCOUNT, b"")
@@ -408,7 +412,7 @@ def cmd_delete(req):
         return out
     return {"ok": True, "deleted": True, "account": identity, "active": active_id(),
             "remote_not_found": receipt["not_found"],
-            "message": "已删除该游戏账号及本机登录缓存、备注；录制目录、人设和聊天记忆已保留。"}
+            "message": "已删除该游戏账号、本机登录缓存、备注及该号的开局副本；真实录制目录、人设和聊天记忆已保留。"}
 
 
 COMMANDS = {"delete": cmd_delete, "remark": cmd_remark, "renew": cmd_renew, "list": cmd_list, "email": cmd_email, "send": cmd_send, "verify": cmd_verify,
