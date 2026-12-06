@@ -78,7 +78,7 @@
 <li>它不是网易官方产品，和网易没有任何关系；它按游戏协议直接连接网易的服务器。</li>
 <li>使用它违反游戏用户协议，账号存在被检测、封禁的风险；我们自己的号就曾被判“使用外挂、脚本”封禁。</li>
 <li><b>不得使用主号</b>：只用一个单独的、丢了也不心疼的账号。</li>
-<li>小光在本机运行；开局数据和地形从小光服务下载。账号登录与自动续期由你配置的私有服务完成，本机不保存邮箱密码。</li>
+<li>小光在本机运行；开局数据可从 GitHub、夸克网盘或小光服务器下载，导入时按小光服务器的在线清单校验。账号登录与自动续期由你配置的私有服务完成，本机不保存邮箱密码。</li>
 <li>密码摘要与续期凭据由私有服务加密托管；设备由私有服务在登录时登记。</li>
 <li>可以随时关掉程序；卸载时是否保留用户数据由你决定。</li>
 </ul>
@@ -125,9 +125,9 @@
 <p class='wz-note'>添加后，从上面的列表选择要为小光使用的游戏号。</p>
 </section>
 <section class='wz-panel glass-strong' data-panel='starter' hidden>
-<header class='wz-panel-head'><div class='wz-panel-heading'><span class='wz-eyebrow'>第 4 步</span><h1>准备开局数据</h1><p class='wz-panel-sub'>先查看大小，再确认下载。全部地形校验完成后，为本机每个游戏号准备开局数据。新数据通过校验后才会切换；各游戏号使用新数据成功进房前，其旧数据会保留。</p></div></header>
+<header class='wz-panel-head'><div class='wz-panel-heading'><span class='wz-eyebrow'>第 4 步</span><h1>准备开局数据</h1><p class='wz-panel-sub'>推荐用 GitHub 自动下载开局数据，也可以从夸克手动下载，或让小光服务器补齐。全部地形通过校验后才为本机游戏号准备开局数据。新数据通过校验后才会切换；各游戏号使用新数据成功进房前，其旧数据会保留。</p></div></header>
 <div class='wz-actions'>
-<button type='button' id='wz-starter-plan' class='wz-btn'>查看下载大小 / 重试</button>
+<button type='button' id='wz-starter-plan' class='wz-btn'>从小光服务器下载（较慢）</button>
 <button type='button' id='wz-starter-start' class='wz-btn primary' hidden>确认下载</button>
 <button type='button' id='wz-starter-cancel' class='wz-btn quiet' hidden>取消下载</button>
 </div>
@@ -195,7 +195,7 @@
 </main>
 </div>
 </div>
-<script src='/static/wizard.js?v=t133'></script>
+<script src='/static/starter_bundle.js?v=t138b'></script><script src='/static/wizard.js?v=t138b'></script>
 <script src='/static/auth_service.js'></script>
 <script src="/static/service_account.js"></script></body>
 </html>

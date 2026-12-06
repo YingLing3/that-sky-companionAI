@@ -1,7 +1,7 @@
 {
   "base_version": "1.0.5",
-  "release": "1.0.5-desktop-ui.10.2-terrainfix.30",
-  "client_revision": "r10.2-terrainfix.30",
+  "release": "1.0.5-desktop-ui.10.2-terrainfix.31",
+  "client_revision": "r10.2-terrainfix.31",
   "frontend": "Twilight cloud-sea redesign (night/dawn themes, starfield, motion layer) over preserved r9 controls and APIs",
   "baseline_source_commit": "78f1d73e7b3e73b3f32d0d706405346dc196c590",
   "current_revision_verification": {
@@ -10,8 +10,8 @@
     "external_services_used": false,
     "published": false,
     "source_tests_status": "completed_with_skips",
-    "source_unittest_cases_run": 1175,
-    "source_unittest_cases_passed": 1173,
+    "source_unittest_cases_run": 1226,
+    "source_unittest_cases_passed": 1224,
     "source_unittest_cases_failed": 0,
     "source_unittest_cases_skipped": 2,
     "candidate_live_game_retested": false,
@@ -1621,6 +1621,22 @@
       "failing_modules": []
     },
     "summary": "修复违规词检测：下载的词表现在真正生效；称呼按钮不再写死“哥哥”，改为“保存主人和称呼”。",
+    "finished_by": "Codex + Claude",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.31": {
+    "date": "2026-12-06",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.31",
+    "tests": {
+      "modules": 1,
+      "run": 1226,
+      "failed": 0,
+      "skipped": 2,
+      "passed": 1224,
+      "failing_modules": []
+    },
+    "summary": "开局数据下载重做：GitHub 自动下载+夸克手动放入+服务器续传；修第四步卡住无进度无报错",
     "finished_by": "Codex + Claude",
     "deployed": false,
     "published": false

@@ -8,6 +8,8 @@ import json
 import os
 from pathlib import Path
 import re
+import random
+import threading
 import shutil
 import stat
 import time
@@ -17,6 +19,9 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 import zlib
+
+from .pack_stream import RetryTransfer as _RetryTransfer, Stream
+from .pack_xz import wire_meta, unpack_xz
 
 HOME = "CandleSpace"
 BOOT = "data-bootstrap"
@@ -38,13 +43,41 @@ _DOS = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"} | {
 class PackDownloadError(RuntimeError):
     """Stable error code; no server body, credentials, or local path."""
 
-    def __init__(self, code):
-        self.code = code
+    def __init__(self, code, *, reason=""):
+        self.code, self.reason = code, reason
         super().__init__(code)
 
 
-class _RetryTransfer(Exception):
-    pass
+_IDLE = 45.0
+_HEADER = 35.0  # leave Caddy its existing 30s upstream-header budget
+_LIVE = 12.0  # total per manifest attempt, including headers/body and slow trickles
+_BACKOFF = (1, 2, 4, 8, 15, 25, 30, 30, 30, 30, 30, 30, 30)
+_RETRY_WINDOW = 240.0
+_LOG_LOCK = threading.Lock()
+
+
+def _pause(delay, check):
+    end = time.monotonic() + delay
+    while True:
+        check()
+        left = end - time.monotonic()
+        if left <= 0:
+            return
+        time.sleep(min(.25, left))
+
+
+def _failed(reason, *, manifest=False):
+    if reason == "http_429":
+        return "gamedata_rate_limited"
+    if reason.startswith("http_5"):
+        return "gamedata_service_unavailable"
+    if reason in {"stall", "header_timeout"}:
+        return "gamedata_manifest_timeout" if manifest else "gamedata_download_stalled"
+    return "gamedata_network"
+
+
+def _delay(base, exc):
+    return max(base * random.uniform(.9, 1.1), exc.retry_after)
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -212,6 +245,7 @@ def _manifest(doc):
                     or not _DIGEST.fullmatch(meta["sha256"])):
                 raise ValueError
             meta["sha256"] = meta["sha256"].lower()
+            wire_meta(meta)  # validate optional wire variant; preserve legacy receipt identity
         if (len({p.casefold() for p in packs}) != len(packs)
                 or any(not s or len(s) > 256 for s in doc["maps"])):
             raise ValueError
@@ -292,37 +326,54 @@ class PackStore:
         if range_header:
             headers["Range"] = range_header
         try:
-            return self._opener.open(Request(url + path, method="GET", headers=headers), timeout=12)
+            return self._opener.open(Request(url + path, method="GET", headers=headers), timeout=_IDLE)
         except HTTPError as exc:
             status = exc.code
+            value = (exc.headers or {}).get("Retry-After", "")
+            after = int(value) if isinstance(value, str) and re.fullmatch(r"[0-9]{1,9}", value) else 0
             exc.close()
             if status in (401, 402, 403):
-                raise PackDownloadError("gamedata_auth") from None
+                raise PackDownloadError("gamedata_auth", reason=f"http_{status}") from None
+            if status == 404:
+                code = "gamedata_manifest" if path == "/v1/gamedata/manifest" else "gamedata_pack_missing"
+                raise PackDownloadError(code, reason="http_404") from None
             if status == 416 and range_header:
                 raise PackDownloadError("gamedata_range") from None
             if status in (408, 429) or 500 <= status < 600:
-                raise _RetryTransfer from None
-            raise PackDownloadError("gamedata_network") from None
-        except (URLError, HTTPException, OSError):
-            raise _RetryTransfer from None
+                raise _RetryTransfer(f"http_{status}", after) from None
+            raise PackDownloadError("gamedata_network", reason=f"http_{status}") from None
+        except (URLError, HTTPException, OSError) as exc:
+            reason = getattr(exc, "reason", exc)
+            raise _RetryTransfer("header_timeout" if isinstance(reason, TimeoutError) else "network") from None
 
-    def _live(self, session, check):
-        for attempt in range(3):
+    def _live(self, session, check, *, executing=False, with_digest=False):
+        pauses = _BACKOFF if executing else (1,)
+        first_error = None
+        for attempt in range(len(pauses) + 1):
             check()
             try:
-                with self._get(session, "/v1/gamedata/manifest") as response:
+                with Stream(lambda: self._get(session, "/v1/gamedata/manifest"), check,
+                            _CHUNK, _LIVE, _LIVE, _LIVE) as response:
                     if (response.status != 200
                             or response.headers.get("Content-Encoding", "identity").lower() != "identity"):
                         raise PackDownloadError("gamedata_manifest")
-                    raw = response.read(_META + 1)
-                if len(raw) > _META:
-                    raise PackDownloadError("gamedata_manifest")
+                    raw = bytearray()
+                    while chunk := response.read():
+                        raw.extend(chunk)
+                        if len(raw) > _META:
+                            raise PackDownloadError("gamedata_manifest")
                 check()
-                return _manifest(_decode(raw))
-            except (HTTPException, OSError, _RetryTransfer):
-                if attempt == 2:
-                    raise PackDownloadError("gamedata_network") from None
-                time.sleep(0.1 * (attempt + 1))
+                doc = _manifest(_decode(raw))
+                return (doc, sha256(raw).hexdigest()) if with_digest else doc
+            except _RetryTransfer as exc:
+                now = time.monotonic()
+                if first_error is None:
+                    first_error = now
+                delay = _delay(pauses[attempt], exc) if attempt < len(pauses) else None
+                budget = _RETRY_WINDOW if executing else _LIVE
+                if delay is None or now + delay > first_error + budget:
+                    raise PackDownloadError(_failed(exc.code, manifest=True), reason=exc.code) from None
+                _pause(delay, check)
             except (UnicodeError, ValueError, RecursionError):
                 raise PackDownloadError("gamedata_manifest") from None
 
@@ -407,23 +458,58 @@ class PackStore:
         except (OSError, PackDownloadError):
             return False
 
+    def _transfer_choice(self, meta):
+        wire = wire_meta(meta)
+        if wire.get("_xz"):
+            # A tf30 install can already have a mostly downloaded ZIP. Prefer
+            # whichever immutable representation has fewer bytes left to GET.
+            def left(m):
+                n = self._partial_size(self._partial(m))
+                return m["size"] - n if 0 <= n <= m["size"] else m["size"]
+            if left(meta) < left(wire):
+                return {k: meta[k] for k in ("sha256", "size", "files") if k in meta}
+        return wire
+
+    @staticmethod
+    def _records_for(doc, state, purpose, selected):
+        old = state["manifest"]
+        if old is None:
+            return {}
+        if purpose != "online":
+            return dict(state["records"]) if old["build"] == doc["build"] else {}
+        # A complete, re-approved online selection may recycle the SAME immutable ZIP
+        # identity across builds. Do not carry retired/unselected records forward.
+        records = {}
+        for pid in selected:
+            prev, new = old["packs"].get(pid), doc["packs"][pid]
+            if (pid in state["records"] and prev and prev["sha256"] == new["sha256"]
+                    and prev["size"] == new["size"]
+                    and ("files" not in prev or "files" not in new or prev["files"] == new["files"])):
+                records[pid] = state["records"][pid]
+        return records
+
     def _plan(self, doc, state, purpose, scene, expected_build, check):
         selected = _selection(doc, purpose, scene)
         old = state["manifest"]
         if (expected_build is not None and doc["build"] != str(expected_build)
                 or purpose in ("common", "map") and old is not None and old["build"] != doc["build"]):
             raise PackDownloadError("gamedata_plan_changed")
-        records = dict(state["records"]) if old is not None and old["build"] == doc["build"] else {}
+        records = self._records_for(doc, state, purpose, selected)
         packs = []
         for pid, targets in selected.items():
             check()
             meta = doc["packs"][pid]
             if self._available(records.get(pid), meta, check) is None:
-                packs.append({"id": pid, "name": _label(pid), "size": meta["size"],
-                              "sha256": meta["sha256"], "targets": targets})
+                wire = self._transfer_choice(meta)
+                packs.append({"id": pid, "name": _label(pid), "size": wire["size"],
+                              "sha256": wire["sha256"], "format": "xz" if wire.get("_xz") else "zip", "targets": targets})
         signature = [doc["schema"], doc["build"], doc.get("version"), doc.get("revision"), purpose, scene,
-                     [(p, doc["packs"][p], targets) for p, targets in selected.items()], [p["id"] for p in packs]]
+                     [(p, doc["packs"][p], targets) for p, targets in selected.items()], [(p["id"], p["format"], p["size"], p["sha256"]) for p in packs]]
+        needs_commit = purpose == "online" and (old != doc or state["records"].keys() != records.keys())
+        if purpose == "online":
+            signature.append(sha256(_encode(doc)).hexdigest())  # bind map->pack edges, not just selected IDs.
         return {"key": sha256(_encode(signature)).hexdigest(), "build": doc["build"], "count": len(packs),
+                "needsCommit": needs_commit,
                 "total": sum(p["size"] for p in packs), "packs": packs}, records
 
     def plan(self, purpose="online", scene=None, *, expected_build=None):
@@ -433,6 +519,11 @@ class PackStore:
             return self._plan(doc, self._state(), purpose, scene, expected_build, _noop)[0]
         except OSError:
             raise PackDownloadError("gamedata_storage") from None
+
+    def seed_bundle(self, path, *, purpose="online", progress=None, cancelled=None):
+        """Stream local archives into the resumable cache, using ONLY authenticated live metadata."""
+        from .bundle_import import seed
+        return seed(self, path, purpose, progress, cancelled)
 
     def _partial(self, meta):
         return _child(self.root, "partial/" + meta["sha256"] + ".part")
@@ -444,22 +535,42 @@ class PackStore:
         except FileNotFoundError:
             return 0
 
-    def _download(self, session, pid, meta, archive, progress, check):
+    def _log(self, event, pid, **fields):
+        # Only locally selected fields and parser-validated IDs: no URLs,
+        # request headers, exception reprs, token, account or filesystem path.
+        row = {"ts": int(time.time()), "event": event, "pack": pid, **fields}
+        with _LOG_LOCK:
+            logs = _child(self.root.parent, "logs")
+            _mkdir(logs)
+            path = _child(logs, "gamedata-download.log")
+            if self._partial_size(path) > 2 * 1024 * 1024:
+                _fs(os.replace, path, _child(logs, "gamedata-download.log.1"))
+            with _fs(path.open, "ab") as out:
+                out.write(_encode(row) + b"\n")
+
+    def _download(self, session, pid, meta, archive, progress, check, event, approved_network=None):
         total = meta["size"]
-        for attempt in range(3):
+        endpoint = "/v1/gamedata/pack/" + pid + ("/xz" if meta.get("_xz") else "")
+        first_error, full = None, False
+        for attempt in range(1, len(_BACKOFF) + 2):
             check()
             offset = self._partial_size(archive)
             if offset > total:
                 _unlink(archive)
                 offset = 0
+            progress(offset)
+            event("download", attempt)
             if offset < total:
+                if approved_network is not None and pid not in approved_network:
+                    raise PackDownloadError("gamedata_plan_changed")
                 try:
-                    with self._get(session, "/v1/gamedata/pack/" + pid,
-                                   f"bytes={offset}-" if offset else None) as response:
+                    rng = f"bytes={offset}-" if offset and not full else None
+                    with Stream(lambda: self._get(session, endpoint, rng), check,
+                                _CHUNK, _IDLE, _HEADER) as response:
                         n = offset
                         if response.status == 200:
-                            n = 0  # Server ignored Range: rewrite rather than append.
-                        elif (response.status != 206 or not offset
+                            n = 0  # Legacy server: replay from zero, never append the prefix twice.
+                        elif (response.status != 206 or not rng
                               or response.headers.get("Content-Range") != f"bytes {offset}-{total - 1}/{total}"):
                             raise PackDownloadError("gamedata_integrity")
                         length = response.headers.get("Content-Length")
@@ -467,41 +578,44 @@ class PackStore:
                                 or (length is not None and (not re.fullmatch(r"[0-9]{1,20}", length)
                                     or int(length) != total - n))):
                             raise PackDownloadError("gamedata_integrity")
-                        _space(self.root, total - n)
-                        progress(n)
-                        with _fs(archive.open, "ab" if n else "wb") as out:
-                            read = getattr(response, "read1", response.read)
-                            while True:
-                                check()
-                                try:
-                                    data = read(min(_CHUNK, total - n + 1))
-                                except (OSError, EOFError, HTTPException):
-                                    raise _RetryTransfer from None
-                                if not data:
-                                    break
+                        _space(self.root, total - offset)
+                        # Rewrite from the response's actual start without truncating
+                        # a longer existing prefix if the 200 fallback drops again.
+                        with _fs(archive.open, "r+b" if offset else "wb") as out:
+                            out.seek(n)
+                            while data := response.read():
                                 n += len(data)
                                 if n > total:
                                     raise PackDownloadError("gamedata_integrity")
                                 out.write(data)
-                                progress(n)
+                                event("download", attempt, wire=len(data))
+                                progress(max(offset, n))
                             out.flush()
                             os.fsync(out.fileno())
                         if n != total:
-                            raise _RetryTransfer
-                except _RetryTransfer:
-                    if attempt == 2:
-                        raise PackDownloadError("gamedata_network") from None
-                    time.sleep(0.1 * (attempt + 1))
+                            raise _RetryTransfer("short_read")
+                except (PackDownloadError, _RetryTransfer) as err:
+                    if isinstance(err, PackDownloadError):
+                        if err.code != "gamedata_range":
+                            raise
+                        # Inconsistent 416 for a valid prefix; try a full GET,
+                        # keeping the already saved prefix until success.
+                        full = True
+                        exc = _RetryTransfer("http_416")
+                    else:
+                        exc = err
+                    now = time.monotonic()
+                    if first_error is None:
+                        first_error = now
+                    wait = _delay(_BACKOFF[attempt - 1], exc) if attempt <= len(_BACKOFF) else None
+                    if wait is None or now + wait > first_error + _RETRY_WINDOW:
+                        raise PackDownloadError(_failed(exc.code), reason=exc.code) from None
+                    saved = self._partial_size(archive)
+                    self._log("retry", pid, attempt=attempt, reason=exc.code, waitSeconds=round(wait, 2), saved=saved)
+                    event("retry", attempt, reason=exc.code, wait=wait)
+                    _pause(wait, check)
                     continue
-                except PackDownloadError as exc:
-                    if exc.code == "gamedata_range":
-                        _unlink(archive)
-                        if attempt < 2:
-                            continue
-                        raise PackDownloadError("gamedata_network") from None
-                    if exc.code == "gamedata_integrity":
-                        _unlink(archive)
-                    raise
+            event("verify", attempt)
             with _fs(archive.open, "rb") as src:
                 size, digest = _hash(src, check)
             if size != total or digest != meta["sha256"]:
@@ -509,9 +623,10 @@ class PackStore:
                 raise PackDownloadError("gamedata_integrity")
             progress(total)
             return
-        raise PackDownloadError("gamedata_network")
 
     def _unpack(self, archive, stage, expected, check):
+        if expected.get("_xz"):
+            return unpack_xz(archive, stage, expected, check)
         try:
             with ZipFile(archive) as zip_src:
                 entries = zip_src.infolist()
@@ -583,7 +698,7 @@ class PackStore:
                 _fs(shutil.rmtree, _child(self.root, path.name))
 
     def execute(self, approved_key, *, purpose="online", scene=None, expected_build=None,
-                progress=None, cancelled=None):
+                progress=None, cancelled=None, transfer_event=None, defer_cleanup=False, approved_network=None):
         """Revalidate approval then stage and atomically commit the approved pack group."""
         if not isinstance(approved_key, str) or not _DIGEST.fullmatch(approved_key):
             raise PackDownloadError("gamedata_consent_required")
@@ -596,57 +711,95 @@ class PackStore:
         session = self._session()
         try:
             with _writer(self.root):
-                return self._execute(approved_key, session, purpose, scene, expected_build, progress, check)
+                return self._execute(approved_key, session, purpose, scene, expected_build, progress, check,
+                                     transfer_event, defer_cleanup,
+                                     None if approved_network is None else frozenset(approved_network))
         except OSError:
             raise PackDownloadError("gamedata_storage") from None
 
-    def _execute(self, key, session, purpose, scene, expected_build, progress, check):
+    def _execute(self, key, session, purpose, scene, expected_build, progress, check, transfer_event, defer_cleanup, approved_network):
         state = self._state()
         self._recover(state)
-        doc = self._live(session, check)
+        doc = self._live(session, check, executing=True)
         plan, records = self._plan(doc, state, purpose, scene, expected_build, check)
         if plan["key"] != key:
             raise PackDownloadError("gamedata_plan_changed")
         terrain_error = None
         if not plan["packs"]:
+            if plan["needsCommit"]:
+                try:
+                    self._commit(state, doc, records, [], purpose, check)
+                except BaseException:
+                    self._recover(self._state())
+                    raise
+                try:
+                    self._recover(self._state())
+                except (OSError, PackDownloadError):
+                    pass
             return {"build": plan["build"], "updated": [], "bytes": 0, "terrain_error": terrain_error}
         required = plan["packs"]
-        remaining = sum(i["size"] - min(i["size"], self._partial_size(self._partial(i))) for i in required)
-        # 压缩包之外还要留出解压和提交前暂存的空间（解压后约为压缩包的 3.7 倍）。
-        _space(self.root, remaining + 4 * sum(i["size"] for i in required))
+        saved = {i["id"]: self._partial_size(self._partial(i)) for i in required}
+        saved = {i["id"]: n if 0 <= (n := saved[i["id"]]) <= i["size"] else 0 for i in required}
+        credited = sum(saved.values())
+        remaining = plan["total"] - credited
+        # Exact payload for XZ; legacy ZIP has no manifest-side expanded size.
+        # _unpack also checks the true expanded size against actual free space.
+        expanded = sum(doc["packs"][i["id"]]["xz"]["expandedSize"] if i["format"] == "xz"
+                       else 4 * i["size"] for i in required)
+        _space(self.root, remaining + expanded)
         _mkdir(_child(self.root, "partial"))
         _mkdir(_child(self.root, "packs"))
         work = _child(self.root, "stage-" + uuid4().hex)
         _mkdir(work)
         ready = []
         done = 0
+        wire_bytes = 0
 
         def prepare(item):
-            nonlocal done
+            nonlocal done, wire_bytes, credited
             check()
             pid = item["id"]
-            meta = doc["packs"][pid]
+            legacy = doc["packs"][pid]
+            meta = wire_meta(legacy) if item["format"] == "xz" else {
+                k: legacy[k] for k in ("size", "sha256", "files") if k in legacy}
             archive = self._partial(meta)
             stage = _child(work, pid)
             _mkdir(stage)
 
             def report(n):
                 if progress:
-                    progress(item["name"], done + n, plan["total"])
+                    progress(item["name"], credited - saved[pid] + n, plan["total"])
 
-            self._download(session, pid, meta, archive, report, check)
+            def event(phase, attempt, reason="", wait=0, wire=0):
+                nonlocal wire_bytes
+                wire_bytes += wire
+                if transfer_event:
+                    transfer_event(dict(phase=phase, pack=pid, label=item["name"], attempt=attempt,
+                                        reason=reason, retryIn=wait, wireBytes=wire_bytes))
+
+            initial_bytes, started = wire_bytes, time.monotonic()
+            self._log("start", pid, size=meta["size"], saved=self._partial_size(archive))
             try:
+                self._download(session, pid, meta, archive, report, check, event, approved_network)
                 paths = self._unpack(archive, stage, meta, check)
                 if pid == BOOT and not {"bootstrap/package.json", "bootstrap/rebind.json"} <= paths.keys():
                     raise PackDownloadError("gamedata_integrity")
             except PackDownloadError as exc:
-                if exc.code in {"gamedata_archive", "gamedata_integrity"}:
+                self._log("error", pid, code=exc.code, reason=exc.reason)
+                if exc.code in {"gamedata_archive", "gamedata_integrity"} and self._partial_size(archive) == meta["size"]:
                     _unlink(archive)
                 raise
+            except OSError:
+                self._log("error", pid, code="gamedata_storage")
+                raise
+            elapsed = max(.001, time.monotonic() - started)
+            received = wire_bytes - initial_bytes
+            self._log("finish", pid, bytes=received, elapsedSeconds=round(elapsed, 3), bytesPerSec=int(received / elapsed))
             blob = "blob-" + uuid4().hex
             ready.append((pid, stage, blob, archive,
-                          {"sha256": meta["sha256"], "size": meta["size"], "paths": paths, "blob": blob}))
+                          {"sha256": legacy["sha256"], "size": legacy["size"], "paths": paths, "blob": blob}))
             done += item["size"]
+            credited += item["size"] - saved[pid]
 
         try:
             for item in required:
@@ -660,12 +813,46 @@ class PackStore:
         # A failed post-commit cleanup is recoverable; the receipt is already durable.
         try:
             self._recover(self._state())
-            for _, _, _, archive, _ in ready:
-                _unlink(archive)
+            if not defer_cleanup:
+                for _, _, _, archive, _ in ready:
+                    _unlink(archive)
         except (OSError, PackDownloadError):
             pass
-        return {"build": plan["build"], "updated": [item[0] for item in ready],
-                "bytes": done, "terrain_error": terrain_error}
+        result = {"build": plan["build"], "updated": [item[0] for item in ready],
+                  "bytes": done, "terrain_error": terrain_error}
+        if defer_cleanup:
+            # Opaque to the launcher. No paths; an older/rolled-back index
+            # cannot satisfy the freshly generated blob identity.
+            result["_cleanup"] = [(pid, blob, archive.stem) for pid, _, blob, archive, _ in ready]
+        return result
+
+    def cleanup_downloads(self, result):
+        """Best effort, only AFTER the surrounding account transaction commits."""
+        entries = result.get("_cleanup") if isinstance(result, dict) else None
+        if not entries:
+            return
+        try:
+            with _writer(self.root):
+                state = self._state()
+                if not state["manifest"]:
+                    return
+                for pid, blob, digest in entries:
+                    meta = state["manifest"]["packs"].get(pid)
+                    rec = state["records"].get(pid)
+                    if (not meta or not isinstance(rec, dict) or rec.get("blob") != blob
+                            or rec.get("sha256") != meta["sha256"] or rec.get("size") != meta["size"]
+                            or not self._asset_root(blob).is_dir()):
+                        continue
+                    for m in (meta, wire_meta(meta)):
+                        if m["sha256"] == digest:
+                            # Construct path from the revalidated index only. An
+                            # incomplete file from another job must not be deleted.
+                            archive = self._partial(m)
+                            if self._partial_size(archive) == m["size"]:
+                                _unlink(archive)
+                            break
+        except (OSError, PackDownloadError, TypeError, ValueError):
+            pass  # Never turn a successfully committed install into an error.
 
     def _commit(self, state, doc, records, ready, purpose, check):
         if purpose in ("common", "map") and state["manifest"] is not None:

@@ -94,7 +94,7 @@
         retryState(button, true);
         const el = $(messageId);
         const message = hint || "本机服务未返回结果。等待片刻后点“重试”；仍失败请重新打开小光。";
-        if (el && el.classList.contains("wz-result")) showResult(el, message, false);
+        if (messageId === "wz-starter-msg" || (el && el.classList.contains("wz-result"))) showResult(el, message, false);
         else if (el) el.textContent = message;
       } finally { active = false; }
     });
@@ -137,9 +137,12 @@
       $("wz-ai-msg").textContent = "读取 AI 设置失败。请重新进入这一步重试，也可以手动填写。";
     });
     if (id === "login") ensureDevice();
-    if (id === "starter" && $("wz-starter-plan")) pollStarter().catch(() => {
-      $("wz-starter-msg").textContent = "未能读取下载状态，请重试。";
-    });
+    if (id === "starter" && $("wz-starter-plan")) {
+      window.StarterBundle?.attach({anchor:"wz-starter-plan",active:()=>state.step==="starter"&&!document.hidden,
+        onTask:task=>{const was=state.starterRunning;renderDownload(task);
+          if(was && !task?.running && task?.stage==="done")refresh().catch(()=>{});}});
+      pollStarter();
+    }
     if (id === "data" && state.summary && state.summary.task) pollTask();
     if (id === "owner" && !state.personasLoaded) {
       state.personasLoaded = true;
@@ -426,8 +429,8 @@
     }
     $("wz-account-select").disabled = !ids.length;
     if (state.offer && flow.selected !== state.offer.account) resetOffer();
-    plan.disabled = !ids.length || !!state.starterRunning;
-    if (!state.starterRunning && !state.starterSettled && !state.offer)
+    plan.disabled = !ids.length || !!state.starterRunning || !!state.previewing;
+    if (!state.starterRunning && !state.starterSettled && !state.offer && !state.previewing && !state.pollError)
       $("wz-starter-msg").textContent = flow.ready ? "当前游戏号开局数据已可用，可检查其他游戏号和下载状态。" :
         (flow.checking ? "正在校验开局数据…" : "请查看下载大小，再为本机游戏号准备开局数据。");
   }
@@ -460,56 +463,107 @@
 
   async function previewStarter() {
     resetOffer();
-    $("wz-starter-msg").textContent = "正在读取资源清单…";
-    const r = await api("/api/wizard/starter/plan", { method: "POST", body: {}, timeoutMs: 45000 });
-    $("wz-starter-msg").textContent = r.message || "";
+    state.previewing = true;
+    state.starterSettled = true;
+    const msg = $("wz-starter-msg");
+    msg.className = "wz-note";
+    let r;
+    try {
+      let ticket;
+      const end = Date.now() + 10 * 60 * 1000;
+      msg.textContent = "正在读取资源清单、校验本地缓存…";
+      do {
+        r = await api("/api/wizard/starter/plan", {method:"POST", body:{background:true, planId:ticket}, timeoutMs:8000});
+        if (!r.planning) break;
+        if (!r.planId || Date.now() >= end) {
+          showResult(msg, "本机缓存预检时间过长，请检查磁盘后点“重试”。", false);
+          return false;
+        }
+        ticket = r.planId;
+        msg.textContent = "正在读取清单、校验本地缓存… 已用时 " + r.elapsedSeconds + " 秒";
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      } while (true);
+    } finally {
+      state.previewing = false;
+      if (state.summary?.onboarding) renderStarter(state.summary.onboarding);
+    }
+    if (!r.ok) showResult(msg, r.message || "预检未完成，请重试。", false);
+    else msg.textContent = r.message || "";
     if (r.existing) { await refresh(); return true; }
     if (!r.ok || !r.approval || !Number.isSafeInteger(r.bytes) || r.bytes < 0) return false;
     state.offer = r;
-    $("wz-starter-size").textContent = "下载上限：" + sizeText(r.bytes) + "（" + r.count +
-      " 个包，已校验的缓存可复用）。" + (Number.isSafeInteger(r.accountCount) ? " 将处理 " + r.accountCount + " 个游戏号。" : "");
+    $("wz-starter-size").textContent = "本批包总大小：" + sizeText(r.bytes) + "（" + r.count +
+      " 个包，已校验的缓存可复用；已有断点可续传）。" + (Number.isSafeInteger(r.accountCount) ? " 将处理 " + r.accountCount + " 个游戏号。" : "");
     $("wz-starter-start").hidden = false;
     return true;
   }
 
   function renderDownload(task) {
-    if (!task || !task.stage) return;
+    if (!task || !task.stage || (!task.running && (state.offer || state.previewing))) return;
     if (task.running) resetOffer();
     state.starterRunning = !!task.running;
     state.starterSettled = !task.running;
     const p = $("wz-starter-progress");
     const measurable = Number.isSafeInteger(task.bytes) && Number.isSafeInteger(task.total) && task.total > 0;
-    p.hidden = !task.running && task.ok !== true;
-    if (task.running && (task.stage !== "download" || !measurable)) p.removeAttribute("value");
+    p.hidden = task.stage === "supplement" || (!task.running && task.ok !== true);
+    if (task.running && (!["download","import"].includes(task.stage) || !measurable)) p.removeAttribute("value");
     else p.value = task.running ? Math.max(0, Math.min(99, 100 * task.bytes / task.total)) : 100;
-    $("wz-starter-cancel").hidden = !task.running || task.stage !== "download";
-    $("wz-starter-msg").textContent = (task.message || "") +
-      (task.stage === "download" && measurable ? " " + sizeText(Math.max(0, task.bytes)) + " / " + sizeText(task.total) : "");
+    $("wz-starter-cancel").hidden = !task.running || !["download","import"].includes(task.stage);
+    const failed = task.ok === false && !task.running;
+    const msg = $("wz-starter-msg");
+    const text = [task.message || "", task.stage === "import" ? task.label : "", ["download","import"].includes(task.stage) && measurable ?
+      sizeText(Math.max(0, task.bytes)) + " / " + sizeText(task.total) : "", task.detail].filter(Boolean).join(" · ");
+    msg.className = failed ? "wz-result bad" : "wz-note";
+    msg.textContent = text;
+    state.lastTransfer = task.running && measurable ? sizeText(task.bytes) + " / " + sizeText(task.total) : "";
+    if (failed) retryState($("wz-starter-plan"), true);
     if (state.summary?.onboarding) renderStarter(state.summary.onboarding);
   }
 
   async function pollStarter() {
+    if (state.pollBusy) return;
     clearTimeout(state.starterTimer);
-    const r = await api("/api/wizard/starter", { timeoutMs: 8000 });
-    if (!r.ok) throw new Error("status");
-    const wasRunning = state.starterRunning;
-    renderDownload(r.task);
-    if (state.starterRunning && state.step === "starter") state.starterTimer = setTimeout(() => {
-      pollStarter().catch(() => {
-        $("wz-starter-msg").textContent = "下载状态暂不可读；再次进入本步骤可重试查询。";
-      });
-    }, 1000);
-    else if (wasRunning) await refresh();
+    state.pollBusy = true;
+    try {
+      const r = await api("/api/wizard/starter", { timeoutMs: 8000 });
+      if (!r.ok) throw new Error("status");
+      if (state.pollError && !r.task?.stage && !state.offer && !state.previewing) {
+        $("wz-starter-msg").className = "wz-note";
+        $("wz-starter-msg").textContent = "已恢复读取状态。请查看下载大小。";
+      }
+      state.pollError = false;
+      const wasRunning = state.starterRunning;
+      renderDownload(r.task);
+      if (wasRunning && !r.task?.running) await refresh();
+    } catch (_) {
+      state.pollError = true;
+      if (!state.previewing)
+        showResult($("wz-starter-msg"), "暂时读不到本机任务状态，将自动重试查询；这不代表下载失败。" +
+          (state.lastTransfer ? " 上次状态（未更新）：" + state.lastTransfer : ""), false);
+    } finally {
+      state.pollBusy = false;
+      if (state.step === "starter" && (state.pollError || state.starterRunning))
+        state.starterTimer = setTimeout(pollStarter, 1000);
+    }
   }
 
   async function startStarter() {
     if (!state.offer) return false;
     const approval = state.offer.approval;
     resetOffer();
-    const r = await api("/api/wizard/starter/start", {
-      method: "POST", body: {approval, confirm: true}, timeoutMs: 8000
-    });
-    if (!r.ok) { $("wz-starter-msg").textContent = r.message || "请重新查看大小并确认。"; return false; }
+    let r;
+    try {
+      r = await api("/api/wizard/starter/start", {
+        method: "POST", body: {approval, confirm: true}, timeoutMs: 8000
+      });
+    } catch (_) {
+      // A timeout is not proof that the worker failed to start. Reattach without submitting again.
+      await pollStarter();
+      if (state.starterRunning) return true;
+      showResult($("wz-starter-msg"), "未确认任务是否启动；请重试查询，或重新查看大小。", false);
+      return false;
+    }
+    if (!r.ok) { showResult($("wz-starter-msg"), r.message || "请重新查看大小并确认。", false); return false; }
     renderDownload(r);
     await pollStarter();
     return true;

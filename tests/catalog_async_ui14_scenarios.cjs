@@ -12,14 +12,14 @@ function things(){
 }
 function desktopRun(starter, onboarding){
   const id=things();
-  const ctx={parity:{starter,summary:{onboarding}},byId:id,setText:(k,v)=>{id(k).textContent=v;}};
+  const ctx={parity:{starter,summary:{onboarding}},byId:id,setText:(k,v)=>{id(k).textContent=v;},parityMsg:(k,v)=>{id(k).textContent=v||'';}};
   vm.runInNewContext(desktop.slice(desktop.indexOf('function resourceSize('),desktop.indexOf('async function loadResources('))+
     '\nrenderResources();',ctx);
   return id;
 }
 function wizardRun(flow, task){
   const id=things();
-  const ctx={state:{summary:{onboarding:flow}},document:{createElement(){return {};}},$ : id,flow,task};
+  const ctx={state:{summary:{onboarding:flow}},document:{createElement(){return {};}},$ : id,flow,task,retryState(){}};
   vm.runInNewContext(wizard.slice(wizard.indexOf('  function renderStarter('),wizard.indexOf('  async function pollStarter('))+
     '\nrenderStarter(flow); if(task)renderDownload(task);',ctx);
   return id;

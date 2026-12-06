@@ -99,7 +99,7 @@
 // RESOURCE_WORKFLOW_MODEL_BEGIN
 const parity = {personas:[],active:null,editing:null,dirty:false,loaded:false,friends:[],aiDirty:false,aiHydrated:false,prefixDirty:false,loading:null,confirm:null,resourceTimer:null,logTimer:null,resourceBusy:false,resourceLoading:null,starter:null,offer:null};
 function parityMsg(id,text,bad=false){const n=byId(id);if(n){n.textContent=text||'';n.classList.toggle('is-error',bad);n.setAttribute('role',bad?'alert':'status');}}
-async function parityApi(path,body){const duration=path.endsWith('/wizard/starter/plan')?45000:path.endsWith('/chat/restart')||path.endsWith('/ai/models')||path.endsWith('/ai/test')?120000:path.endsWith('/renew')?210000:30000;const r=await request(path,body===undefined?{timeoutMs:duration}:{method:'POST',body,timeoutMs:duration});if(r.ok===false)throw new ApiError(messageFrom(r,'操作没有完成。'),200,r);return r;}
+async function parityApi(path,body){const duration=(path.endsWith('/wizard/starter/plan')||path.endsWith('/wizard/starter'))?8000:path.endsWith('/chat/restart')||path.endsWith('/ai/models')||path.endsWith('/ai/test')?120000:path.endsWith('/renew')?210000:30000;const r=await request(path,body===undefined?{timeoutMs:duration}:{method:'POST',body,timeoutMs:duration});if(r.ok===false)throw new ApiError(messageFrom(r,'操作没有完成。'),200,r);return r;}
 
 function parityConfirm(title,text){if(parity.confirm)return Promise.resolve(false);return new Promise(resolve=>{parity.confirm=resolve;setText('parity-confirm-title',title);setText('parity-confirm-copy',text);openDialog(byId('parity-confirm-dialog'));});}
 function parityConfirmDone(yes){const resolve=parity.confirm;parity.confirm=null;closeDialog(byId('parity-confirm-dialog'));if(resolve)resolve(yes);}
@@ -136,10 +136,10 @@ function mountParity(){
     <div class="page-head"><div class="page-heading"><p class="eyebrow">安装与资源</p><h1 id="resources-title">安装与资源</h1></div><button class="btn" id="resources-refresh" type="button">刷新状态</button></div>
     ${parityCard('开局数据与地形',`
       <p class="mini-note">全部地形通过校验后，为本机每个游戏号准备开局数据。验证成功才会切换；各游戏号使用新数据成功进房前，其旧数据会保留。</p>
-      <p id="resource-starter-state" class="mini-note" role="status">正在读取…</p>
+      <p id="resource-starter-state" class="mini-note parity-feedback" role="status">正在读取…</p>
       <p id="resource-starter-size" class="mini-note" role="status"></p>
       <progress class="resource-progress" id="resource-starter-progress" max="100" aria-label="开局数据下载进度" hidden></progress>
-      <div class="action-row"><button class="btn" id="resource-starter-plan" type="button">查看下载大小 / 重试</button><button class="btn btn-primary" id="resource-starter-start" type="button" hidden>确认下载</button><button class="btn" id="resource-starter-cancel" type="button" hidden>取消下载</button><a class="btn btn-quiet" href="/wizard#starter">准备开局数据</a></div>
+      <div class="action-row"><button class="btn" id="resource-starter-plan" type="button">从小光服务器下载（较慢）</button><button class="btn btn-primary" id="resource-starter-start" type="button" hidden>确认下载</button><button class="btn" id="resource-starter-cancel" type="button" hidden>取消下载</button><a class="btn btn-quiet" href="/wizard#starter">准备开局数据</a></div>
       <p id="resources-feedback" class="parity-feedback" role="status" aria-live="polite"></p>
       <p id="resource-cleanup-freed" class="mini-note" role="status" hidden></p>`)}
     </section>`;
@@ -247,22 +247,26 @@ function syncResourceButtons() {
   byId('resource-starter-plan').disabled = parity.resourceBusy || running || !parity.summary;
   byId('resource-starter-start').hidden = running || !parity.offer;
   byId('resource-starter-start').disabled = parity.resourceBusy || running || !parity.offer;
-  byId('resource-starter-cancel').hidden = !running || parity.starter.stage !== 'download';
+  byId('resource-starter-cancel').hidden = !running || !['download','import'].includes(parity.starter.stage);
   byId('resource-starter-cancel').disabled = parity.resourceBusy;
 }
 function renderResources() {
   const task = parity.starter || {};
   const flow = parity.summary?.onboarding;
-  setText('resource-starter-state', task.message || (flow?.ready ? '当前账号的开局数据已可用。' :
-    flow?.checking ? '正在校验开局数据…' : '请查看大小，再确认下载。'));
+  const failed = task.ok === false && !task.running && !parity.offer;
+  const msg = parity.offer ? '已读取下载大小，请核对后确认。' : task.message || (flow?.ready ? '当前账号的开局数据已可用。' :
+    flow?.checking ? '正在校验开局数据…' : '请查看大小，再确认下载。');
+  parityMsg('resource-starter-state', [msg, task.stage==='import' && task.label, task.running && task.detail].filter(Boolean).join(' · '), failed);
+  byId('resource-starter-plan').textContent = failed ? '重试 · 从小光服务器下载（较慢）' : '从小光服务器下载（较慢）';
   const measurable = Number.isSafeInteger(task.bytes) && Number.isSafeInteger(task.total) && task.total > 0;
   const count = parity.offer?.accountCount;
-  setText('resource-starter-size', parity.offer ? '下载上限：' + resourceSize(parity.offer.bytes) +
+  setText('resource-starter-size', parity.offer ? '本批包总大小（已有断点可续传）：' + resourceSize(parity.offer.bytes) +
     (Number.isSafeInteger(count) ? ' · ' + count + ' 个游戏号' : '') :
-    task.stage === 'download' && measurable ? resourceSize(Math.max(0, task.bytes)) + ' / ' + resourceSize(task.total) : '', '');
+    (['download','import'].includes(task.stage) || task.stale) && measurable ?
+      (task.stale ? '上次状态（未更新）：' : '') + resourceSize(Math.max(0, task.bytes)) + ' / ' + resourceSize(task.total) : '', '');
   const bar = byId('resource-starter-progress');
-  bar.hidden = !task.running && task.ok !== true;
-  if (task.running && !(measurable && task.stage === 'download')) bar.removeAttribute('value');
+  bar.hidden = task.stage==='supplement' || (!task.running && task.ok !== true);
+  if (task.running && !(measurable && ['download','import'].includes(task.stage))) bar.removeAttribute('value');
   else bar.value = task.running ? Math.max(0, Math.min(99, 100 * task.bytes / task.total)) : 100;
   const freed = parity.summary?.resourceCleanup?.freedBytes;
   byId('resource-cleanup-freed').hidden = !Number.isSafeInteger(freed) || freed <= 0;
@@ -270,17 +274,29 @@ function renderResources() {
   syncResourceButtons();
 }
 async function loadResources() {
+  window.StarterBundle?.attach({anchor:'resource-starter-plan',active:()=>state.page==='resources'&&!document.hidden,
+    onTask:task=>{if(task?.running)parity.offer=null;parity.starter=task;renderResources();}});
   if (parity.resourceLoading) return parity.resourceLoading;
   parity.resourceLoading = (async () => {
     try {
-      const summary = await parityApi('/api/wizard');
-      parity.summary = summary;
-      parity.starter = summary.starterTask || (await parityApi('/api/wizard/starter')).task;
+      // While transferring, use the cheap task snapshot instead of rechecking every account and directory.
+      const task = parity.summary?.starterTask && parity.starter?.running ?
+        (await parityApi('/api/wizard/starter')).task : null;
+      if (task?.running) parity.starter = task;
+      else {
+        const summary = await parityApi('/api/wizard');
+        parity.summary = summary;
+        parity.starter = summary.starterTask || (await parityApi('/api/wizard/starter')).task;
+      }
+      if (parity.resourcePollFailed) { parityMsg('resources-feedback', '已恢复读取资源状态。'); parity.resourcePollFailed = false; }
       if (parity.starter?.running) parity.offer = null;
       renderResources();
     } catch (error) {
+      parity.resourcePollFailed = true;
       parity.summary = null;
-      parity.starter = {message:'当前资源状态未知。'};
+      const previous = parity.starter || {};
+      parity.starter = {stale:true, bytes:previous.bytes, total:previous.total,
+        message:'当前资源状态未知，将自动重试查询。'};
       parity.offer = null;
       renderResources();
       parityMsg('resources-feedback', '资源状态读取失败：' + friendlyError(error), true);
@@ -289,7 +305,7 @@ async function loadResources() {
     parity.resourceLoading = null;
     window.clearTimeout(parity.resourceTimer);
     if (state.page === 'resources' && !document.hidden)
-      parity.resourceTimer = window.setTimeout(loadResources, 3000);
+      parity.resourceTimer = window.setTimeout(loadResources, parity.starter?.running || parity.resourcePollFailed ? 1000 : 3000);
   });
   return parity.resourceLoading;
 }
@@ -301,7 +317,19 @@ async function resourceAction(action) {
     if (action === 'plan') {
       parity.offer = null;
       parityMsg('resources-feedback', '正在读取下载大小…');
-      const plan = await parityApi('/api/wizard/starter/plan', {});
+      let plan, ticket;
+      const end = Date.now() + 10 * 60 * 1000;
+      do {
+        plan = await parityApi('/api/wizard/starter/plan', {background:true, planId:ticket});
+        if (!plan.planning) break;
+        if (!plan.planId || Date.now() >= end) {
+          parityMsg('resources-feedback', '本机缓存预检时间过长，请检查磁盘后点“重试”。', true);
+          return;
+        }
+        ticket = plan.planId;
+        parityMsg('resources-feedback', '正在读取清单、校验本地缓存… 已用时 ' + plan.elapsedSeconds + ' 秒');
+        await new Promise(resolve => window.setTimeout(resolve, 1000));
+      } while (true);
       if (plan.approval && Number.isSafeInteger(plan.bytes) && plan.bytes >= 0) parity.offer = plan;
       parityMsg('resources-feedback', plan.message || '请核对大小后确认下载。');
       if (plan.existing) await loadResources();

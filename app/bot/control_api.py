@@ -76,7 +76,7 @@ BOT = xg_paths.BOT_CODE
 WEB = xg_paths.WEB
 PINNED = {"service_account.js", "desktop.css", "desktop.js", "auth_service.js", "xiaoguang.html", "xiaoguang.js", "xiaoguang.css", "style.css",
           "standalone.css", "ai_settings.js", "w4b.js", "wizard.html", "wizard.js", "wizard.css",
-          "starter_terrain.js"}
+          "starter_terrain.js", "starter_bundle.js"}
 
 _TERRAIN_JOBS = None
 _TERRAIN_INIT = threading.Lock()
@@ -755,6 +755,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"rows": logs(max(1, min(200, int(n) if n.isdigit() else 60)))})
         if api == "/api/wizard":
             return self.reply(200, wizard.summary())
+        if api == "/api/wizard/starter/bundle":
+            if not self.same_origin() or not consent_ok():
+                return self.reply(403, {"ok": False, "error": "consent_or_origin"})
+            import starter_bundle
+            return self.reply(200, starter_bundle.catalog())
         if api == "/api/wizard/starter":
             if not self.same_origin():
                 return self.reply(403, {"error": "origin"})
@@ -803,7 +808,7 @@ class Handler(BaseHTTPRequestHandler):
         if _retired_resource_route(api):
             return self.reply(410, _retired_resource_reply())
         if api in {"/start", "/go", "/restart", "/api/wizard/login/done", "/api/wizard/starter/start",
-                   "/api/wizard/starter/plan", "/api/wizard/ai/done", "/api/wizard/owner", "/api/wizard/finish"}:
+                   "/api/wizard/starter/plan", "/api/wizard/starter/bundle", "/api/wizard/ai/done", "/api/wizard/owner", "/api/wizard/finish"}:
             if not consent_ok():
                 return self.reply(409, {"ok": False, "code": "risk_required", "message": wizard.RISK_REQUIRED})
         if api.startswith("/api/service-account/"):
@@ -852,9 +857,14 @@ class Handler(BaseHTTPRequestHandler):
 
         if api == "/api/wizard/starter/plan":
             import starter_setup
+            if data.get("background") is True and data.get("planId") is not None:
+                # Status only: no service request, approval consumption, or process enumeration.
+                result = starter_setup.background_plan(data["planId"])
+                return self.reply(200 if result.get("ok") else 409, result)
             if _cleanup_online() or _cleanup_busy():
                 return self.reply(409, {"ok": False, "message": "请先下线，并等待当前资源任务结束。"})
-            result = starter_setup.plan()
+            result = (starter_setup.background_plan(data.get("planId")) if data.get("background") is True
+                      else starter_setup.plan())
             return self.reply(200 if result.get("ok") else 409, result)
         if api == "/api/wizard/starter/cancel":
             import starter_setup
@@ -962,6 +972,15 @@ class Handler(BaseHTTPRequestHandler):
             if api == "/api/wizard/login/done":
                 r = wizard.login_done()
                 return self.reply(200 if r.get("ok") else 400, r)
+            if api == "/api/wizard/starter/bundle":
+                import starter_bundle
+                verb = data.get("action")
+                if not isinstance(verb, str):
+                    return self.reply(400, {"ok": False, "message": "开局数据操作无效。"})
+                if verb in ("github", "import", "supplement", "delete") and (_cleanup_online() or _cleanup_busy()):
+                    return self.reply(409, {"ok": False, "message": "请先下线，并等待当前开局数据任务结束。"})
+                result = starter_bundle.action(verb, data)
+                return self.reply(200 if result.get("ok") else 409, result)
             if api == "/api/wizard/starter/start":
                 import starter_setup
                 if _cleanup_online() or _cleanup_busy():
@@ -1243,6 +1262,8 @@ def main(argv=None):
     ap.add_argument("--port", type=int, default=8791)
     ap.add_argument("--token", default="")
     a = ap.parse_args(argv)
+    from xg_gamedata.bundle_location import ensure_at_startup
+    ensure_at_startup()
     xg_paths.ensure_dirs()
     token = a.token or os.environ.pop("XG_WEB_TOKEN", "")
     if not token:

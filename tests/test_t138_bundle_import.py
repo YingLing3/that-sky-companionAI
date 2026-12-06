@@ -1,0 +1,169 @@
+"""Offline bundle / partials / transactional install; test tooling calls the actual release CLI."""
+from contextlib import contextmanager
+from hashlib import sha256
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+import zipfile
+
+HERE=Path(__file__).resolve()
+def workspace():
+    for p in HERE.parents:
+        if (p/"out/tools/make_quark_bundle.py").is_file() and (p/"input/client/app").is_dir():return p
+    return None
+ROOT=workspace();APP=HERE.parents[1]/"app"
+# 发布树里没有 Codex 工作区：打包脚本随树放在 tools/gamedata/。
+sys.path[:0]=[str(APP),str(ROOT/"out/tools") if ROOT else str(HERE.parents[1]/"tools/gamedata")]
+import xg_gamedata
+if str(APP/"xg_gamedata") not in xg_gamedata.__path__:
+    xg_gamedata.__path__=list(dict.fromkeys([str(APP/"xg_gamedata"),*xg_gamedata.__path__]))
+from xg_gamedata import pack_download as d
+from xg_gamedata import bundle_import
+import make_quark_bundle as tool
+
+def archive(filename, content):
+    b=io.BytesIO()
+    with zipfile.ZipFile(b,"w",compression=zipfile.ZIP_STORED) as z:
+        if filename=="bootstrap/package.json":z.writestr("bootstrap/rebind.json",b"{}")
+        z.writestr(filename,content)
+    return b.getvalue()
+
+class TestBundle(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(dir=HERE.parent);self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name);self.packs=self.root/"packs";self.packs.mkdir()
+        self.items={d.BOOT:archive("bootstrap/package.json",b"{}"),
+                    "common":archive("shared",b"common"),"map-home":archive("ground.bin",b"A"*300000)}
+        self.doc=dict(schema=1,build="421629",common=["common"],data=[d.BOOT],maps={"CandleSpace":["map-home"]},packs={})
+        for p,b in self.items.items():
+            self.doc["packs"][p]=self.meta(b);(self.packs/(p+".zip")).write_bytes(b)
+        self.raw=json.dumps(self.doc,ensure_ascii=False,indent=1).encode("utf8")
+        mp=self.root/"manifest.json";mp.write_bytes(self.raw)
+        self.out=self.root/"output";self.info,_=tool.make(mp,self.packs,self.out)
+        self.path=self.out/self.info["fileName"];self.gets=[]
+        outer=self
+        class Server(BaseHTTPRequestHandler):
+            def log_message(self,*args):pass
+            def do_GET(self):
+                if self.headers.get("Authorization")!="Bearer synthetic":return self.send_error(401)
+                if self.path=="/v1/gamedata/manifest":b=outer.raw
+                else:
+                    p=self.path.removeprefix("/v1/gamedata/pack/");outer.gets.append(p)
+                    if p not in outer.items:return self.send_error(404)
+                    b=outer.items[p]
+                self.send_response(200);self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b)
+        srv=ThreadingHTTPServer(("127.0.0.1",0),Server)
+        t=threading.Thread(target=srv.serve_forever,kwargs={"poll_interval":.02},daemon=True);t.start()
+        self.addCleanup(srv.server_close);self.addCleanup(srv.shutdown)
+        self.url="http://127.0.0.1:"+str(srv.server_port)
+    @staticmethod
+    def meta(b):
+        with zipfile.ZipFile(io.BytesIO(b)) as z:n=len(z.infolist())
+        return dict(size=len(b),sha256=sha256(b).hexdigest(),files=n)
+    def store(self,name="data"):
+        return d.PackStore(self.root/name/"gamedata-packs",self.url,"synthetic")
+    def install(self,store,result):
+        store.execute(result["plan"]["key"],approved_network=result["missing"])
+        self.assertTrue(store.present())
+        loc=store.installed()
+        for pid,b in self.items.items():
+            with zipfile.ZipFile(io.BytesIO(b)) as z:
+                for i in z.infolist():self.assertEqual((loc[pid]/i.filename).read_bytes(),z.read(i))
+    def test_cli_to_actual_client_zip_and_both_extracted_layouts(self):
+        out=self.root/"command"
+        p=subprocess.run([sys.executable,"-X","utf8","-B",tool.__file__,str(self.root/"manifest.json"),
+                          str(self.packs),str(out)],capture_output=True,text=True,encoding="utf-8",timeout=30)
+        self.assertEqual(p.returncode,0,p.stderr)
+        self.assertIn("--latest=false",p.stdout);self.assertIn("that-sky-project/that-sky-companionAI",p.stdout)
+        path=out/self.path.name
+        self.assertEqual(sha256(path.read_bytes()).hexdigest(),self.info["sha256"])
+        a=self.root/"unpacked";b=self.root/"extra"/path.stem
+        with zipfile.ZipFile(path) as z:
+            self.assertTrue(all(i.compress_type==zipfile.ZIP_STORED for i in z.infolist()))
+            self.assertEqual(z.read("manifest.json"),self.raw);self.assertIn("说明.txt",z.namelist())
+            z.extractall(a);z.extractall(b);z.extractall(self.root/"unzip-ext"/path.name)  # synthetic archive just generated by this test
+        for ix,source in enumerate([path,a,b.parent,self.root/"unzip-ext"]):
+            with self.subTest(source=ix):
+                st=self.store("d"+str(ix));progress=[];r=st.seed_bundle(source,progress=lambda *x:progress.append(x))
+                self.assertEqual(r["missingBytes"],0);self.assertFalse(r["stale"])
+                self.assertEqual(set(r["imported"]),set(self.items));self.assertEqual(progress[-1][1],progress[-1][2])
+                self.install(st,r);self.assertEqual(self.gets,[])
+    def test_single_bad_crc_salvages_siblings_and_fills_from_origin(self):
+        data=self.path.read_bytes();signature=b"A"*64;pos=data.index(signature);changed=bytearray(data)
+        changed[pos]^=1;self.path.write_bytes(changed)
+        s=self.store();r=s.seed_bundle(self.path)
+        self.assertEqual(r["missing"],["map-home"]);self.assertEqual(r["mismatch"],r["missing"])
+        self.assertEqual(r["missingBytes"],len(self.items["map-home"]))
+        self.install(s,r);self.assertEqual(self.gets,["map-home"])
+    def test_online_manifest_only_old_version_uses_matching_packs(self):
+        self.doc["build"]="421630"
+        p="common";self.items[p]=archive("shared",b"updated");self.doc["packs"][p]=self.meta(self.items[p])
+        self.raw=json.dumps(self.doc).encode()
+        s=self.store();r=s.seed_bundle(self.path)
+        self.assertTrue(r["stale"]);self.assertEqual(r["missing"],[p])
+        self.assertEqual(r["missingBytes"],len(self.items[p]))
+        self.install(s,r);self.assertEqual(self.gets,[p])
+    def test_interrupted_after_one_verified_pack_survives_restart(self):
+        s=self.store()
+        def cancelled():return s._partial(self.doc["packs"][d.BOOT]).exists()
+        with self.assertRaisesRegex(d.PackDownloadError,"gamedata_cancelled"):s.seed_bundle(self.path,cancelled=cancelled)
+        self.assertFalse(s.present());later=self.store();r=later.seed_bundle(self.path)
+        self.assertIn(d.BOOT,r["reused"]);self.install(later,r);self.assertEqual(self.gets,[])
+    def test_verified_partial_disappearing_cannot_trigger_unapproved_get(self):
+        s=self.store();r=s.seed_bundle(self.path);s._partial(self.doc["packs"]["common"]).unlink()
+        with self.assertRaisesRegex(d.PackDownloadError,"plan_changed"):s.execute(r["plan"]["key"],approved_network=[])
+        self.assertEqual(self.gets,[]);self.assertFalse(s.present())
+    def test_bad_names_broken_zip_path_traversal_and_space(self):
+        s=self.store();other=self.path.with_name("wrong.zip");shutil.copyfile(self.path,other)
+        with self.assertRaisesRegex(d.PackDownloadError,"bundle_filename"):s.seed_bundle(other)
+        with patch.object(d.shutil,"disk_usage",return_value=type("Disk",(),{"free":0})()):
+            with self.assertRaisesRegex(d.PackDownloadError,"gamedata_space"):s.seed_bundle(self.path)
+        with zipfile.ZipFile(self.path,"a") as z:z.writestr("../oops",b"x")
+        with self.assertRaisesRegex(d.PackDownloadError,"bundle_unsafe|gamedata_archive"):s.seed_bundle(self.path)
+        self.path.write_bytes(b"truncated")
+        with self.assertRaisesRegex(d.PackDownloadError,"bundle_incomplete"):s.seed_bundle(self.path)
+        self.assertFalse((self.root/"oops").exists())
+    def test_without_bundle_cross_build_only_changed_pack_is_fetched(self):
+        s=self.store();self.install(s,s.seed_bundle(self.path));self.path.unlink()
+        self.doc["build"]="421630";pid="common"
+        self.items[pid]=archive("shared",b"new game bytes");self.doc["packs"][pid]=self.meta(self.items[pid])
+        self.raw=json.dumps(self.doc).encode()
+        plan=s.plan();self.assertEqual([p["id"] for p in plan["packs"]],[pid])
+        self.assertEqual(plan["total"],len(self.items[pid]));self.assertTrue(plan["needsCommit"])
+        s.execute(plan["key"]);self.assertEqual(self.gets,[pid])
+        self.assertEqual(len(s.installed(expected_build="421630")),len(self.items))
+        self.assertEqual(s.plan()["count"],0)
+
+    def test_cross_build_metadata_only_publish_and_retire_records(self):
+        s=self.store();self.install(s,s.seed_bundle(self.path));self.path.unlink()
+        self.doc["build"]="421630";self.doc["maps"]={"CandleSpace":["map-home"],"NewMap":["map-home"]}
+        self.doc["common"]=[];self.doc["packs"].pop("common");self.raw=json.dumps(self.doc).encode()
+        old=s._state()["records"]["map-home"]["blob"];plan=s.plan()
+        self.assertTrue(plan["needsCommit"]);self.assertEqual((plan["count"],plan["total"]),(0,0))
+        with self.assertRaisesRegex(d.PackDownloadError,"plan_changed"):s.plan("map",scene="NewMap")
+        self.assertEqual(s._state()["manifest"]["build"],"421629")  # plan alone cannot publish
+        # Retargeting map edges (the full-online ID set is unchanged) invalidates approval.
+        self.doc["maps"]["NewMap"]=[];self.raw=json.dumps(self.doc).encode()
+        with self.assertRaisesRegex(d.PackDownloadError,"plan_changed"):s.execute(plan["key"])
+        plan=s.plan();s.execute(plan["key"],approved_network=[])
+        state=s._state();self.assertEqual(state["manifest"]["maps"],self.doc["maps"])
+        self.assertEqual(state["manifest"]["build"],"421630");self.assertNotIn("common",state["records"])
+        self.assertEqual(state["records"]["map-home"]["blob"],old)
+        self.assertEqual(self.gets,[]);self.assertFalse(s.plan()["needsCommit"])
+
+    def test_missing_pack_during_packaging_fails_closed(self):
+        (self.packs/"common.zip").unlink();target=self.root/"reject"
+        with self.assertRaisesRegex(ValueError,"missing pack"):tool.make(self.root/"manifest.json",self.packs,target)
+        self.assertEqual(list(target.glob("*.zip")),[])
+
+if __name__=="__main__":unittest.main()
+

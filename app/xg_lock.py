@@ -49,7 +49,23 @@ class FileLock:
             return self
         self._open()
         if _fcntl is not None:
-            _fcntl.flock(self._fh.fileno(), _fcntl.LOCK_EX)
+            deadline = None if self.timeout is None else time.monotonic() + self.timeout
+            try:
+                if deadline is None:
+                    _fcntl.flock(self._fh.fileno(), _fcntl.LOCK_EX)
+                else:
+                    while True:
+                        try:
+                            _fcntl.flock(self._fh.fileno(), _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+                            break
+                        except BlockingIOError:
+                            if time.monotonic() >= deadline:
+                                raise TimeoutError(f"lock timeout: {self.path}") from None
+                            time.sleep(0.05)
+            except BaseException:
+                self._fh.close()
+                self._fh = None
+                raise
             self.kind = "fcntl"
             return self
         if _msvcrt is None:
