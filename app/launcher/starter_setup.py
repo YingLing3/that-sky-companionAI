@@ -10,10 +10,12 @@ import time
 
 import xg_account
 import xg_paths
-from xg_gamedata import bootstrap, pack_download
+from xg_gamedata import bootstrap, common, pack_download
+from xg_gamedata.terrain_packs import SOURCE_BUILD
 
 
 MESSAGES = {
+    "gamedata_version": "当前开局数据要求 0.17.1-433999，请清除 XG_GAME_VERSION 旧版覆盖后重启。",
     "gamedata_auth": "请先登录小光服务账号，并确认订阅有效。",
     "gamedata_network": "网络连接多次中断。请检查网络或加速器后点“重试”；已下载的部分会保留。",
     "gamedata_download_stalled": "多次连接超时或没有收到新数据。请检查网络或加速器后点“重试”；已下载的部分会保留。",
@@ -91,13 +93,20 @@ def account_snapshot():
     return tuple(sorted(out))
 
 
+def _current_game():
+    return xg_paths.GAME_VERSION == common.GAME_VERSION == f"{common.APK_VERSION}-{SOURCE_BUILD}"
+
+
 def _store():
+    if not _current_game():
+        raise pack_download.PackDownloadError("gamedata_version")
     return pack_download.service_store(xg_paths.DATA / "gamedata-packs")
 
 
 def terrain_complete():
     """Cheap page/status check; the migration worker verifies actual asset bytes."""
-    return pack_download.PackStore(xg_paths.DATA / "gamedata-packs").present(purpose="online")
+    return _current_game() and pack_download.PackStore(xg_paths.DATA / "gamedata-packs").present(
+        purpose="online", expected_build=SOURCE_BUILD)
 
 
 def all_ready(accounts=None):
@@ -113,7 +122,8 @@ def blocks_online(identity):
     """所有号都只用下载的最新数据：没换好数据（还在用老录图）或地形不全都不上线。"""
     row = xg_account.account_by_id(identity) or {}
     return bool(row.get("user_uuid") and not (
-        bootstrap.is_bound(xg_paths.DATA, identity, row["user_uuid"]) and terrain_complete()))
+        terrain_complete() and bootstrap.ready_for_pack(
+            xg_paths.DATA, identity, row["user_uuid"], bootstrap.pack_generation(xg_paths.DATA))))
 
 
 def _clock(seconds):
@@ -179,7 +189,7 @@ def plan():
         _offer = None
     try:
         store = _store()
-        preview = store.plan(purpose="online")
+        preview = store.plan(purpose="online", expected_build=SOURCE_BUILD)
         if not preview["count"] and not preview.get("needsCommit") and all_ready(accounts):
             return {"ok": True, "existing": True, "accountCount": len(accounts),
                     "bytes": 0, "message": "全部游戏号的开局数据与地形已准备好。"}
@@ -304,14 +314,15 @@ def _run(account, accounts, key, stop, approved_network=None, bundle_receipt=Non
     def prepare():
         nonlocal store, receipt
         store = _store()
-        receipt = store.execute(key, purpose="online", progress=download_progress, cancelled=stop.is_set,
+        receipt = store.execute(key, purpose="online", expected_build=SOURCE_BUILD,
+                                progress=download_progress, cancelled=stop.is_set,
                                 transfer_event=transfer_event, defer_cleanup=True,
                                 **({"approved_network": approved_network} if approved_network is not None else {}))
         with _lock:
             if stop.is_set():
                 raise pack_download.PackDownloadError("gamedata_cancelled")
             _task.update(stage="install", accountsDone=0, message="正在校验下载的开局数据与全部地形…")
-        packs = store.installed(purpose="online")
+        packs = store.installed(purpose="online", expected_build=SOURCE_BUILD)
         if not packs or not packs.get(bootstrap.PACKAGE):
             raise pack_download.PackDownloadError("gamedata_integrity")
         if not ready_to_commit():

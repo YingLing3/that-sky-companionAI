@@ -14,11 +14,14 @@ sys.path.insert(0, str(APP))
 
 
 class VersionProfileTests(unittest.TestCase):
-    def test_current_profile_is_0168(self):
+    def test_archive_profile_is_0168_and_current_is_0171(self):
         from qfsky.version_profile import (CURRENT_BUILD, CURRENT_VERSION, CURRENT_RESOURCE_REVISION,
                                            PROFILES, profile_for_build, profile_for_version)
-        self.assertEqual((CURRENT_VERSION, CURRENT_BUILD), ("0.16.8", 421629))
-        self.assertEqual(CURRENT_RESOURCE_REVISION, "V76318")
+        archive = profile_for_build(421629)
+        self.assertEqual((archive["version"], archive["build"]), ("0.16.8", 421629))
+        self.assertEqual(archive["resource_revision"], "V76318")
+        self.assertEqual((CURRENT_VERSION, CURRENT_BUILD), ("0.17.1", 433999))
+        self.assertEqual(profile_for_build(433999)["resource_revision"], CURRENT_RESOURCE_REVISION)
         self.assertEqual(profile_for_build(421629)["native_sha256"][:8], "0b18ecc4")
         self.assertEqual(profile_for_version("0.16.7.421589")["version"], "0.16.7")
         self.assertIn(421589, PROFILES)

@@ -27,7 +27,8 @@ class HomeNetVersionTests(unittest.TestCase):
         for other in version.PROFILES:
             if other != build:
                 with self.subTest(build=other):
-                    self.assertIn(version.home_netversion(other), candidates)
+                    profile = version.profile_for_build(other)
+                    self.assertIn(profile.get("archive_home_netversion", version.home_netversion(other)), candidates)
                     self.assertIn(version.home_resource_tag(other), tags)
 
     def test_unknown_build(self):
@@ -56,12 +57,12 @@ class CaptureNetVersionTests(unittest.TestCase):
         self.record_dir = self.root / self.RECORD_DIR
         self.record_dir.mkdir()
         (self.record_dir / "capture_evidence.json").write_text("{}", encoding="utf-8")
-        self.current = version.home_netversion()
+        self.current = version.home_netversion(version.ARCHIVE_BUILD)
         self.legacy = version.home_netversion(version.LEGACY_BUILD)
         self.record = {
             "schema": 1,
             "kind": "sky-current-scene-actor-pair",
-            "apk_build": version.CURRENT_BUILD,
+            "apk_build": version.ARCHIVE_BUILD,
             "scene": version.HOME_SCENE,
             "level_id": version.HOME_LEVEL_ID,
             "netversion_u16": list(self.current),
@@ -81,7 +82,7 @@ class CaptureNetVersionTests(unittest.TestCase):
             expected_netversion=self.current if expected is None else expected,
             expected_scene=self.record["scene"],
             expected_level_id=self.record["level_id"],
-            apk_build=version.CURRENT_BUILD,
+            apk_build=version.ARCHIVE_BUILD,
             expected_account_binding=account_binding(self.UUID),
         )
 
@@ -133,7 +134,7 @@ class CaptureNetVersionTests(unittest.TestCase):
         with (
             patch.object(connection0167, "_validate_account"),
             patch.object(connection0167.current_join, "config",
-                         return_value=(config, self.root, version.CURRENT_RESOURCE_REVISION)),
+                         return_value=(config, self.root, version.profile_for_build(version.ARCHIVE_BUILD)["resource_revision"])),
             patch.object(connection0167, "_dictionary", return_value=object()),
             patch.object(connection0167.fp, "device"),
             patch.object(map_long0167, "prepare_current_capture", return_value=loaded) as load,
@@ -143,10 +144,10 @@ class CaptureNetVersionTests(unittest.TestCase):
             self.root, self.RECORD_DIR,
             expected_account_uuid=self.UUID,
             expected_scene=version.HOME_SCENE,
-            expected_resource_revision=version.CURRENT_RESOURCE_REVISION,
+            expected_resource_revision=version.profile_for_build(version.ARCHIVE_BUILD)["resource_revision"],
             expected_level_id=map_id,
             expected_netversion=self.legacy,
-            apk_build=version.CURRENT_BUILD,
+            apk_build=version.ARCHIVE_BUILD,
         )
         self.assertIs(result.current_inputs, loaded.inputs)
 

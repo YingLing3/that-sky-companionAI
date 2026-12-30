@@ -83,7 +83,7 @@ class StarterSetupTests(unittest.TestCase):
         self.assertEqual(setup.state()["state"], "bound")
         self.assertFalse(setup.start(plan["approval"], True)["ok"])
         self.assertEqual(self.install.call_args.args, (setup.xg_paths.DATA, (self.user,)))
-        self.store.installed.assert_called_once_with(purpose="online")
+        self.store.installed.assert_called_once_with(purpose="online", expected_build="433999")
 
     def test_cancel_keeps_account_untouched(self):
         plan = setup.plan()

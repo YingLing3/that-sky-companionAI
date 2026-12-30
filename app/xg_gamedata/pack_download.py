@@ -442,12 +442,85 @@ class PackStore:
         except OSError:
             raise PackDownloadError("gamedata_storage") from None
 
-    def present(self, purpose="online", scene=None):
+    def _stage_files(self, state, packs, pid, destination, *, prefix=""):
+        """Copy only verified members into the outer bootstrap transaction.
+
+        Do not hard-link the download cache to a mutable data tree: cache and
+        cleanup guards must continue rejecting files with multiple links.
+        """
+        meta = state["manifest"]["packs"][pid]
+        record = state["records"].get(pid)
+        if (not isinstance(record, dict) or record.get("sha256") != meta["sha256"]
+                or record.get("size") != meta["size"] or not isinstance(record.get("paths"), dict)
+                or len(record["paths"]) != meta.get("files") or not packs.get(pid)):
+            raise PackDownloadError("gamedata_integrity")
+        source = self._asset_root(record.get("blob"))
+        if source != _long_path(packs[pid]):
+            raise PackDownloadError("gamedata_plan_changed")
+        for name, proof in record["paths"].items():
+            if (not name.startswith(prefix) or not isinstance(proof, list) or len(proof) != 2
+                    or type(proof[0]) is not int or not 0 <= proof[0] <= _PACK
+                    or not isinstance(proof[1], str) or not _DIGEST.fullmatch(proof[1])):
+                raise PackDownloadError("gamedata_integrity")
+            src = _child(source, name)
+            dst = _child(destination, name.removeprefix(prefix))
+            _mkdir(dst.parent)
+            _space(self.root, proof[0])
+            with _fs(src.open, "rb") as old, _fs(dst.open, "xb") as new:
+                shutil.copyfileobj(old, new, _CHUNK)
+            with _fs(dst.open, "rb") as copied:
+                if _hash(copied, _noop) != tuple(proof):
+                    raise PackDownloadError("gamedata_integrity")
+
+    def stage_icons(self, stage, packs):
+        from .common import GAME_VERSION
+        from .terrain_packs import SOURCE_BUILD
+        state = self._state()
+        if not state["manifest"] or state["manifest"]["build"] != SOURCE_BUILD:
+            raise PackDownloadError("gamedata_plan_changed")
+        target = _child(_long_path(stage), f"game/{GAME_VERSION}/icons")
+        self._stage_files(state, packs, "data-icons", target, prefix="game/0.16.8-421629/icons/")
+
+    def stage_terrain(self, stage, packs):
+        """Publish via bootstrap only after every map and the pinned catalog agree."""
+        from .common import GAME_VERSION
+        from .terrain_packs import CATALOG_ID, CATALOG_SHA256, SOURCE_BUILD, _read
+        state = self._state()
+        doc = state["manifest"]
+        if not doc or doc["build"] != SOURCE_BUILD:
+            raise PackDownloadError("gamedata_plan_changed")
+        if (set(doc["common"]) != {"common", CATALOG_ID}
+                or doc["packs"]["common"].get("files") != 0
+                or doc["packs"][CATALOG_ID].get("files") != 1):
+            raise PackDownloadError("gamedata_manifest")
+        root = _child(_long_path(stage), f"game/{GAME_VERSION}/terrain")
+        self._stage_files(state, packs, CATALOG_ID, root)
+        try:
+            raw = _read(_child(root, "multimap-catalog.json"), 8 * 1024**2)
+        except (OSError, ValueError):
+            raise PackDownloadError("gamedata_integrity") from None
+        if sha256(raw).hexdigest() != CATALOG_SHA256:
+            raise PackDownloadError("gamedata_integrity")
+        rows = {row["scene_name"]: row for row in _decode(raw)["entries"] if row.get("asset_relpath")}
+        if doc["maps"] != {name: ["map-" + name] for name in rows}:
+            raise PackDownloadError("gamedata_manifest")
+        assets = _child(root, "assets")
+        for scene, row in rows.items():
+            pid = "map-" + scene
+            self._stage_files(state, packs, pid, assets)
+            paths = state["records"][pid]["paths"]
+            for rel, digest in (("asset_relpath", "asset_manifest_sha256"),
+                                ("navigation_relpath", "navigation_sha256"),
+                                ("navigation_report_relpath", "navigation_report_sha256")):
+                if row.get(rel) and paths.get(row[rel], [None, None])[1] != row[digest]:
+                    raise PackDownloadError("gamedata_integrity")
+
+    def present(self, purpose="online", scene=None, *, expected_build=None):
         """快速判断是否已下齐（只看登记和目录，不逐文件校验；用于界面和上线前检查）。"""
         try:
             state = self._state()
             doc = state["manifest"]
-            if doc is None:
+            if doc is None or expected_build is not None and doc["build"] != str(expected_build):
                 return False
             for pid in _selection(doc, purpose, scene):
                 record, meta = state["records"].get(pid), doc["packs"][pid]
@@ -480,7 +553,12 @@ class PackStore:
         # A complete, re-approved online selection may recycle the SAME immutable ZIP
         # identity across builds. Do not carry retired/unselected records forward.
         records = {}
+        # The 0.17.1 terrain layout moved all shared files out of common.
+        # Across this boundary only identical legacy data ZIPs may survive.
+        reuse_data_only = doc["build"] == "433999" and old["build"] != doc["build"]
         for pid in selected:
+            if reuse_data_only and selected[pid] != ["data"]:
+                continue
             prev, new = old["packs"].get(pid), doc["packs"][pid]
             if (pid in state["records"] and prev and prev["sha256"] == new["sha256"]
                     and prev["size"] == new["size"]

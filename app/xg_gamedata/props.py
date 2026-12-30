@@ -1,4 +1,4 @@
-"""Generate optional collision candidates from a user-selected local APK.
+"""Restore reviewed collision candidates after checking a user-selected local APK.
 
 A versioned, read-only generated catalog and its geometry shards ship with the app.
 The APK, original source meshes and account data are not bundled.
@@ -6,7 +6,6 @@ Unknown APK identities fail closed; generated data belongs to the user's version
 """
 from __future__ import annotations
 from pathlib import Path
-from collections import Counter
 import hashlib
 import json
 import os
@@ -15,8 +14,13 @@ import tempfile
 import uuid
 import zipfile
 
-BUILD = 421629
-VERSION = '0.16.8'
+BUILD = 433999
+VERSION = '0.17.1'
+REVIEWED_CATALOG = '1741619557bc57ff44bd006c26087089f486dc2c763914054de012dfad982a2d'
+REVIEWED_MARKER = 'd5bec02fc068331b9d9ef2e92d5102a46f5c6c308e2c913012a03b21ee11eac3'
+# T232 validates all 7,300 props-related members; T233 used a distinct 452-member
+# subset for its own source audit. Never replace either digest with the other.
+REVIEWED_MEMBERS = '157e1aec5397ceeb75bfea6d0ce66ba7f80cd43463eeee4d0726ebc59b2bfa12'
 SCHEMA = 'xg-props-generation-v1'
 
 class PropGenerationError(RuntimeError):
@@ -60,7 +64,19 @@ def load_runtime_catalog(local, *, expected_build=None):
         return local, load_generated_catalog(local, expected_build=expected_build)
     except (OSError, ValueError, TypeError, OverflowError):
         bundled = xg_paths.BUNDLED_PROP_ASSETS
+        if expected_build == BUILD:
+            return bundled, _reviewed_bundle(bundled)
         return bundled, load_generated_catalog(bundled, expected_build=expected_build)
+
+
+def _reviewed_bundle(bundled):
+    """Reject a coherent but unreviewed replacement of the bundled export."""
+    from skyterrain.props import load_generated_catalog
+    catalog = load_generated_catalog(bundled, expected_build=BUILD)
+    if (_sha(bundled / 'generation.json') != REVIEWED_MARKER
+            or _sha(bundled / 'catalog.json') != REVIEWED_CATALOG):
+        raise ValueError('props_bundle_pin')
+    return catalog
 
 
 def validate_generated(output_dir, expected_build=None):
@@ -85,8 +101,6 @@ def validate_generated(output_dir, expected_build=None):
 
 def _build(apk, scratch, progress):
     from .apk_identity import validate_apk_members
-    from .prop_build.extract import build_all_index
-    from .prop_build.budget import extend
     progress(dict(stage='validate',message='正在校验 APK 原生库与道具资源子集'))
     stat=apk.stat()
     checked=validate_apk_members(apk, consumers=('props',), expected_build=BUILD)
@@ -96,6 +110,52 @@ def _build(apk, scratch, progress):
         resource_identity_sha256=checked['resource_identity_sha256'],consumer_sha256=checked['consumer_sha256'],
         apk_archive_directory_sha256=checked['apk_archive_directory_sha256'],
         reference_apk_archive_directory_sha256=checked['reference_apk_archive_directory_sha256'])
+    if BUILD == 421629 and VERSION == '0.16.8':
+        return _extract_archive(apk, scratch, progress, identity, stat)
+    # T233 did not release a 433999 native extraction policy. Use its exact
+    # reviewed static export after validating the local APK rather than applying
+    # 421629 native contracts to a new build or re-enabling quarantined meshes.
+    import xg_paths
+    if (identity['build'] != BUILD or identity['version'] != VERSION
+            or identity['identity_mode'] != 'native-and-resource-members'
+            or identity['resource_identity_sha256'] != REVIEWED_MEMBERS
+            or identity['consumer_sha256'].get('props') != REVIEWED_MEMBERS):
+        raise PropGenerationError('unsupported_apk_geometry_policy')
+    with zipfile.ZipFile(apk) as z:
+        if len(z.infolist())>100000:raise PropGenerationError('apk_entry_budget')
+    progress(dict(stage='restore',message='本机 APK 已匹配，正在恢复已审核的随包道具几何（非重新提取）'))
+    source=xg_paths.BUNDLED_PROP_ASSETS
+    _reviewed_bundle(source)
+    raw=(source/'catalog.json').read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=REVIEWED_CATALOG:
+        raise PropGenerationError('props_bundle_pin')
+    index=json.loads(raw)
+    if index['apk']['native_sha256']!=identity['native_sha256']:
+        raise PropGenerationError('unsupported_apk_geometry_policy')
+    rows=index['props']
+    ready={name:row for name,row in rows.items() if row['status']=='ready'}
+    if len(ready)!=171 or len(rows)!=527:
+        raise PropGenerationError('reviewed_ready_set_count_mismatch')
+    for name,row in ready.items():
+        rel=row['shard']
+        if rel!=f'all/runtime/{name}.json':
+            raise PropGenerationError('props_generated_shard_path')
+        target=scratch/rel
+        target.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(source/rel,target)
+    if apk.stat().st_size!=stat.st_size or apk.stat().st_mtime_ns!=stat.st_mtime_ns:
+        raise PropGenerationError('apk_changed_during_generation')
+    identity['reviewed_catalog_sha256']=REVIEWED_CATALOG
+    return index,identity
+
+
+def _extract_archive(apk, scratch, progress, identity, stat):
+    """Original extraction policy, never selected by the 433999 build."""
+    from collections import Counter
+    from .prop_build.extract import build_all_index
+    from .prop_build.budget import extend
+    if identity['build'] != 421629 or identity['version'] != '0.16.8':
+        raise PropGenerationError('unsupported_apk_geometry_policy')
     with zipfile.ZipFile(apk) as z:
         if len(z.infolist())>100000:raise PropGenerationError('apk_entry_budget')
         build_all_index(z,identity,scratch/'all',primary_index=scratch/'catalog.json',progress=progress)
@@ -208,7 +268,10 @@ def generate(apk_path,output_dir=None,*,progress=None):
     if output_dir is None:
         import xg_paths
         output_dir=xg_paths.PROP_ASSETS
+    import xg_paths
     apk=_local(apk_path);target=_local(output_dir)
+    if target.is_relative_to(_local(xg_paths.BUNDLED_PROP_ASSETS)):
+        raise PropGenerationError('props_output_is_bundle')
     if not apk.is_file():raise PropGenerationError('apk_not_found')
     if apk==target or apk.is_relative_to(target):raise PropGenerationError('props_output_contains_input')
     target.parent.mkdir(parents=True,exist_ok=True)
@@ -243,6 +306,11 @@ def generate(apk_path,output_dir=None,*,progress=None):
             apk_archive_directory_sha256=identity.get('apk_archive_directory_sha256'),
             reference_apk_archive_directory_sha256=identity.get('reference_apk_archive_directory_sha256'),
             identity_mode=identity.get('identity_mode'))
+        if 'reviewed_catalog_sha256' in identity:
+            if catalog_sha != identity['reviewed_catalog_sha256']:
+                raise PropGenerationError('props_bundle_pin')
+            marker['generation_mode']='restored-reviewed-bundle-after-apk-validation'
+            warnings.append('本机 APK 已核验；几何恢复自随包审核目录，未重新提取。')
         _write(publish/'generation.json',marker)
         callback(dict(stage='verify',message='正在校验全部运行时分片'))
         checked=validate_generated(publish,expected_build=BUILD)

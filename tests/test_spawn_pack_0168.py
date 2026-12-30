@@ -90,7 +90,7 @@ class SpawnPackSelectionTests(unittest.TestCase):
         self.assertEqual(current["apk_build"], 421629)
         self.assertEqual(current["native_sha256"], PROFILES[421629]["native_sha256"])
         self.assertIsNone(legacy.get("apk_build"))
-        self.assertEqual(spawn_loader.load()["apk_build"], 421629)
+        self.assertEqual(spawn_loader.load()["apk_build"], 433999)
         self.assertEqual(spawn_loader.pack_path(421629).name, "spawn_pack_0168.json")
         self.assertEqual(spawn_loader.pack_path(421589).name, "spawn_pack.json")
         with self.assertRaises(GameDataError):

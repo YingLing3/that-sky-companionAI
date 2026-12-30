@@ -22,7 +22,7 @@ from skyterrain import props
 from skyterrain.dynamic_props import PlaceableBinding
 from xg_gamedata.status import props_status
 
-VERSION = "0.16.8-421629"
+VERSION = "0.17.1-433999"
 HOME = 3526133726
 # Only the failed seat numbers, in order, from seat-events.jsonl. The log has
 # no table transform or live seat anchors; these four positions are synthetic.
@@ -59,9 +59,9 @@ class PropAssetsTests(unittest.TestCase):
         self.assertFalse(self.binding.allow_observed)
         self.assertTrue(self.binding.enabled)
         self.assertIn("TableXmas", self.tracker.placeables.geometry_names)
-        self.assertEqual(self.binding.catalog.cache_info()["preloaded"], 174)
-        catalog = props.load_generated_catalog(self.bundle, expected_build=421629)
-        self.assertEqual(len(props.known_prop_names(catalog=catalog)), 522)
+        self.assertEqual(self.binding.catalog.cache_info()["preloaded"], 171)
+        catalog = props.load_generated_catalog(self.bundle, expected_build=433999)
+        self.assertEqual(len(props.known_prop_names(catalog=catalog)), 527)
         table = dict(name="TableXmas", id="table", tag="01000000", position=[0., 0., 0.],
                      rotation=[0., 0., 0., 1.], scale=1.)
         colliders, errors = props.build_colliders([table], catalog=self.binding.catalog)
@@ -89,7 +89,7 @@ class PropAssetsTests(unittest.TestCase):
         self.assertFalse(self.local.exists())
 
     def test_valid_local_is_preferred_and_untouched(self):
-        write_catalog(self.local, count=3)
+        write_catalog(self.local, count=3, build=433999)
         before = {f: (f.read_bytes(), f.stat().st_mtime_ns) for f in self.local.rglob("*.json")}
         self.assertTrue(self.bind({"propCatalog": str(self.local / "catalog.json")}))
         self.assertIn("SyntheticProp000", self.tracker.placeables.geometry_names)
@@ -104,7 +104,7 @@ class PropAssetsTests(unittest.TestCase):
         sentinel.write_bytes(b"user-data")
         for case in ("marker", "index", "shard", "old"):
             with self.subTest(case=case):
-                write_catalog(self.local, count=3, build=421589 if case == "old" else 421629)
+                write_catalog(self.local, count=3, build=421589 if case == "old" else 433999)
                 if case == "marker":
                     (self.local / "generation.json").unlink()
                 elif case == "index":
@@ -115,7 +115,7 @@ class PropAssetsTests(unittest.TestCase):
                 config = entry._expand_runtime_paths({"propCatalog": "data:props/catalog.json"})
                 self.assertEqual(config["propCatalog"], str(self.local / "catalog.json"))
                 self.assertTrue(self.bind(config))
-                self.assertEqual(self.binding.catalog.cache_info()["preloaded"], 174)
+                self.assertEqual(self.binding.catalog.cache_info()["preloaded"], 171)
                 self.assertNotIn("SyntheticProp000", self.tracker.placeables.geometry_names)
                 self.assertEqual(before, {f: f.read_bytes() for f in self.local.rglob("*.json")})
                 self.assertEqual(sentinel.read_bytes(), b"user-data")
@@ -128,7 +128,7 @@ class PropAssetsTests(unittest.TestCase):
         self.assertTrue(self.bind({"propCatalog": str(self.bundle / "catalog.json")}))
 
     def test_untrusted_bundle_or_missing_both_sources_disables_binding(self):
-        bad = write_catalog(self.root / "bad", count=3)
+        bad = write_catalog(self.root / "bad", count=3, build=433999)
         (bad / "runtime/TableXmas.json").write_bytes(b"{}")
         for root in (bad, self.root / "missing", Path("relative")):
             with patch.object(xg_paths, "BUNDLED_PROP_ASSETS", root):
@@ -142,9 +142,9 @@ class PropAssetsTests(unittest.TestCase):
         self.assertIn("重新安装或修复安装", seat_feedback.message("seat_prop_assets_unavailable"))
 
     def test_install_status_validates_current_build(self):
-        result = props_status(self.local, {"build": 421629})
+        result = props_status(self.local, {"build": 433999})
         self.assertTrue(result["ready"])
-        self.assertEqual((result["source"], result["count"], result["known"]), ("bundled", 174, 522))
+        self.assertEqual((result["source"], result["count"], result["known"]), ("bundled", 171, 527))
         self.assertFalse(props_status(self.local, {"build": 421589})["ready"])
         self.assertFalse(self.local.exists())
 
@@ -153,14 +153,14 @@ class PropAssetsTests(unittest.TestCase):
         import tasks
         import wizard
         from data_cleanup import CleanupService
-        write_catalog(self.local, count=3)
+        write_catalog(self.local, count=3, build=433999)
         service = CleanupService(self.root, is_online=lambda: False, is_busy=lambda: False)
         plan = service.preview({"props": True})
         self.assertTrue(plan["ok"], plan)
         self.assertTrue(service.execute(plan["plan_id"], True)["ok"])
         self.assertFalse(self.local.exists())
         with patch.object(wizard, "_reset_doc", return_value={"steps": ["props"]}):
-            self.assertTrue(wizard._props_status({"build": 421629})["ready"])
+            self.assertTrue(wizard._props_status({"build": 433999})["ready"])
         plan = tasks.command_for("data", apk="fixture.apk", resume=True)
         self.assertEqual([cmd[0] for cmd in plan], ["names", "terrain"])
         self.assertIn("--resume", plan[1])

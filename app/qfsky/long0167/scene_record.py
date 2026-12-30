@@ -1,9 +1,10 @@
 """Current Home Scene contract; no transport or schema guessing."""
 from .codec import scene_wire as wire
 from .level_authority import LevelRecord
-from qfsky.version_profile import CURRENT_NATIVE_SHA256, profile_for_native_sha256
+from qfsky.version_profile import profile_for_native_sha256
 
-PUBLIC_ELF_SHA256 = CURRENT_NATIVE_SHA256
+# Long0167 的历史 Home 模板仍走 421629；独立的 433999 场景按传入的 SHA 校验。
+PUBLIC_ELF_SHA256 = wire.PUBLIC_ELF_SHA256_0168
 
 
 def expected_home_tag(verified_profile_sha256):

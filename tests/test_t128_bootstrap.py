@@ -57,7 +57,7 @@ class Bootstrap(unittest.TestCase):
         with mock.patch.dict(os.environ, {"XG_DATA_DIR": str(self.data)}):
             for account, account_uuid in (("alpha", FIRST), ("beta", SECOND)):
                 self.assertEqual(catalog_state._verify_request({"data": str(self.data), "account": account,
-                    "uuid": account_uuid, "build": 421629}), {"maps": 115, "variants": 3})
+                    "uuid": account_uuid, "build": 433999}), {"maps": 115, "variants": 3})
         self.assertTrue(bootstrap.remove(self.data, "alpha", FIRST))
         self.assertFalse(bootstrap.remove(self.data, "alpha", FIRST))
         root, folder, record, binding = bootstrap._paths(self.data, "alpha", FIRST)

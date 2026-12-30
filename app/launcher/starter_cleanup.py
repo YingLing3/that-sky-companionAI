@@ -207,6 +207,13 @@ def _generation(data, account, user_uuid):
     # starter install. Require the transactional verifier's matching receipt.
     if not bootstrap.ready_for_pack(data, account, user_uuid, bootstrap.pack_generation(data)):
         return None
+    # A tf40 receipt can still match its own old index and room proof. It
+    # must never authorize retirement while the new release is uninstalled.
+    from xg_gamedata.pack_download import PackStore
+    from xg_gamedata.terrain_packs import SOURCE_BUILD
+    if (bootstrap.GAME_VERSION != bootstrap.CURRENT_GAME_VERSION
+            or not PackStore(Path(data) / PACKS).present(expected_build=SOURCE_BUILD)):
+        return None
     return bootstrap.generation(data, account, user_uuid)
 
 
@@ -462,8 +469,8 @@ def _shared_targets(root, current_game, kept_blobs, now, check):
             continue
         folder = Path("game") / version
         versions.append(folder)
-        yield folder / "terrain", "old_terrain", _terrain
         if version != current_game:
+            yield folder / "terrain", "old_terrain", _terrain
             yield folder / "catalog-inputs", "old_terrain", _terrain
     for folder in [Path("game"), *versions]:
         check()

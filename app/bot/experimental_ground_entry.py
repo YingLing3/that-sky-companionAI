@@ -117,22 +117,15 @@ def _diagnosed_worker_call(backend, request, log, op, payload):
 
 
 def _data_candidates(rel):
-    """`data:` 前缀的实际位置：安装版地形在 data/game/<版本>/terrain 下，
-    而配置里写的是 data:terrain / data:multimap-catalog.json —— 依次试几个候选。"""
+    """地形和目录必须来自同一版本，不能被无版本旧文件或其他版本目录遮蔽。"""
     rel = str(rel or "").lstrip("/\\")
     base = Path(xg_paths.DATA)
-    cands = [base / rel]
-    game = base / "game"
-    try:
-        vers = sorted((p for p in game.iterdir() if p.is_dir()), reverse=True) if game.is_dir() else []
-    except OSError:
-        vers = []
-    for v in vers:
-        cands += [v / rel, v / "terrain" / rel, v / "terrain" / Path(rel).name]
-    for c in cands:
-        if c.exists():
-            return c
-    return cands[0]
+    terrain = base / "game" / xg_paths.GAME_VERSION / "terrain"
+    if rel == "terrain":
+        return terrain
+    if rel == "multimap-catalog.json":
+        return terrain / rel
+    return base / rel
 
 
 def _expand_runtime_paths(doc):
@@ -163,18 +156,7 @@ def _expand_runtime_paths(doc):
         if isinstance(proof, str) and proof.startswith('data:'):
             hop['proofDirectory'] = str(xg_paths.DATA / proof[5:])
         out['hopV20'] = hop
-    # 安装包里的 catalogSHA256 只对开发机那次地形构建成立。用户机用自己的 APK 重新生成
-    # 地形后 sha 必然不同，固定的 sha 会让目录校验失败（blocked_scene_catalog），
-    # 表现就是小光站着不动、air_plan no_terrain。这里改为按本机实际文件取 sha。
-    try:
-        _cp = out.get('catalogPath')
-        if isinstance(_cp, str) and os.path.isfile(_cp):
-            with open(_cp, 'rb') as _f:
-                _sha = hashlib.sha256(_f.read()).hexdigest()
-            if out.get('catalogSHA256') != _sha:
-                out['catalogSHA256'] = _sha
-    except Exception:
-        pass
+    # 保留配置中的 pin；目录字节由 _load_scene_catalog 冷加载时校验。
     return out
 
 

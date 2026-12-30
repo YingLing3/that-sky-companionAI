@@ -374,8 +374,9 @@ class CleanupService:
         try:
             if self.is_online():
                 _reject('client_online','请先让小光下线并停止聊天/采集')
-            if self.is_busy():
-                _reject('task_running','仍有生成、采集或启动任务运行')
+            if (self.is_busy() or self._path('control/starter-migration/pending.json').exists()
+                    or self._path('gamedata-packs/pending.json').exists()):
+                _reject('task_running','仍有生成、采集、开局数据切换或启动任务运行')
         except CleanupError:
             raise
         except Exception:

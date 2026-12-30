@@ -12,8 +12,7 @@ from qfsky.version_profile import PROFILES as VERSION_PROFILES
 from .apk_identity import validate_apk_members
 
 
-# 国服 0.16.8 / 421629 与 0.16.7 / 421589 的资产身份。
-# 旧值保留只用于识别旧 APK；生成数据仍以 0.16.8 为准。
+# 当前 APK 资源身份，不是归档 Actor 的解析档位。
 NATIVE_SHA256 = VERSION_PROFILES[APK_BUILD]["native_sha256"]
 APK_DIRECTORY_SHA256 = VERSION_PROFILES[APK_BUILD]["apk_directory_sha256"]
 NATIVE_MEMBER = "lib/arm64-v8a/libBootloader.so"

@@ -866,7 +866,7 @@ class Handler(BaseHTTPRequestHandler):
             if en not in special.NAMES:
                 return self.reply(404, {"error":"unknown_icon"})
             # Only the fixed file inside the installed icon pack. No client path, unpacking or remote fetch.
-            icon = Path(xg_paths.DATA) / "game/0.16.8-421629/icons/emote" / (en + ".webp")
+            icon = Path(xg_paths.DATA) / "game" / xg_paths.GAME_VERSION / "icons/emote" / (en + ".webp")
             return self.reply_file(icon, "image/webp", {"X-Content-Type-Options":"nosniff"})
         if api == "/api/starter-terrain":
             if not self.same_origin():

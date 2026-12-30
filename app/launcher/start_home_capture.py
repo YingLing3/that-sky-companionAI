@@ -154,13 +154,38 @@ def main(argv=None):
             return 2
 
     account = a.selected_account or _account()
+    if not a.dry_run:
+        from xg_gamedata import bootstrap, upgrade0169, upgrade0171
+        from xg_lock import locked
+        import re
+        if not isinstance(account, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", account):
+            return 2
+        data = xg_paths.DATA.resolve()
+        pins = data / bootstrap.PINS
+        bootstrap.recover_migration(data)
+        # Recover before manifest lookup: a crash between renames can leave
+        # the active account directory temporarily absent.
+        with locked(data / "control/profiles.lock", timeout=6):
+            folder = bootstrap._scope(data / bootstrap.BASE / account, data)
+            upgrade0171.recover_incomplete(folder, pins_path=pins)
+            manifest = folder / "manifest.json"
+            if manifest.is_file():
+                doc = bootstrap._load(manifest)
+                if not upgrade0171.current(doc):
+                    if "migration_0169" not in doc:
+                        registry = bootstrap._load(pins)
+                        if registry.get(doc["source_account_binding_hash"]) != upgrade0171._pin(doc):
+                            raise ValueError("catalog_registry_pin")
+                        upgrade0171.verify_template(folder, doc)
+                    state = upgrade0169.ensure_catalog(manifest, pins_path=pins)
+                    if state in ("applied", "already_applied"):
+                        state = upgrade0171.ensure_catalog(manifest, pins_path=pins)
+                    if state not in ("applied", "already_applied"):
+                        print(json.dumps({"step": "catalog_upgrade", "status": state}), flush=True)
+                        return 2
+                else:
+                    upgrade0171.verify_catalog(manifest, pins_path=pins)
     manifest, why = resolve_manifest(account)
-    if manifest is not None and not a.dry_run:
-        # 0.16.9：本机已有的 0.16.8 地图目录第一次上线前自动换成新资源 tag。
-        from xg_gamedata import upgrade0169
-        state = upgrade0169.ensure_catalog(manifest, pins_path=xg_paths.DATA / "runtime/private/catalog_account_pins.json")
-        if state not in ("already_applied", "not_0168_catalog"):
-            print(json.dumps({"step": "catalog_0169", "status": state}, ensure_ascii=False), flush=True)
     if manifest is not None:
         sha = hashlib.sha256(manifest.read_bytes()).hexdigest() if a.sha in ("", "auto") else a.sha
     else:

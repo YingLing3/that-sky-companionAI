@@ -21,7 +21,7 @@ if str(APP) not in sys.path:
 import xg_paths
 import xg_exec
 
-REBUILD_MESSAGE = "目录需要用当前版本重新录制遇境后重建"
+REBUILD_MESSAGE = "请重新校验当前版本开局数据并重建目录"
 QIANNIAOCHENG_STALE_CODE = "catalog_qianniaocheng_stale"
 QIANNIAOCHENG_REBUILD_MESSAGE = "千鸟城落点已更新，需要重新构建地图目录"
 VARIANTS_STALE_CODE = "catalog_variants_incomplete"
@@ -87,7 +87,7 @@ def _verify_request(request):
     for item in reversed((str(xg.OVERLAY), str(xg.QFSKY_CODE.parent), str(xg.BOT_CODE))):
         if item not in sys.path:
             sys.path.insert(0, item)
-    from xg_gamedata import catalog, spawn_loader
+    from xg_gamedata import catalog, spawn_loader, upgrade0171
     from qfsky.version_profile import CURRENT_BUILD, profile_for_build
     catalog._install_paths(xg)
     from qfsky.join0167_profile import account_binding
@@ -96,16 +96,24 @@ def _verify_request(request):
         raise ValueError("catalog_current_build_required")
     path = xg.ASSET_RELEASE / "asset-catalog-acct" / request["account"] / "manifest.json"
     manifest = _json(path)
-    if manifest.get("apk_build") != profile["build"] or manifest.get("native_sha256") != profile["native_sha256"]:
+    if not upgrade0171.current(manifest) or profile["native_sha256"] != manifest["migration_0171"]["native_sha256"]:
         raise ValueError("catalog_version_stale")
+    archive = profile_for_build(manifest["apk_build"])
     profiles = _json(xg.PROFILES_JSON)
-    if profiles.get("apk_build") != profile["build"] or profiles.get("resource_revision") != profile["resource_revision"]:
+    if profiles.get("apk_build") != archive["build"] or profiles.get("resource_revision") != archive["resource_revision"]:
         raise ValueError("capture_version_stale")
     # Reuse the builder's strict same-account/current-version home validation,
     # including NetVersion[0], actor structure and captured record hash.
     if manifest.get("android_default_identity") is True and manifest.get("source_kind") == "android-default-identity":
         from xg_gamedata.bootstrap import catalog_input
         catalog_input(xg.DATA, path, request["uuid"])
+        from xg_gamedata.bootstrap import _NV, HOME
+        uuid = request["uuid"]
+        source = {"record_dir": "xg-start-" + account_binding(uuid), "netversion_u16": list(_NV)}
+        registered = profiles["maps"][HOME]["current_capture"]["by_account"][uuid]
+        if (_json(xg.RUNTIME_PRIVATE / "catalog_sources.json").get(uuid) != source
+                or registered != dict(source, synthesized=True)):
+            raise ValueError("catalog_starter_source_changed")
     else:
         donor = catalog._donor(xg, profiles, request["uuid"])
         if manifest.get("source_capture_record_sha256") != donor["record_sha256"]:
@@ -123,11 +131,13 @@ def _verify_request(request):
                          for scene, rows in (pack.get("variants") or {}).items() for name in rows}
     if actual_variants != expected_variants:
         raise ValueError("catalog_variants_incomplete")
+    if upgrade0171.verify_catalog(path, pins_path=xg.RUNTIME_PRIVATE / "catalog_account_pins.json") != manifest:
+        raise ValueError("catalog_changed_during_validation")
     # _verify_all installs QFLY_RESOURCE_REVISION, JOIN_CONFIG, DATA_DIR,
     # JOIN_MODE and exact manifest SHA, and calls load_catalog_trial for EVERY
     # map and variant. The process-local environment is restored in finally.
     return catalog._verify_all(xg, request["uuid"], binding, manifest, path,
-                               profile["resource_revision"], None)
+                               archive["resource_revision"], None)
 
 
 def _runtime_check(request):
@@ -289,8 +299,12 @@ def certify(data, account, account_uuid, profile=None):
         failure = None
         try:
             manifest = _json(manifest_path)
-            if (manifest.get("apk_build") != profile.get("build")
-                    or manifest.get("native_sha256") != profile.get("native_sha256")):
+            from xg_gamedata import upgrade0171
+            migrated = (upgrade0171.current(manifest)
+                        and profile["build"] == manifest["migration_0171"]["to_resource_tags"]
+                        and profile["native_sha256"] == manifest["migration_0171"]["native_sha256"])
+            if not migrated and (manifest.get("apk_build") != profile.get("build")
+                                 or manifest.get("native_sha256") != profile.get("native_sha256")):
                 raise ValueError("catalog_version_stale")
             _qianniao_precheck(manifest, folder)
         except Exception as exc:

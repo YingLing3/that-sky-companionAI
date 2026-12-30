@@ -5,7 +5,7 @@ data/
 __pycache__/
 *.pyc
 runtime/
-!app/assets/props/0.16.8-421629/all/runtime/
+!app/assets/props/0.17.1-433999/all/runtime/
 **/accounts.json
 **/auth_service.json
 **/web.json

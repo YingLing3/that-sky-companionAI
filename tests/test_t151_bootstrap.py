@@ -10,11 +10,12 @@ APP = Path(__file__).resolve().parents[1] / "app"
 sys.path[:0] = [str(APP), str(APP / "bot"), str(APP / "launcher")]
 
 import starter_setup
-from xg_gamedata import bootstrap as b, catalog_state, upgrade0169
+from xg_gamedata import bootstrap as b, catalog_state, upgrade0169, upgrade0171
 
 NAMES = ("catalog.json", "destination-records-v25.json", "emotes.json",
          "gift_names.json", "outfit_names_zh.json", "scene_names.json")
 TABLES = b.GAME / "names"
+MEMBERS = b._TEMPLATE_GAME / "names"
 ACCOUNT = ("private-test-account", "a" * 32)
 
 
@@ -33,9 +34,9 @@ class StarterFiles(unittest.TestCase):
         self.names = root / "data-names"
         self.packs = {b.PACKAGE: self.template, "data-names": self.names}
         for name in NAMES:
-            write(self.template / TABLES / name, {"from": "template", "name": name})
+            write(self.template / MEMBERS / name, {"from": "template", "name": name})
         for name in NAMES[2:]:
-            write(self.names / TABLES / name, {"from": "names", "name": name})
+            write(self.names / MEMBERS / name, {"from": "names", "name": name})
         write(self.template / b.DICTIONARY, b"dictionary")
         self.make_template()
 
@@ -69,6 +70,11 @@ class StarterFiles(unittest.TestCase):
         write(template / b.SOURCES, {b._UID: {"record_dir": b._DIR, "netversion_u16": list(b._NV)}})
         write(template / b.PROFILES, dict(apk_build=421629, resource_revision="V76318", maps={b.HOME: {}},
                                           dictionary_path=b.DICTIONARY.as_posix()))
+        # This name-table fixture contains no scenes. Keep the same seam for
+        # both migration stages; test_t235_catalog exercises the real chain.
+        self.enterContext(patch.object(upgrade0171, "verify_template", return_value=None))
+        self.enterContext(patch.object(upgrade0171, "ensure_catalog", return_value="applied"))
+        self.enterContext(patch.object(upgrade0171, "current", return_value=True))
         self.enterContext(patch.object(upgrade0169, "ensure_catalog", return_value="applied"))
         self.enterContext(patch.object(catalog_state, "_runtime_check", return_value={"maps": 115, "variants": 3}))
 
@@ -82,7 +88,7 @@ class StarterFiles(unittest.TestCase):
         self.assertEqual({p.name for p in (self.data / TABLES).iterdir()}, set(NAMES))
         for name in NAMES:
             src = self.names if name in from_names else self.template
-            self.assertEqual((self.data / TABLES / name).read_bytes(), (src / TABLES / name).read_bytes())
+            self.assertEqual((self.data / TABLES / name).read_bytes(), (src / MEMBERS / name).read_bytes())
         self.assertTrue(b.ready_for_pack(self.data, *ACCOUNT, b.pack_generation(self.data)))
 
     def test_four_names(self):
@@ -91,14 +97,14 @@ class StarterFiles(unittest.TestCase):
 
     def test_six_names_override_template(self):
         for name in NAMES[:2]:
-            write(self.names / TABLES / name, {"from": "names", "name": name})
+            write(self.names / MEMBERS / name, {"from": "names", "name": name})
         self.assertTrue(self.install()["ok"])
         self.check_tables(NAMES)
 
     def test_split_is_per_file_not_per_release(self):
-        write(self.names / TABLES / NAMES[0], {"from": "names"})
-        (self.template / TABLES / NAMES[0]).unlink()
-        (self.names / TABLES / NAMES[-1]).unlink()
+        write(self.names / MEMBERS / NAMES[0], {"from": "names"})
+        (self.template / MEMBERS / NAMES[0]).unlink()
+        (self.names / MEMBERS / NAMES[-1]).unlink()
         self.assertTrue(self.install()["ok"])
         self.check_tables((NAMES[0], *NAMES[2:-1]))
 
@@ -115,7 +121,7 @@ class StarterFiles(unittest.TestCase):
                b.PROFILES: b'{"maps":{}}', b.SOURCES: b'{}', b.PINS: b'{}', TABLES / NAMES[0]: b"old-table"}
         for rel, raw in old.items():
             write(self.data / rel, raw)
-        missing = self.template / TABLES / NAMES[0]
+        missing = self.template / MEMBERS / NAMES[0]
         saved = missing.read_bytes()
         missing.unlink()
         log = self.data / "logs/starter-missing.log"

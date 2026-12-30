@@ -7,18 +7,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
-import hashlib
 import hmac
-import json
 import os
 from pathlib import Path, PureWindowsPath
 import re
 import shutil
-import time
 import uuid
 
 from xg_lock import locked
 from xg_paths import long_path
+from .catalog_io import (BootstrapError, _canon, _json, _load, _need, _optional,
+                         _pairs, _read, _replace, _scope, _sha, _write)
+from .common import GAME_VERSION
+from qfsky.version_profile import ARCHIVE_BUILD, CURRENT_GAME_VERSION, profile_for_build
 
 KIND = "android-default-identity"
 PACKAGE = "data-bootstrap"
@@ -31,7 +32,11 @@ SOURCES = PRIVATE / "catalog_sources.json"
 PINS = PRIVATE / "catalog_account_pins.json"
 CAPTURES = PRIVATE / "current_profiles"
 DICTIONARY = Path("runtime/protocol_results/handshake/resources/CompressDictionary.zst")
-GAME = Path("game/0.16.8-421629")
+# The verified data-bootstrap/data-names ZIPs and the captured source remain
+# archive-format. Never relabel them as a new recording or change their pins.
+_ARCHIVE = profile_for_build(ARCHIVE_BUILD)
+_TEMPLATE_GAME = Path("game") / _ARCHIVE["game_version"]
+GAME = Path("game") / GAME_VERSION
 _NAMES = tuple(GAME / "names" / name for name in (
     "catalog.json", "destination-records-v25.json", "emotes.json",
     "gift_names.json", "outfit_names_zh.json", "scene_names.json"))
@@ -47,99 +52,7 @@ _SOURCE_HASHES = {
     "scene.bin": "6c9052d42c5ac5274d4f24ff58ed7ec82572575bda8ddaacc964dc397d79f978",
     "cache.bin": "40a94c05fa8a9e7517cb78b71aff026c257f13941a7f79e4c2381706188c5caa",
 }
-_NV = (63789, 49307, 23536, 0, 0, 25536)
-
-
-class BootstrapError(ValueError):
-    def __init__(self, code):
-        self.code = code
-        super().__init__(code)
-
-
-def _need(condition, code):
-    if not condition:
-        raise BootstrapError(code)
-
-
-def _sha(raw):
-    return hashlib.sha256(raw).hexdigest()
-
-
-def _canon(doc):
-    return json.dumps(doc, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
-
-
-def _pairs(rows):
-    doc = dict(rows)
-    _need(len(doc) == len(rows), "bootstrap_duplicate_key")
-    return doc
-
-
-def _json(raw):
-    doc = json.loads(raw, object_pairs_hook=_pairs)
-    _need(type(doc) is dict, "bootstrap_json_shape")
-    return doc
-
-
-def _scope(path, root):
-    path = Path(long_path(path))
-    root = Path(long_path(root))
-    real = os.path.normcase(os.path.normpath(long_path(path.resolve(), force=True)))
-    here = os.path.normcase(os.path.normpath(long_path(path, force=True)))
-    _need(path.is_relative_to(root) or here.startswith(os.path.normcase(long_path(root, force=True)) + os.sep),
-          "bootstrap_path")
-    _need(real == here and not path.is_symlink(), "bootstrap_path")
-    return path
-
-
-def _read(path, limit=4 * 1024 * 1024):
-    p = Path(long_path(path))
-    _need(not p.is_symlink() and p.is_file(), "bootstrap_file_missing")
-    with p.open("rb") as fh:
-        raw = fh.read(limit + 1)
-    _need(len(raw) <= limit, "bootstrap_file_extent")
-    return raw
-
-
-def _load(path):
-    return _json(_read(path))
-
-
-def _optional(path):
-    return _load(path) if path.exists() else {}
-
-
-def _replace(source, dest, *, exclusive=False):
-    operation = os.rename if exclusive else os.replace
-    for attempt in range(6):
-        try:
-            operation(long_path(source), long_path(dest))
-            return
-        except OSError as exc:
-            if getattr(exc, "winerror", None) not in (5, 32, 33) or attempt == 5:
-                raise
-            time.sleep(.04 * 2**attempt)
-
-
-def _write(path, raw, *, exclusive=False):
-    path = Path(long_path(path))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(".xg-" + uuid.uuid4().hex + ".tmp")
-    try:
-        with open(long_path(tmp), "xb") as stream:
-            stream.write(raw)
-            stream.flush()
-            os.fsync(stream.fileno())
-        if exclusive:
-            # Atomic create, never replace an independently generated file.
-            if os.name == "nt":
-                _replace(tmp, path, exclusive=True)  # Windows rename fails if the target exists.
-            else:
-                os.link(long_path(tmp), long_path(path))
-        else:
-            _replace(tmp, path)
-    finally:
-        tmp.unlink(missing_ok=True)
+_NV = tuple(_ARCHIVE["home_netversion"])
 
 
 def _identity(account_id, user_uuid):
@@ -255,8 +168,9 @@ def _copy_shared(root, packs, template, *, log_root=None, changed=None):
     sources = []
     for rel in _NAMES:
         # Deduplicated bundles omit individual tables, not the whole names pack.
-        source = name_root if _scope(name_root / rel, name_root).exists() else template
-        sources.append((_pack_file(log_root, source, rel), rel))
+        member = _TEMPLATE_GAME / rel.relative_to(GAME)
+        source = name_root if _scope(name_root / member, name_root).exists() else template
+        sources.append((_pack_file(log_root, source, member), rel))
     _copy_support(root, packs, template, log_root)
     for source, rel in sources:
         raw = _read(source, 32 * 1024 * 1024)
@@ -292,8 +206,10 @@ def _profiles_merge(live, base, user_uuid, source):
     if not live:
         live = base
         live["maps"][HOME].pop("current_capture", None)
-    _need(live.get("apk_build") == 421629 and live.get("resource_revision") == "V76318",
-          "bootstrap_profiles_version")
+    for config in (base, live):
+        _need(config.get("apk_build") == ARCHIVE_BUILD
+              and config.get("resource_revision") == _ARCHIVE["resource_revision"],
+              "bootstrap_profiles_version")
     maps = live["maps"]
     for key, row in base["maps"].items():
         maps.setdefault(key, {k: v for k, v in row.items() if k != "current_capture"})
@@ -306,11 +222,18 @@ def _profiles_merge(live, base, user_uuid, source):
 
 def ensure(data_dir, account_id, user_uuid, packs, *, log_root=None):
     """Instantiate from read-only verified pack paths; never initiate a download."""
-    from . import upgrade0169
+    from . import upgrade0169, upgrade0171
+    _need(GAME_VERSION == CURRENT_GAME_VERSION, "bootstrap_target_version")
     root, folder, record, binding = _paths(data_dir, account_id, user_uuid)
     with locked(_scope(root / "control/profiles.lock", root), timeout=6):
+        upgrade0171.recover_incomplete(folder, pins_path=root / PINS)
         state = existing(root, account_id, user_uuid)
         if state:
+            if state == "already_bound":
+                result = upgrade0171.ensure_catalog(folder / "manifest.json", pins_path=root / PINS)
+                _need(result in ("applied", "already_applied"), "bootstrap_upgrade_" + result)
+                if result == "applied" and packs.get(PACKAGE):
+                    _copy_shared(root, packs, Path(packs[PACKAGE]).resolve(strict=True), log_root=log_root)
             return {"ok": True, "state": state}
         _need(bool(packs.get(PACKAGE)), "bootstrap_package_missing")
         template = Path(packs[PACKAGE]).resolve(strict=True)
@@ -321,7 +244,7 @@ def ensure(data_dir, account_id, user_uuid, packs, *, log_root=None):
 
         metadata = _load(required(Path("bootstrap/package.json")))
         _need(metadata.get("schema") == 1 and metadata.get("package_id") == PACKAGE
-              and metadata.get("apk_build") == 421629 and metadata.get("source_kind") == KIND
+              and metadata.get("apk_build") == ARCHIVE_BUILD and metadata.get("source_kind") == KIND
               and metadata.get("contains_real_account_info") is False
               and metadata.get("contains_capture_evidence") is False,
               "bootstrap_package_unreviewed")
@@ -365,6 +288,7 @@ def ensure(data_dir, account_id, user_uuid, packs, *, log_root=None):
             _need(pin == {"entries_sha256": _sha(_canon(manifest["entries"])), "variants": manifest["variants"],
                          "source_actor_sha256": _ACTOR, "source_metadata_sha256": _META}, "bootstrap_pins")
             _write(stage_reg, _canon({binding: pin}))
+            upgrade0171.verify_template(staging, manifest)
             result = upgrade0169.ensure_catalog(Path(long_path(manifest_path, force=True)),
                                                pins_path=Path(long_path(stage_reg, force=True)))
             _need(result == "applied", "bootstrap_upgrade_" + result.replace(":", "_"))
@@ -373,7 +297,13 @@ def ensure(data_dir, account_id, user_uuid, packs, *, log_root=None):
             _need(not mark["needs_regeneration"] and not mark["unresolved"]
                   and len(migrated["entries"]) == 115 and sum(map(len, migrated["variants"].values())) == 3,
                   "bootstrap_upgrade_incomplete")
+            result = upgrade0171.ensure_catalog(manifest_path, pins_path=stage_reg)
+            _need(result == "applied", "bootstrap_upgrade_0171_" + result.replace(":", "_"))
+            migrated = _load(manifest_path)
             pin = _load(stage_reg)[binding]
+            _need(pin == {"entries_sha256": _sha(_canon(migrated["entries"])),
+                          "variants": migrated["variants"], "source_actor_sha256": _ACTOR,
+                          "source_metadata_sha256": _META}, "bootstrap_migrated_pin")
             source = _load(required(SOURCES))[_UID]
             _need(source == {"record_dir": _DIR, "netversion_u16": list(_NV)}, "bootstrap_template_source")
             source["record_dir"] = record.name
@@ -453,7 +383,10 @@ def ready_for_pack(data_dir, account_id, user_uuid, active_pack_generation):
         cat_generation = generation(data_dir, account_id, user_uuid)
         if not cat_generation:
             return False
+        from .upgrade0171 import current
         root, _folder, record, binding = _paths(data_dir, account_id, user_uuid)
+        if not current(_load(_scope(_folder / "manifest.json", root))):
+            return False
         receipt = _check_receipt(root, record, binding, account_id, user_uuid)
         return receipt.get("runtime_verified") == {
             "catalog": cat_generation, "packs": active_pack_generation}
@@ -529,7 +462,14 @@ def _migration_targets(root, journal):
     # Older pending journals have only the three registries. New installs also
     # publish the verified names from stage and roll back any previous tables.
     names = _NAMES if journal.get("publish_names") is True else ()
-    for rel in (PROFILES, SOURCES, PINS, *names):
+    # tf40 journals address the old version, including when recovered by tf41.
+    if journal.get("target_game") is None:
+        names = tuple(_TEMPLATE_GAME / p.relative_to(GAME) for p in names)
+    else:
+        _need(journal["target_game"] == GAME_VERSION == CURRENT_GAME_VERSION, "bootstrap_target_version")
+    assets = [GAME / kind for kind in ("terrain", "icons")
+              if journal.get("publish_" + kind + "_0171") is True]
+    for rel in (PROFILES, SOURCES, PINS, *names, *assets):
         items.append((_scope(root / rel, root), _scope(work / "previous" / rel, root), rel))
     return work, accounts, items
 
@@ -609,7 +549,7 @@ def migrate_all(data_dir, accounts, packs=None, *, prepare=None, can_commit=lamb
         _identity(aid, uid)
     token = uuid.uuid4().hex
     journal = {"schema": 1, "transaction": token, "accounts": accounts, "committed": False,
-               "publish_names": True}
+               "publish_names": True, "target_game": GAME_VERSION}
     work, accounts, items = _migration_targets(root, journal)
     stage = _scope(work / "stage", root)
     pending = _scope(root / MIGRATION / "pending.json", root)
@@ -624,6 +564,17 @@ def migrate_all(data_dir, accounts, packs=None, *, prepare=None, can_commit=lamb
                     _write(_scope(work / "pack-index.before", root), _read(index, 64 * 1024**2))
                 _write(pending, _canon(journal), exclusive=True)
                 packs = prepare()  # Uses PackStore's verified downloader and its own writer lock.
+            if prepare is not None:
+                from .pack_download import PackStore
+                store = PackStore(root / "gamedata-packs")
+                for kind, package, copy in (("terrain", "data-terrain-catalog", store.stage_terrain),
+                                            ("icons", "data-icons", store.stage_icons)):
+                    existing_dir = _scope(root / GAME / kind, root)
+                    if package in packs and (not existing_dir.exists() or
+                                             existing_dir.is_dir() and not any(existing_dir.iterdir())):
+                        copy(stage, packs)
+                        journal["publish_" + kind + "_0171"] = True
+                work, accounts, items = _migration_targets(root, journal)
             index_generation = pack_generation(root)
             _need(prepare is None or bool(index_generation), "bootstrap_pack_index")
             for number, (aid, uid) in enumerate(accounts, 1):
@@ -655,6 +606,9 @@ def migrate_all(data_dir, accounts, packs=None, *, prepare=None, can_commit=lamb
             _write(pending, _canon(journal), exclusive=prepare is None)
             for live, backup, rel in items:
                 src = _scope(stage / rel, root)
+                if rel in (GAME / "terrain", GAME / "icons"):
+                    _need(not live.exists() or live.is_dir() and not any(live.iterdir()),
+                          "bootstrap_assets_present")
                 if live.exists():
                     # Never retire an unrelated directory as if it were an old table.
                     if rel in _NAMES:
@@ -662,7 +616,10 @@ def migrate_all(data_dir, accounts, packs=None, *, prepare=None, can_commit=lamb
                     backup.parent.mkdir(parents=True, exist_ok=True)
                     _replace(live, backup)
                 live.parent.mkdir(parents=True, exist_ok=True)
-                _replace(src, live)
+                if rel in (GAME / "terrain", GAME / "icons"):
+                    _replace(src, live, exclusive=True)
+                else:
+                    _replace(src, live)
             for aid, uid in accounts:
                 _need(can_commit() and generation(root, aid, uid) == retired[aid]["generation"], "bootstrap_commit")
                 retire = _scope(root / RETIRED / aid / token, root)
@@ -741,7 +698,7 @@ def catalog_input(data_dir, manifest_path, account_uuid):
     level = adapter._record(cache, scene, require_zero_padding=False)
     core.check_scene_record(level, resource_tag=_NV[0], native_record_size=_NV[5], account_hash=binding)
     observed = adapter._actor(actor, int(HOME))
-    ctx = core.CurrentContext(binding, 0, StarterScope(_sha(record_raw)), "CandleSpace", "V76318", int(HOME))
+    ctx = core.CurrentContext(binding, 0, StarterScope(_sha(record_raw)), "CandleSpace", _ARCHIVE["resource_revision"], int(HOME))
     return core.CurrentInputs(ctx, cache, level, actor, _NV, observed._counts)
 
 

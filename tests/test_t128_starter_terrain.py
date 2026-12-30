@@ -9,6 +9,7 @@ import tempfile
 import threading
 import unittest
 from zipfile import ZipFile
+from unittest.mock import patch
 
 CLIENT = Path(__file__).resolve().parents[1]
 APP = CLIENT / 'app'
@@ -31,6 +32,10 @@ class TerrainFixtures(unittest.TestCase):
         self.roots = {}
         for ident in ('common', 'data-terrain-catalog', 'map-CandleSpace'):
             self.install(ident)
+        # Replay T128 under its own manifest-verified catalog rather than the current 433999 pin.
+        catalog = self.roots["data-terrain-catalog"] / "multimap-catalog.json"
+        self.enterContext(patch.multiple("xg_gamedata.terrain_packs", SOURCE_BUILD="421629",
+                                        CATALOG_SHA256=hashlib.sha256(catalog.read_bytes()).hexdigest()))
         self.download_called = threading.Event()
         self.release = threading.Event()
         self.addCleanup(self.release.set)

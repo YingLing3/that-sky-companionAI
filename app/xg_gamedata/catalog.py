@@ -26,6 +26,8 @@ from .common import (APK_BUILD, GameDataError, Progress, atomic_write, canonical
                      final, game_dir, long_path, read_json, resolve_data, rmtree, sha256_bytes,
                      sha256_file, xg_paths)
 from .apk import NATIVE_SHA256
+from qfsky.version_profile import ARCHIVE_BUILD, profile_for_build
+_ARCHIVE = profile_for_build(ARCHIVE_BUILD)
 
 HOME = 3526133726
 HOME_SCENE = "CandleSpace"
@@ -113,8 +115,7 @@ def _read_donor(xg, name: str, expected_uuid: str, prefer_home: bool = True) -> 
         raise GameDataError("开局包不是实际录制，不能用作自建地图目录的录制源。", "donor_not_home")
     from qfsky.version_profile import profile_for_build
     profile = profile_for_build(record.get("apk_build"))
-    if (profile is None or profile.get("legacy")
-            or record.get("apk_build") != APK_BUILD
+    if (profile is None or record.get("apk_build") != ARCHIVE_BUILD
             or record.get("native_sha256") != profile.get("native_sha256")):
         raise GameDataError(
             "目录源不是当前支持版本的录制（apk_build=%r）。"
@@ -139,7 +140,7 @@ def _read_donor(xg, name: str, expected_uuid: str, prefer_home: bool = True) -> 
     if (record.get("account_binding") or {}).get("value") != account_binding(expected_uuid):
         raise GameDataError("源录制不是这个号的（账号绑定不一致）。", "donor_account")
     actor_raw = (folder / "actor.bin").read_bytes()
-    actor.inspect_bytes(actor_raw, NATIVE_SHA256)
+    actor.inspect_bytes(actor_raw, _ARCHIVE["native_sha256"])
     return {"record_dir": name, "folder": folder, "record": record,
             "record_sha256": sha256_bytes((folder / "record.json").read_bytes()),
             "actor": actor_raw, "actor_sha256": sha256_bytes(actor_raw),
@@ -176,7 +177,7 @@ def _scene_inputs(cache_dir: Path, pack: dict, apk, progress: Progress | None = 
             nv = proof.get("netversion_u16")
             if (not isinstance(nv, list) or len(nv) != 6
                     or any(type(v) is not int or not 0 <= v <= 65535 for v in nv)
-                    or nv[2:] != [23536, 0, 0, NATIVE_RECORD_SIZE]):
+                    or nv[1:] != list(profile_for_build(APK_BUILD)["home_netversion"][1:])):
                 raise GameDataError("场景输入 netversion 不对：%s" % scene, "scene_inputs_netversion")
             if scene == HOME_SCENE:
                 from qfsky.version_profile import profile_for_native_sha256
@@ -287,7 +288,7 @@ def _source_meta(donor: dict, actor_counts: dict) -> tuple[dict, bytes]:
         "bytes": len(donor["actor"]),
         "canonical_roundtrip": True,
         "map_id": HOME,
-        "nativeSHA256": NATIVE_SHA256,
+        "nativeSHA256": _ARCHIVE["native_sha256"],
         "same_active_bot_account_verified_on_server": True,
         "scene": HOME_SCENE,
         "source_kind": "existing_native_capture_not_live_current",
@@ -299,10 +300,11 @@ def _source_meta(donor: dict, actor_counts: dict) -> tuple[dict, bytes]:
 
 def _install_verify_env(xg, manifest_path: Path, revision: str):
     saved = {k: os.environ.get(k) for k in (
-        "QFSKY_ASSET_CATALOG_TRIAL", "QFSKY_ASSET_CATALOG_MANIFEST",
+        "XG_DATA_DIR", "QFSKY_ASSET_CATALOG_TRIAL", "QFSKY_ASSET_CATALOG_MANIFEST",
         "QFSKY_ASSET_CATALOG_MANIFEST_SHA256", "QFLY_JOIN_CONFIG",
         "QFLY_RESOURCE_REVISION", "QFLY_DATA_DIR", "QFLY_JOIN_MODE")}
     os.environ.update({
+        "XG_DATA_DIR": str(xg.DATA),
         "QFSKY_ASSET_CATALOG_TRIAL": "1",
         "QFSKY_ASSET_CATALOG_MANIFEST": str(manifest_path.resolve()),
         "QFSKY_ASSET_CATALOG_MANIFEST_SHA256": sha256_file(manifest_path),

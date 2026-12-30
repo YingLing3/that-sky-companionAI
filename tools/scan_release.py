@@ -27,9 +27,9 @@ REVIEWED_BINARY_HASHES={'app/bin/libpcre2-8-0.dll': 'c135a87ed0f11eae8ffc4cb4696
 
 # Only this reviewed export is distributable. Trust shard names and digests
 # from the byte-pinned catalog, never from an unreviewed replacement.
-PROP_ROOT='app/assets/props/0.16.8-421629/'
-PROP_CATALOG_SHA256='80fd5d60e0d22c25ea1a6b75a4469c647f98d6546eb78c285809272d488ff964'
-PROP_MARKER_SHA256='9db37511e6f9a273385e047fdbf261e91b39de9e10d87ba9077d78fc38a3f947'
+PROP_ROOT='app/assets/props/0.17.1-433999/'
+PROP_CATALOG_SHA256='1741619557bc57ff44bd006c26087089f486dc2c763914054de012dfad982a2d'
+PROP_MARKER_SHA256='d5bec02fc068331b9d9ef2e92d5102a46f5c6c308e2c913012a03b21ee11eac3'
 
 def _reviewed_props(root):
     catalog=root/PROP_ROOT/'catalog.json'
@@ -41,6 +41,12 @@ def _reviewed_props(root):
     for entry in json.loads(raw)['props'].values():
         if entry['shard']:hashes[PROP_ROOT+entry['shard']]=entry['sha256']
     return hashes
+
+# The immutable 433999 APK class inventory contains a class whose suffix
+# collides with the private-path substring. Identify one JSON scalar by
+# full file digest AND field/index; any change is itself a release failure.
+EVIDENCE_0171 = 'app/xg_gamedata/scene_evidence_433999.json'
+EVIDENCE_0171_SHA = 'a310988c450aca73bc1857de78599429d6a297189225c74735f8143158e9938e'
 
 def inspect_tree(root):
     root=Path(root).resolve();findings=[];attributions=[];scanned=0;binary=0
@@ -63,6 +69,12 @@ def inspect_tree(root):
             if path.name in ('accounts.json','user_config.json') or rel.startswith(('app/secrets/','app/control/','app/logs/')):
                 add(rel,'private_runtime_state')
             raw=path.read_bytes()
+            class_literal=None
+            if rel==EVIDENCE_0171:
+                if hashlib.sha256(raw).hexdigest()!=EVIDENCE_0171_SHA:
+                    add(rel,'unreviewed_scene_evidence')
+                else:
+                    class_literal=json.dumps(json.loads(raw)['known_classes'][801])+','
             reviewed_prop=False
             if rel.startswith('app/assets/props/'):
                 reviewed_prop=pending_props.pop(rel,None)==hashlib.sha256(raw).hexdigest()
@@ -81,7 +93,8 @@ def inspect_tree(root):
             for number,line in enumerate(text.splitlines(),1):
                 lower=line.lower()
                 if WINDOWS_USER.search(line):add(rel,'developer_home_path',number)
-                if any(value in lower for value in PRIVATE_PATHS):add(rel,'private_server_path',number)
+                if any(value in lower for value in PRIVATE_PATHS) and line.strip()!=class_literal:
+                    add(rel,'private_server_path',number)
                 if any(prefix in lower for prefix in PLAYER_PREFIXES):add(rel,'player_identifier',number)
                 if KEY_TOKEN.search(line) or (not vendor and PEM_HEADER.search(line)):
                     add(rel,'secret_shape',number)

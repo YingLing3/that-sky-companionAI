@@ -71,7 +71,7 @@ class SpecialActionApiTests(unittest.TestCase):
         self.assertEqual(row["icon"], API + "/icon/GroundSit")
         # Use synthetic local files; do not imply the downloaded icon pack was tested.
         for item in menu["items"]:
-            path = self.data / "game/0.16.8-421629/icons/emote" / (item["en"] + ".webp")
+            path = self.data / "game/0.17.1-433999/icons/emote" / (item["en"] + ".webp")
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(item["en"].encode())
             self.assertEqual(self.request("GET", item["icon"]), (200, path.read_bytes()))

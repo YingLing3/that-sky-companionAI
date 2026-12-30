@@ -111,8 +111,14 @@ class RuntimeCatalogueStateTests(FixtureCase):
             catalog_state._runtime_check(request)
 
     def test_real_child_rejects_36851_current_build_capture(self):
-        self.capture(netversion_u16=[36851, 49307, 23536, 0, 0, 25536])
-        profiles = {"apk_build": PROFILE["build"], "resource_revision": PROFILE["resource_revision"],
+        from xg_gamedata import upgrade0171
+        archive = profile_for_build(421629)
+        write_json(self.manifest, {"apk_build": 421629, "native_sha256": archive["native_sha256"],
+                                   "migration_0171": upgrade0171._marker("a"*64, "b"*64)})
+        self.capture(apk_build=421629, native_sha256=archive["native_sha256"],
+                     resource_revision=archive["resource_revision"],
+                     netversion_u16=[36851, 49307, 23536, 0, 0, 25536])
+        profiles = {"apk_build": 421629, "resource_revision": archive["resource_revision"],
                     "maps": {str(PROFILE["home_level_id"]): {"scene": "CandleSpace",
                         "current_capture": {"by_account": {UUID: {"record_dir": "home-current"}}}}}}
         write_json(self.data / "runtime/private/connection0167_profiles.local.json", profiles)

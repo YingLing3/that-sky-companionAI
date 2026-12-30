@@ -1,0 +1,5013 @@
+{
+  "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+  "apk_build": 433999,
+  "apk_resource_version": 79436,
+  "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+  "note": "115 图和 3 变体沿用归档坐标；release_ready 只表示目录可用，各行 provenance 中的 release_ready 仍指新版落点独立复验。SunsetEnd2 和千鸟城取自 tf40 的 0.16.9 落点包（tag 和场景成员未变），不启用未通过门禁的新版上层点。",
+  "placements": {
+    "AR_Bedroom": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -1.4200056367169345,
+        9.746331214904785,
+        -5.661561805968768
+      ],
+      "heading": 0.0,
+      "map_id": 3463762797,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "2dc059340ff8c6116ea738bc924b9a6c3862f589a662544107b38eedfa38fa12",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/AR_Bedroom/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "eba81080953fec29f968e5b5f827f06ea4e42120a594d2dbe97cebd75d2b7437",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "AR_Bedroom",
+      "wire_position": [
+        -1.4200056367169345,
+        10.246331214904785,
+        -5.661561805968768
+      ],
+      "wire_position_float32": [
+        -1.4200056791305542,
+        10.246331214904785,
+        -5.661561965942383
+      ]
+    },
+    "AR_WheatField": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -19.243915094401274,
+        8,
+        21.16561633210864
+      ],
+      "heading": 0.0,
+      "map_id": 112616686,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "d6254749bdbc14e16d6b510c80529526e5d0d49e1e1d10d9e0b77ada387fc30e",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/AR_WheatField/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "963b92adf24744ae11ed9b00985d453ecd9a197dfd411849ad7a87bab0c69a9b",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "AR_WheatField",
+      "wire_position": [
+        -19.243915094401274,
+        8.5,
+        21.16561633210864
+      ],
+      "wire_position_float32": [
+        -19.243915557861328,
+        8.5,
+        21.165616989135742
+      ]
+    },
+    "CandleSpace": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        1.1072568893432617,
+        0.6517828702926636,
+        -0.3887230455875397
+      ],
+      "heading": 0.0,
+      "map_id": 3526133726,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "dfb5802d71d1f7607cecf3bce2b69c83104ec3aefe91dfeef7429bd565311d69",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/CandleSpace/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "bb7cc1d7d067acc564a5f1d3cb8776e75a327bdfed5a690044964dea70cce3c9",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "CandleSpace",
+      "wire_position": [
+        1.1072568893432617,
+        1.1517828702926636,
+        -0.3887230455875397
+      ],
+      "wire_position_float32": [
+        1.1072568893432617,
+        1.1517828702926636,
+        -0.3887230455875397
+      ]
+    },
+    "CandleSpaceEnd": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -0.03849302893113937,
+        0.45354399085044683,
+        -2.5829903448793683
+      ],
+      "heading": 0.0,
+      "map_id": 2251284635,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "886a9942ff2b4bc1765be364a6719da7d30e38f760fb9cc26f430ee80a39cac8",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/CandleSpaceEnd/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "a47fd49bc9ab74028b37cdfbf45ae499d51714da9d9223c1785927dcb6ada044",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "CandleSpaceEnd",
+      "wire_position": [
+        -0.03849302893113937,
+        0.9535439908504468,
+        -2.5829903448793683
+      ],
+      "wire_position_float32": [
+        -0.03849302977323532,
+        0.9535439610481262,
+        -2.5829904079437256
+      ]
+    },
+    "Dawn": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        67.91574096679688,
+        0.4859570264816284,
+        456.564208984375
+      ],
+      "heading": 0.0,
+      "map_id": 1649439303,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "48a74f505fa1c62c549fc19ef8dc6e53526e383a96c2b2898df4dadc5b7afe88",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dawn/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "d709109b957fa3dafd526e2fa11c8c72b7b94054715fb51717d96945905c7c07",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dawn",
+      "wire_position": [
+        67.91574096679688,
+        0.9859570264816284,
+        456.564208984375
+      ],
+      "wire_position_float32": [
+        67.91574096679688,
+        0.9859570264816284,
+        456.564208984375
+      ]
+    },
+    "DawnCave": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -23.00501251220703,
+        193.52984742118412,
+        -42.3787727355957
+      ],
+      "heading": 0.0,
+      "map_id": 748712866,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "9fa659894c11e0a59972693b660edea5a41d9e1796ca199f45f886a8d536cfa0",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/DawnCave/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "0ffb534446472f5efdc3a04aa262f8be609e136c38102e0a6bceaea5f5cd39bc",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "DawnCave",
+      "wire_position": [
+        -23.00501251220703,
+        194.02984742118412,
+        -42.3787727355957
+      ],
+      "wire_position_float32": [
+        -23.00501251220703,
+        194.02984619140625,
+        -42.3787727355957
+      ]
+    },
+    "Dawn_TrialsAir": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -0.46749499440193176,
+        29.828033250429026,
+        -36.81123352050781
+      ],
+      "heading": 0.0,
+      "map_id": 2050064391,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "bc2bc15a3fd9a6efcc690660468b7b9f77034ef6a6a8390678f89826717dc343",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dawn_TrialsAir/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "c5561a7372564b59df79cd2fdac05466791370374a2195939c227e4df53fcf7a",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dawn_TrialsAir",
+      "wire_position": [
+        -0.46749499440193176,
+        30.328033250429026,
+        -36.81123352050781
+      ],
+      "wire_position_float32": [
+        -0.46749499440193176,
+        30.328033447265625,
+        -36.81123352050781
+      ]
+    },
+    "Dawn_TrialsEarth": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        93.9937744140625,
+        126.68220910331655,
+        11.337231636047363
+      ],
+      "heading": 0.0,
+      "map_id": 1887730855,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "b75abd7e9ecf0db81e560ff7b99565a39ead4d1817494910420dad5dd9b53aba",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dawn_TrialsEarth/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "62c7a64c435dfe8e00baa728439692a8656aca19dcc627a941ddd80a2aad3492",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dawn_TrialsEarth",
+      "wire_position": [
+        93.9937744140625,
+        127.18220910331655,
+        11.337231636047363
+      ],
+      "wire_position_float32": [
+        93.9937744140625,
+        127.18221282958984,
+        11.337231636047363
+      ]
+    },
+    "Dawn_TrialsFire": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -41.5579948425293,
+        46.4503546034793,
+        -22.996910095214844
+      ],
+      "heading": 0.0,
+      "map_id": 1241316521,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "cc76e68038778040770314f73de2d5c85b54722105cf8b4240b0a4982958ed34",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dawn_TrialsFire/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "02cef21185128fa9b7eb9e191c6dcfd1d162b88f2e9cb174c11eb25b5f85ba0b",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dawn_TrialsFire",
+      "wire_position": [
+        -41.5579948425293,
+        46.9503546034793,
+        -22.996910095214844
+      ],
+      "wire_position_float32": [
+        -41.5579948425293,
+        46.950355529785156,
+        -22.996910095214844
+      ]
+    },
+    "Dawn_TrialsWater": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -0.07905899733304977,
+        66.01152926076034,
+        13.239742279052734
+      ],
+      "heading": 0.0,
+      "map_id": 3884142720,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "883fb461bce5555c109a084d859f4acfc3b67ccb3e83e1bb3e2d6ec18f5a1a9e",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dawn_TrialsWater/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "6140ba0e971b72bd104d9fa80bec43910e58fe33af090177e373f5fefe3b7b2f",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dawn_TrialsWater",
+      "wire_position": [
+        -0.07905899733304977,
+        66.51152926076034,
+        13.239742279052734
+      ],
+      "wire_position_float32": [
+        -0.07905899733304977,
+        66.51152801513672,
+        13.239742279052734
+      ]
+    },
+    "DayEnd": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -67.63262939453125,
+        84.57005310058594,
+        40.75824737548828
+      ],
+      "heading": 0.0,
+      "map_id": 1190972738,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "aa5d9eb89ab2e658ba6e2272c7664eccc761ac27ded3f460ab617702511d1341",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/DayEnd/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "006e386bb219be4f51f6444ac4568edbed13c26e87b792cdad87248ce4e700c0",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "DayEnd",
+      "wire_position": [
+        -67.63262939453125,
+        85.07005310058594,
+        40.75824737548828
+      ],
+      "wire_position_float32": [
+        -67.63262939453125,
+        85.07005310058594,
+        40.75824737548828
+      ]
+    },
+    "DayHubCave": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -21.670501708984375,
+        19.314044952392578,
+        -1.008414626121521
+      ],
+      "heading": 0.0,
+      "map_id": 2394719185,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "c08ff7d269857f5b410dc32005ed3db0b9e396415fd6a3cd283736ac9bacd604",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/DayHubCave/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "a9da74af12adef0d42765eb62f8b0c51765902f8e4c0e036dfbc10926a5569a4",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "DayHubCave",
+      "wire_position": [
+        -21.670501708984375,
+        19.814044952392578,
+        -1.008414626121521
+      ],
+      "wire_position_float32": [
+        -21.670501708984375,
+        19.814044952392578,
+        -1.008414626121521
+      ]
+    },
+    "Dusk": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        111.63644409179688,
+        16.73940056215741,
+        449.6777648925781
+      ],
+      "heading": 1.0150756468233775,
+      "map_id": 1147491976,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "c9b705039c8a7044525c5277ca1e2b4263a43e96c9d09a93b25e7d4c64006457",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dusk/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "17108d4e1dfdfd6b8fed3c545480b491a9aa1023a32a0d75eedf229711e69107",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dusk",
+      "wire_position": [
+        111.63644409179688,
+        17.23940056215741,
+        449.6777648925781
+      ],
+      "wire_position_float32": [
+        111.63644409179688,
+        17.23940086364746,
+        449.6777648925781
+      ]
+    },
+    "DuskEnd": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        1.4539525455066025,
+        202.51054947976127,
+        83.43371198374082
+      ],
+      "heading": 0.0,
+      "map_id": 4158956653,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "874e5b654e862fef7f775f22256d6337eb07019c71dc5b3662d19ec0860f0bc8",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/DuskEnd/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "54ea81e8657b3f47b0763cdd29555d5ab20484e60708f94e2e81c7d79968287e",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "DuskEnd",
+      "wire_position": [
+        1.4539525455066025,
+        203.01054947976127,
+        83.43371198374082
+      ],
+      "wire_position_float32": [
+        1.4539525508880615,
+        203.0105438232422,
+        83.43370819091797
+      ]
+    },
+    "DuskEnd_Past": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -0.38999998569488525,
+        199.99986580976085,
+        27.59000015258789
+      ],
+      "heading": 0.0,
+      "map_id": 371156238,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "6bdc2f0d2ecf93d1259aada7a02913fedceab7af926a7a98054149295278714e",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/DuskEnd_Past/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "e0ff6f7bf32022700a67e59657451dc5a2758fe63934800ddf16230d9e530959",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "DuskEnd_Past",
+      "wire_position": [
+        -0.38999998569488525,
+        200.49986580976085,
+        27.59000015258789
+      ],
+      "wire_position_float32": [
+        -0.38999998569488525,
+        200.49986267089844,
+        27.59000015258789
+      ]
+    },
+    "DuskGraveyard": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        55.91323453415373,
+        93.44894454218893,
+        357.15404805598513
+      ],
+      "heading": 1.179980970925603,
+      "map_id": 864432821,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "e80f4457a97e340ae8eb4341cf750e634e9f1876822770d511accdb58358c474",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/DuskGraveyard/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "22959afefd6961a48c1cfcfa3b00a20f2b63b2b8f7e71a10f0d9a6519321c34b",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "DuskGraveyard",
+      "wire_position": [
+        55.91323453415373,
+        93.94894454218893,
+        357.15404805598513
+      ],
+      "wire_position_float32": [
+        55.91323471069336,
+        93.94894409179688,
+        357.154052734375
+      ]
+    },
+    "DuskMid": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        16.757949829101562,
+        99.59513195789333,
+        -50.21173095703125
+      ],
+      "heading": 1.2762720359432047,
+      "map_id": 1597085778,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "f6caf639914b529327dd66d21e241946639cad3b6af237dca2e9e19d415006fa",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/DuskMid/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "87b7384348990a3ab1c45c41ea5285b46de4ab4a8be05ccd14574d2d4ecc2a1f",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "DuskMid",
+      "wire_position": [
+        16.757949829101562,
+        100.09513195789333,
+        -50.21173095703125
+      ],
+      "wire_position_float32": [
+        16.757949829101562,
+        100.09513092041016,
+        -50.21173095703125
+      ]
+    },
+    "DuskMid_Past": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -51.14355430612062,
+        100.62513484420029,
+        -192.41355094918703
+      ],
+      "heading": 0.0,
+      "map_id": 1561318939,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "3386ba093001732c976c3a5e87178bfc0f91d08c5aa207c4c32c11fa30e41998",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/DuskMid_Past/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "234aad5edb085f69b77f695a956f2855d7290e003962f3ea19511c812f2a5ea8",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "DuskMid_Past",
+      "wire_position": [
+        -51.14355430612062,
+        101.12513484420029,
+        -192.41355094918703
+      ],
+      "wire_position_float32": [
+        -51.1435546875,
+        101.12513732910156,
+        -192.41354370117188
+      ]
+    },
+    "DuskMid_PastMarket": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -149.5800018310547,
+        100.57434677735229,
+        -174.02000427246094
+      ],
+      "heading": 0.0,
+      "map_id": 961583455,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "d9f096510379c8fe3c8825f4c78c5b5860c3196bf1d081c2fe26236afbfe164d",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/DuskMid_PastMarket/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "4fe00da9c03d039075e9b382a500206de11d79d49521d39a98a56d3f5ea35293",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "DuskMid_PastMarket",
+      "wire_position": [
+        -149.5800018310547,
+        101.07434677735229,
+        -174.02000427246094
+      ],
+      "wire_position_float32": [
+        -149.5800018310547,
+        101.07434844970703,
+        -174.02000427246094
+      ]
+    },
+    "DuskOasis": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -36.12913484618605,
+        142.3057632719606,
+        172.12077900729474
+      ],
+      "heading": 0.0,
+      "map_id": 170656205,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "cb5bede50aaf5dbc35c96e1d42f3c57bd9f245544a79ef064881328f9d4d97e7",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/DuskOasis/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "1f37c627d0fde8f87ebbe77b22812802d0457fdaa5b225e719fb095f134c0174",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "DuskOasis",
+      "wire_position": [
+        -36.12913484618605,
+        142.8057632719606,
+        172.12077900729474
+      ],
+      "wire_position_float32": [
+        -36.12913513183594,
+        142.80577087402344,
+        172.1207733154297
+      ]
+    },
+    "DuskStart": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -69.85113525390625,
+        63.551727294921875,
+        -766.78955078125
+      ],
+      "heading": 0.0,
+      "map_id": 817373972,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "fced60c0b003e9e45b47717a013a1721265b21fd40312110adc7dee1ae50ab7d",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/DuskStart/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "31545f7cde125c073ec61f1ce9e4acb9733c5516a6015f827672514d81b2e6de",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "DuskStart",
+      "wire_position": [
+        -69.85113525390625,
+        64.05172729492188,
+        -766.78955078125
+      ],
+      "wire_position_float32": [
+        -69.85113525390625,
+        64.05172729492188,
+        -766.78955078125
+      ]
+    },
+    "Dusk_CrabField": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -55.32608801121202,
+        26.09480630509309,
+        524.7531142853251
+      ],
+      "heading": 1.3259750709013751,
+      "map_id": 2650921869,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "619b762ac28dd6af823e83760dc75112a8d142ac2f105967c73bc05c72e2b1f9",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dusk_CrabField/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "bc47ebcd42405ad88708ba5ccb2c01b074300684d0b30da7f75d65f9c234bbf2",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dusk_CrabField",
+      "wire_position": [
+        -55.32608801121202,
+        26.59480630509309,
+        524.7531142853251
+      ],
+      "wire_position_float32": [
+        -55.326087951660156,
+        26.594806671142578,
+        524.7531127929688
+      ]
+    },
+    "Dusk_HiddenTemple": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -0.019999999552965164,
+        33.296573269438795,
+        -8.086000442504883
+      ],
+      "heading": 0.0,
+      "map_id": 1152668600,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "83747a0192aafeb2481031fbebfbb661ade72714ba5491f1c1ead21b3bc1b14b",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dusk_HiddenTemple/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "4ae332d7aecc1873ad608ddc34d14f4133d6cfbab28500fd66274369a20ce085",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dusk_HiddenTemple",
+      "wire_position": [
+        -0.019999999552965164,
+        33.796573269438795,
+        -8.086000442504883
+      ],
+      "wire_position_float32": [
+        -0.019999999552965164,
+        33.796573638916016,
+        -8.086000442504883
+      ]
+    },
+    "Dusk_PearlIsland": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -19.920000076293945,
+        4.1250726909224475,
+        176.4600067138672
+      ],
+      "heading": 0.0,
+      "map_id": 607516458,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "6ca0aa7597f2d18684451b99faa1f59764177c2162c3631aeff1a99580c18087",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dusk_PearlIsland/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "528946fb18326f53a085a7db74a1e695d3338b585edbdd28e1dcb26fd8764cae",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dusk_PearlIsland",
+      "wire_position": [
+        -19.920000076293945,
+        4.6250726909224475,
+        176.4600067138672
+      ],
+      "wire_position_float32": [
+        -19.920000076293945,
+        4.625072479248047,
+        176.4600067138672
+      ]
+    },
+    "Dusk_PearlSea": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        5.986197713071057,
+        -27.22645991448267,
+        15.37205051432754
+      ],
+      "heading": 0.0,
+      "map_id": 1058995818,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "6fdddd46e7695eb9b9e7ec5578c907d84d974be61458b6c542f56d7f48af291b",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dusk_PearlSea/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "21e768f8d95ed133812f5420ace68555e489ead54029001a44475d08643363f5",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dusk_PearlSea",
+      "wire_position": [
+        5.986197713071057,
+        -26.72645991448267,
+        15.37205051432754
+      ],
+      "wire_position_float32": [
+        5.9861979484558105,
+        -26.726459503173828,
+        15.372050285339355
+      ]
+    },
+    "Dusk_Triangle": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        197.83192519270398,
+        0.9428189233153716,
+        0.7865888472601554
+      ],
+      "heading": 0.0,
+      "map_id": 4070111637,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "63f6545612816e8b9430bd3a14882cd16d4a70ca8ce777b11124cf50407127b3",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dusk_Triangle/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "d28e82476318709c35be1ad0e737f490d7832e42e835aac795aa9a612b7406cd",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dusk_Triangle",
+      "wire_position": [
+        197.83192519270398,
+        1.4428189233153716,
+        0.7865888472601554
+      ],
+      "wire_position_float32": [
+        197.83192443847656,
+        1.4428188800811768,
+        0.7865888476371765
+      ]
+    },
+    "Dusk_TriangleEnd": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -2.068766871080627,
+        -27.165984224947266,
+        7.496165350866562
+      ],
+      "heading": 0.0,
+      "map_id": 3516048122,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "93820df7163fc9eadf7882b18ad15981db338bf533e14de81a9d34f747b38d7a",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Dusk_TriangleEnd/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "11a110983d6466e6ef4402a9632eda56649c40d3dcaa0581dee4ea45761401ac",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Dusk_TriangleEnd",
+      "wire_position": [
+        -2.068766871080627,
+        -26.665984224947266,
+        7.496165350866562
+      ],
+      "wire_position_float32": [
+        -2.0687668323516846,
+        -26.665985107421875,
+        7.4961652755737305
+      ]
+    },
+    "Event_Arr_ExhaleInhale": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        1.685960054397583,
+        -0.08171384710305249,
+        8.142401695251465
+      ],
+      "heading": 0.0,
+      "map_id": 2779731386,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "fe436a61a68dfcc926a67638bc9d25d747ccae9b9cb5477ab8a08546222ce532",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_Arr_ExhaleInhale/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "aeb1f92e80cc87a6f0b36d4afd68337adf255668e01a9c257806db6464ca5f86",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_Arr_ExhaleInhale",
+      "wire_position": [
+        1.685960054397583,
+        0.4182861528969475,
+        8.142401695251465
+      ],
+      "wire_position_float32": [
+        1.685960054397583,
+        0.41828614473342896,
+        8.142401695251465
+      ]
+    },
+    "Event_Arr_EyesOfAChild": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        370.622178550557,
+        7.7527055005550665,
+        -497.05094498299184
+      ],
+      "heading": 0.0,
+      "map_id": 47024056,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "22baee7135ced6c40800f80fc01295890aa0e76ee5a46263d8c8d65456b1edeb",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_Arr_EyesOfAChild/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "36622958364b1fc95694832f3bcfc8decec6879a75aac51be34a9440e7c80381",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_Arr_EyesOfAChild",
+      "wire_position": [
+        370.622178550557,
+        8.252705500555066,
+        -497.05094498299184
+      ],
+      "wire_position_float32": [
+        370.6221923828125,
+        8.252705574035645,
+        -497.0509338378906
+      ]
+    },
+    "Event_Arr_Runaway": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        69.14615013778165,
+        34.53690543679079,
+        358.4789232299349
+      ],
+      "heading": 0.0,
+      "map_id": 4011385311,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "17dde896a2084d8d74cebfff5b52bd22c1d9ce731c0f95698942e4f5ac2ab377",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_Arr_Runaway/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "8703aaa5dbe25bcfa2f089e1386d733caf0ea7bbff8b788cb4b2b4664cc6bbba",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_Arr_Runaway",
+      "wire_position": [
+        69.14615013778165,
+        35.03690543679079,
+        358.4789232299349
+      ],
+      "wire_position_float32": [
+        69.14614868164062,
+        35.03690719604492,
+        358.4789123535156
+      ]
+    },
+    "Event_Arr_SoftInside": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        96.51222010884348,
+        92.70494654256578,
+        -265.9016081447563
+      ],
+      "heading": 0.0,
+      "map_id": 1661095040,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "459a3594f4380ea2b5d04691b101b781d75e59b155ce49d1877fb887ee471a73",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_Arr_SoftInside/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "00ec0b15017fed64c0c0c5a4b411e439d55b0102adb8de0ff1a817fc6ed31c61",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_Arr_SoftInside",
+      "wire_position": [
+        96.51222010884348,
+        93.20494654256578,
+        -265.9016081447563
+      ],
+      "wire_position_float32": [
+        96.51222229003906,
+        93.20494842529297,
+        -265.901611328125
+      ]
+    },
+    "Event_Arr_TheSeed": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -264.4800611976435,
+        87.49884002955487,
+        -368.8339808537059
+      ],
+      "heading": 0.0,
+      "map_id": 2093785354,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "67c7d3b66153061d4532ebcb4325c71a592d226a8d2a7f3d064d8a64477c55e8",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_Arr_TheSeed/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "87f1700e5d6b99d63a95c95e9a9e1bc32b07650a76d4a2f5dabf7ab8e773f40a",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_Arr_TheSeed",
+      "wire_position": [
+        -264.4800611976435,
+        87.99884002955487,
+        -368.8339808537059
+      ],
+      "wire_position_float32": [
+        -264.4800720214844,
+        87.99884033203125,
+        -368.833984375
+      ]
+    },
+    "Event_Arr_Warrior": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -225.73384683979137,
+        394.56508490303827,
+        -1855.5885267538983
+      ],
+      "heading": 0.0,
+      "map_id": 3530028462,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "93a0d6769b192add911dc290f9f24209e667f9ee33c27e43556b9e48eb5dd32d",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_Arr_Warrior/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "1baa50ec4f2f262f221fd072db8d505aa221e37dad31b6760fec22f945d85ea6",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_Arr_Warrior",
+      "wire_position": [
+        -225.73384683979137,
+        395.06508490303827,
+        -1855.5885267538983
+      ],
+      "wire_position_float32": [
+        -225.7338409423828,
+        395.0650939941406,
+        -1855.5885009765625
+      ]
+    },
+    "Event_Cinema": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        55.17647171020508,
+        6.471503734588623,
+        -94.79812622070312
+      ],
+      "heading": 0.0,
+      "map_id": 417578099,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "489c64a32ac2fe14f2acfcbad709718c5d64561eb8e042cb886d0d3e756084bb",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_Cinema/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "57232c7d45ec260a5f53db59a104334f8c881ac4a3417178e87bf95f36291bdc",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_Cinema",
+      "wire_position": [
+        55.17647171020508,
+        6.971503734588623,
+        -94.79812622070312
+      ],
+      "wire_position_float32": [
+        55.17647171020508,
+        6.971503734588623,
+        -94.79812622070312
+      ]
+    },
+    "Event_DaysOfMischief": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        109.3604965209961,
+        28.5214078996229,
+        9.817602157592773
+      ],
+      "heading": 0.4768397643894289,
+      "map_id": 3082753918,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "52e21b06e9a4d7f08c3bf5aa1ff64a034b9b6b9799346d0d0170f0f34b60ea6d",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_DaysOfMischief/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "a72f2a5c973ce27ba39ab5c661baea36f61ec7a14f5613cfa78377a72515c405",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_DaysOfMischief",
+      "wire_position": [
+        109.3604965209961,
+        29.0214078996229,
+        9.817602157592773
+      ],
+      "wire_position_float32": [
+        109.3604965209961,
+        29.021408081054688,
+        9.817602157592773
+      ]
+    },
+    "Event_DaysOfMischief_Escape": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        0.18002809584140778,
+        0.9999995231628418,
+        9.231850624084473
+      ],
+      "heading": 0.0,
+      "map_id": 2418094228,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "bb82fa77f21adf3d6097d351661046cefc70ba65d9a5ec02ef6e852298e75fcf",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed",
+          "rebuilt_position_differs"
+        ],
+        "round5_comparison": "different_keep_live_pending_review",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_DaysOfMischief_Escape/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "e8585de0ed1b1b18eb6f93940509d50c60a38d280b5d4ba40e06cc73e5614007",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_DaysOfMischief_Escape",
+      "wire_position": [
+        0.18002809584140778,
+        1.4999995231628418,
+        9.231850624084473
+      ],
+      "wire_position_float32": [
+        0.18002809584140778,
+        1.4999995231628418,
+        9.231850624084473
+      ]
+    },
+    "Event_DaysOfMoonlight_HugeMoon": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        0.3251632476964428,
+        0.07691603899002253,
+        -0.4133576876653011
+      ],
+      "heading": 10.0,
+      "map_id": 3452301396,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "25090b9c82a0be0dadd8367d3c8fa5b7ee70878564cc94e9d1bf4b0514e67118",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_DaysOfMoonlight_HugeMoon/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "fa48ee71d2379b4880a2b2caef21213e7ec88cee3f1ba2acb509207d9a5e0243",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_DaysOfMoonlight_HugeMoon",
+      "wire_position": [
+        0.3251632476964428,
+        0.5769160389900225,
+        -0.4133576876653011
+      ],
+      "wire_position_float32": [
+        0.32516324520111084,
+        0.5769160389900208,
+        -0.413357675075531
+      ]
+    },
+    "Event_HidenSeek_SnowVillage": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -10.920000076293945,
+        323.2145180243805,
+        17.06999969482422
+      ],
+      "heading": 0.0,
+      "map_id": 3530471012,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "dc409dca28945a7dbfe77c6bb0c2de0b4cbac8a2ff01252d594ed52132df81c9",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_HidenSeek_SnowVillage/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "8f9d8c030c148120bffc891eacdf28a7b200b06a586b82a89a139cb40a2e51ce",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_HidenSeek_SnowVillage",
+      "wire_position": [
+        -10.920000076293945,
+        323.7145180243805,
+        17.06999969482422
+      ],
+      "wire_position_float32": [
+        -10.920000076293945,
+        323.7145080566406,
+        17.06999969482422
+      ]
+    },
+    "Event_Personality": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        0.0,
+        0.0,
+        -205.3000030517578
+      ],
+      "heading": 0.0,
+      "map_id": 2920756220,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "8744a11f4f4ead45bff087cfdaece03c58e20515e903fb73fe7c50d06b9eed84",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed",
+          "rebuilt_position_differs"
+        ],
+        "round5_comparison": "different_keep_live_pending_review",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_Personality/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "de0921ac83992007a24e865196f10dce32f067e1991cc64cdc58adcbb83c1da7",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_Personality",
+      "wire_position": [
+        0.0,
+        0.5,
+        -205.3000030517578
+      ],
+      "wire_position_float32": [
+        0.0,
+        0.5,
+        -205.3000030517578
+      ]
+    },
+    "Event_WerewolfGame": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        28.963739773983978,
+        1.4100008010864258,
+        6.3369455519768785
+      ],
+      "heading": 0.0,
+      "map_id": 1737684623,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "57f95a2f41ba3e9e935ffd707b7df40a4f9f7a2c6769218bd29da356fc465381",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Event_WerewolfGame/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "c35b0286b394101098b203609efac74abf7edbacbba31dd9a88baafb7592ed66",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Event_WerewolfGame",
+      "wire_position": [
+        28.963739773983978,
+        1.9100008010864258,
+        6.3369455519768785
+      ],
+      "wire_position_float32": [
+        28.9637393951416,
+        1.9100008010864258,
+        6.336945533752441
+      ]
+    },
+    "MainStreet": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        69.78988647460938,
+        217.46286010742188,
+        -135.61891174316406
+      ],
+      "heading": 0.0,
+      "map_id": 1509719447,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "31944d55316d6c39faf8250f6409ea28ad9edc0126052887f2d310a38113f761",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreet/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "496fc9f6ce76ba4854809adbdc46567e8f5e9045372ea75d741aaa30d04b670a",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreet",
+      "wire_position": [
+        69.78988647460938,
+        217.96286010742188,
+        -135.61891174316406
+      ],
+      "wire_position_float32": [
+        69.78988647460938,
+        217.96286010742188,
+        -135.61891174316406
+      ]
+    },
+    "MainStreetFlyingIntro": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        254.38364478362988,
+        3.501166902929242,
+        -483.1505729589608
+      ],
+      "heading": 0.0,
+      "map_id": 1761965310,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "ff123a827305e9603969f630ad680dae81cca4446d5616fde4cff4e8b7244c90",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreetFlyingIntro/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "174dafb729858900df0ec81844c0c8a666fa25141f72c1d17ae6ccda9e9745e6",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreetFlyingIntro",
+      "wire_position": [
+        254.38364478362988,
+        4.001166902929242,
+        -483.1505729589608
+      ],
+      "wire_position_float32": [
+        254.38365173339844,
+        4.001166820526123,
+        -483.15057373046875
+      ]
+    },
+    "MainStreet_Apartment": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        6.05752670262979,
+        200.08556310361251,
+        -2.5033377507463594
+      ],
+      "heading": 0.0,
+      "map_id": 3905084854,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "ec81a12dfc82dd42293a04f604ea167a8a6d562957a63865ba0270bf827e3951",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreet_Apartment/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "ce5e219c9896f2dc72858e29050d4deb5b3ed387f708a6c61d2a8438ada40b88",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreet_Apartment",
+      "wire_position": [
+        6.05752670262979,
+        200.58556310361251,
+        -2.5033377507463594
+      ],
+      "wire_position_float32": [
+        6.057526588439941,
+        200.58555603027344,
+        -2.503337860107422
+      ]
+    },
+    "MainStreet_Cafe": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        18.334760665893555,
+        216.58509826660156,
+        -59.2760009765625
+      ],
+      "heading": 1.2352495538817,
+      "map_id": 1444818677,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "b725797063d341d784ebca42921ce141c8b9ea8e7e9af2f22080ff2edbeec0e4",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreet_Cafe/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "ec0cd496ce609869d75586628ae9d2d21a15aecd0b9d4048bdd24a3caf472e76",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreet_Cafe",
+      "wire_position": [
+        18.334760665893555,
+        217.08509826660156,
+        -59.2760009765625
+      ],
+      "wire_position_float32": [
+        18.334760665893555,
+        217.08509826660156,
+        -59.2760009765625
+      ]
+    },
+    "MainStreet_Cafe_Wonderland": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        83.38420546595921,
+        45.5890007019043,
+        402.7576558603448
+      ],
+      "heading": 0.0,
+      "map_id": 1104763408,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "e05f3fd2e866da9391ec5eb5cb4972a035401bbf27369ebea868af079b1886a2",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreet_Cafe_Wonderland/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "f906603412c2f6eccc1eb037f4d096c09a43718615c5b2a37a838aac97e87c56",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreet_Cafe_Wonderland",
+      "wire_position": [
+        83.38420546595921,
+        46.0890007019043,
+        402.7576558603448
+      ],
+      "wire_position_float32": [
+        83.38420867919922,
+        46.0890007019043,
+        402.7576599121094
+      ]
+    },
+    "MainStreet_ConcertHall": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -7.553431596637852,
+        70.41994120586925,
+        -1.4768817438507647
+      ],
+      "heading": 0.0,
+      "map_id": 1559613961,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "d57fcbbf3f12e496dece4c21bb0589f0a43c91643a8c8eff37d8cabd339680a3",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreet_ConcertHall/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "f17906020f0ae903fb92cc0401c69085b88990c022e1a979cf8594beadf16f81",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreet_ConcertHall",
+      "wire_position": [
+        -7.553431596637852,
+        70.91994120586925,
+        -1.4768817438507647
+      ],
+      "wire_position_float32": [
+        -7.553431510925293,
+        70.9199447631836,
+        -1.476881742477417
+      ]
+    },
+    "MainStreet_FunArmada": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -16.8039608001709,
+        524.309600537684,
+        -14.016980171203613
+      ],
+      "heading": 0.0,
+      "map_id": 3743646255,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "107d80c521b39a12c2b04957a62b694a9e22eae9fb8159b604b4ce3614afe581",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreet_FunArmada/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "f1e85a89b625ed8b25b1ecf42064b8220123bef2d67ed8740a82109420e40586",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreet_FunArmada",
+      "wire_position": [
+        -16.8039608001709,
+        524.809600537684,
+        -14.016980171203613
+      ],
+      "wire_position_float32": [
+        -16.8039608001709,
+        524.8095703125,
+        -14.016980171203613
+      ]
+    },
+    "MainStreet_ShopOutfits": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        51.10749087149718,
+        217.4596051554086,
+        -75.6082466283987
+      ],
+      "heading": -2.1559013333336843,
+      "map_id": 1563891948,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "166af9b1dbb6dc826fe034077355fce97b39e327597ae4c9c2640532af47c026",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreet_ShopOutfits/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "95b124a8d8781c5b7c98f9b2e4ddc4d6416ad4e10aea864d4a2d30c2d5bfdbb8",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreet_ShopOutfits",
+      "wire_position": [
+        51.10749087149718,
+        217.9596051554086,
+        -75.6082466283987
+      ],
+      "wire_position_float32": [
+        51.10749053955078,
+        217.95960998535156,
+        -75.60824584960938
+      ]
+    },
+    "MainStreet_ShopProps": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        5.247905124687337,
+        215.1419219970703,
+        1.400919222215982
+      ],
+      "heading": 0.0,
+      "map_id": 372393162,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "565ac1bea35aa5bd4c8ae135d7224ad56f9305b5da518309a904f4fda0129446",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "rebuilt_position_differs"
+        ],
+        "round5_comparison": "different_keep_live_pending_review",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreet_ShopProps/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "c80a3708287433c374aa38f2ba4d3426de0b3f8bebaecddbe1651bba345e571b",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreet_ShopProps",
+      "wire_position": [
+        5.247905124687337,
+        215.6419219970703,
+        1.400919222215982
+      ],
+      "wire_position_float32": [
+        5.247905254364014,
+        215.6419219970703,
+        1.4009191989898682
+      ]
+    },
+    "MainStreet_ShopSpells": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        30.415711817691054,
+        215.72742716975503,
+        -102.31625843875031
+      ],
+      "heading": 2.2997577047088864,
+      "map_id": 4044469303,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "e0973f2ca260a63beea9747856399ad141779c1f5c2fee4491b35f1b190ad44b",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreet_ShopSpells/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "f2459196544bcb29d8939a076705cad8c26250cc753fc5f0ce7a8ede0be4b04b",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreet_ShopSpells",
+      "wire_position": [
+        30.415711817691054,
+        216.22742716975503,
+        -102.31625843875031
+      ],
+      "wire_position_float32": [
+        30.415712356567383,
+        216.22743225097656,
+        -102.3162612915039
+      ]
+    },
+    "MainStreet_Soundbath": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        190.80999755859375,
+        2.759448887434073,
+        -246.8800048828125
+      ],
+      "heading": 0.0,
+      "map_id": 3368878998,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "f221590b6000b0273c8726e57f6914359ecbb87aee98482fdd53499a2ffef07c",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreet_Soundbath/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "54a949267fd37fa9a2af7bc311ebf643346c6a93a1ad48070e8e26121248dbab",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreet_Soundbath",
+      "wire_position": [
+        190.80999755859375,
+        3.259448887434073,
+        -246.8800048828125
+      ],
+      "wire_position_float32": [
+        190.80999755859375,
+        3.259449005126953,
+        -246.8800048828125
+      ]
+    },
+    "MainStreet_StorySpace": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        0.0,
+        0.0,
+        18.0
+      ],
+      "heading": 0.0,
+      "map_id": 1936276829,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "5a3143fef865db54a22529b66c364a2f46c3c90161d3b500922f9a2802b7835c",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/MainStreet_StorySpace/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "ca4544978a6ca516acd7c7b1ec647c05e73eb505c211fa4d1309dd28102a70e6",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "MainStreet_StorySpace",
+      "wire_position": [
+        0.0,
+        0.5,
+        18.0
+      ],
+      "wire_position_float32": [
+        0.0,
+        0.5,
+        18.0
+      ]
+    },
+    "Nest_Night_GO_Town": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        241.9967041015625,
+        1.8427703380584717,
+        -20.685230255126953
+      ],
+      "heading": 0.0,
+      "map_id": 1274288158,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "dab3d50254a6c998bc4e0ca2a89c151125a21b3805eaab070220c50acf566c45",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Nest_Night_GO_Town/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "c9fc82b87be6437ca73263bff670d736422f68f13825c019282d4760749cb36b",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Nest_Night_GO_Town",
+      "wire_position": [
+        241.9967041015625,
+        2.3427703380584717,
+        -20.685230255126953
+      ],
+      "wire_position_float32": [
+        241.9967041015625,
+        2.3427703380584717,
+        -20.685230255126953
+      ]
+    },
+    "Night": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        0.12442608922719955,
+        31.734580993652344,
+        -93.0902328491211
+      ],
+      "heading": 0.0,
+      "map_id": 2358907137,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "a361d53b02403cda4b7b60538068fe3a6156fc2381afbdf939a0926655bbfe39",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "eb09c61f6ade4c9e8ad3d537ca0de0fa368dfa88778bce612142dbd15ebae067",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night",
+      "wire_position": [
+        0.12442608922719955,
+        32.234580993652344,
+        -93.0902328491211
+      ],
+      "wire_position_float32": [
+        0.12442608922719955,
+        32.234580993652344,
+        -93.0902328491211
+      ]
+    },
+    "Night2": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        0.7807210476658213,
+        293.9196464793559,
+        3.9820796762463573
+      ],
+      "heading": 0.0,
+      "map_id": 2307461961,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "67a7a61a65d6fa19bd2327866523b79fe3b9f83ab287ea3b604a81bd446d782b",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night2/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "bb845a30ef660f85751060433f814d56a9a875267d51575b389be3a9b09e340e",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night2",
+      "wire_position": [
+        0.7807210476658213,
+        294.4196464793559,
+        3.9820796762463573
+      ],
+      "wire_position_float32": [
+        0.7807210683822632,
+        294.4196472167969,
+        3.9820797443389893
+      ]
+    },
+    "NightArchive": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        36.152418518066405,
+        541.2593140505402,
+        27.741891860961914
+      ],
+      "heading": 270.0,
+      "map_id": 2518601,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "6bbca3fd972d013ec8a25e1a0744dd38e11a083b1b7e96642bcbfa199d9d6f2e",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/NightArchive/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "f0678d21d67d953b81546d3985bdf0356274fc5adb9252a59589ab7d36ac0d9a",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "NightArchive",
+      "wire_position": [
+        36.152418518066405,
+        541.7593140505402,
+        27.741891860961914
+      ],
+      "wire_position_float32": [
+        36.15242004394531,
+        541.7593383789062,
+        27.741891860961914
+      ]
+    },
+    "NightDesert": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        51.899513244628906,
+        17.035594566309296,
+        211.7886962890625
+      ],
+      "heading": 0.0,
+      "map_id": 2060214456,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "a6767c5c1cdb75c68c00270d9eda04bf0a8c5b135e0d4365137e01c55a39c2ea",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/NightDesert/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "4856a410209afddb72276bf70ddc2159a68eccbccf9e79a93235cc62467831c5",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "NightDesert",
+      "wire_position": [
+        51.899513244628906,
+        17.535594566309296,
+        211.7886962890625
+      ],
+      "wire_position_float32": [
+        51.899513244628906,
+        17.535594940185547,
+        211.7886962890625
+      ]
+    },
+    "NightDesert_Beach": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        560.2181112723734,
+        0.498818037337486,
+        596.4812354116553
+      ],
+      "heading": 0.0,
+      "map_id": 3051518728,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "94013f8508915dbc9f9c0dd1830d4468a52e7110bb2d6c300875edd81dc0654d",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/NightDesert_Beach/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "9f6420f521330d60619b8de9c6a1ad536daa21cf75962f8827fefd829cbe6fb5",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "NightDesert_Beach",
+      "wire_position": [
+        560.2181112723734,
+        0.998818037337486,
+        596.4812354116553
+      ],
+      "wire_position_float32": [
+        560.2181396484375,
+        0.998818039894104,
+        596.4812622070312
+      ]
+    },
+    "NightDesert_Planets": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        140.7658521901023,
+        573.3439750064551,
+        -440.5952938628556
+      ],
+      "heading": 0.0,
+      "map_id": 2824771136,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "810d7e7359755c2ba093c5c388d7a0042188a124430a581b153215363e6a9546",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/NightDesert_Planets/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "87bdf8026bfd1891e8dbafd047b35f0150d104a9e5536b73c39af65d2d9f24bd",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "NightDesert_Planets",
+      "wire_position": [
+        140.7658521901023,
+        573.8439750064551,
+        -440.5952938628556
+      ],
+      "wire_position_float32": [
+        140.76585388183594,
+        573.843994140625,
+        -440.5953063964844
+      ]
+    },
+    "NightEnd": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        69.99897121035639,
+        229.6477150300334,
+        -227.04360549513507
+      ],
+      "heading": 0.0,
+      "map_id": 2267185542,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "61f321e171675b0386d487c71cefa5aabf6c16948eaaf4d805ecd753c094c2c6",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/NightEnd/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "d8f5d07da86820d75e06f7cb5c1f8066faf1145f10e49416f282cd48f43696b5",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "NightEnd",
+      "wire_position": [
+        69.99897121035639,
+        230.1477150300334,
+        -227.04360549513507
+      ],
+      "wire_position_float32": [
+        69.99897003173828,
+        230.14772033691406,
+        -227.04360961914062
+      ]
+    },
+    "Night_GO_City": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -36.39585876464844,
+        296.57164952017797,
+        62.245121002197266
+      ],
+      "heading": 0.0,
+      "map_id": 2458626594,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "976905d97a9a13db0f0bc5220d33f5d0480f32d2e902de5091ce43aec4fcb40a",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_GO_City/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "019674b68f7574539864a1df6799703dc8a76d548ee485179fc04600cadb0200",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_GO_City",
+      "wire_position": [
+        -36.39585876464844,
+        297.07164952017797,
+        62.245121002197266
+      ],
+      "wire_position_float32": [
+        -36.39585876464844,
+        297.0716552734375,
+        62.245121002197266
+      ]
+    },
+    "Night_GO_Farm": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        86.835693359375,
+        301.97316466645066,
+        3.050524950027466
+      ],
+      "heading": 0.0,
+      "map_id": 2611321369,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "fb7ea056ef10fc90a4856054113d07bede24803f4c3401091a56e1a5d6ab6ec3",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_GO_Farm/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "831f7271b85ce262b8b05e55b2d7f4c6aae28b95ffa02564d7e2358e89549c3e",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_GO_Farm",
+      "wire_position": [
+        86.835693359375,
+        302.47316466645066,
+        3.050524950027466
+      ],
+      "wire_position_float32": [
+        86.835693359375,
+        302.4731750488281,
+        3.050524950027466
+      ]
+    },
+    "Night_GO_Field": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -37.119998931884766,
+        5.7651120353158385,
+        3939.52001953125
+      ],
+      "heading": 0.0,
+      "map_id": 1665365959,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "53277ee24c210830cadab2afa913f6465dda0421fc407a1ebfaffa52eac60977",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_GO_Field/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "179d529500055420e15425beee59ff7f68da5279ccebd5d136609593012b5ac3",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_GO_Field",
+      "wire_position": [
+        -37.119998931884766,
+        6.2651120353158385,
+        3939.52001953125
+      ],
+      "wire_position_float32": [
+        -37.119998931884766,
+        6.265111923217773,
+        3939.52001953125
+      ]
+    },
+    "Night_GO_Gallery": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        213.11090087890625,
+        2.9747750759124756,
+        -176.84390258789062
+      ],
+      "heading": 0.0,
+      "map_id": 98108829,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "625d074dff0bee0e3c33ea07a4680d82292be3d8915a774f2d9ca0cae2a012e9",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_GO_Gallery/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "0021f126d551539052e7d0e56f1af25886ebccca7faaeec0ce65a63dc8ed9871",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_GO_Gallery",
+      "wire_position": [
+        213.11090087890625,
+        3.4747750759124756,
+        -176.84390258789062
+      ],
+      "wire_position_float32": [
+        213.11090087890625,
+        3.4747750759124756,
+        -176.84390258789062
+      ]
+    },
+    "Night_GO_Island": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        2.508997917175293,
+        302.1140255346392,
+        1.4428529739379883
+      ],
+      "heading": 0.0,
+      "map_id": 996052172,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "2bf49e2bba441c1415021e3b6d2845e94375c69254fbcac926abe203f7911096",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_GO_Island/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "f18a6e3ccf3bc935ef6d64e69987086bab59d3e9fa60308ba5e88c496d901a76",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_GO_Island",
+      "wire_position": [
+        2.508997917175293,
+        302.6140255346392,
+        1.4428529739379883
+      ],
+      "wire_position_float32": [
+        2.508997917175293,
+        302.614013671875,
+        1.4428529739379883
+      ]
+    },
+    "Night_GO_Town": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        253.91200256347656,
+        1.678948186780612,
+        -41.448001861572266
+      ],
+      "heading": 0.0,
+      "map_id": 3092325157,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "24100a50a1199742c7ded0650fb971c4d0a37a589884121a3dddf3c820488a51",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_GO_Town/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "c7c7d346fbda5e4eba697e1b00d0f3e7edd84e863aabfd93a3a54981c684545f",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_GO_Town",
+      "wire_position": [
+        253.91200256347656,
+        2.178948186780612,
+        -41.448001861572266
+      ],
+      "wire_position_float32": [
+        253.91200256347656,
+        2.178948163986206,
+        -41.448001861572266
+      ]
+    },
+    "Night_GO_Tree": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        323.3102111816406,
+        584.2128234833954,
+        152.68870544433594
+      ],
+      "heading": 0.0,
+      "map_id": 4023907509,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "bbde77801976222d79b67d47a29b6b468682386f8ae0e3d7eb7b441edc4d9af2",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_GO_Tree/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "a585e3256cade0ef843332bc46eee271bebdf279e6ad3c134ff0977180ce971d",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_GO_Tree",
+      "wire_position": [
+        323.3102111816406,
+        584.7128234833954,
+        152.68870544433594
+      ],
+      "wire_position_float32": [
+        323.3102111816406,
+        584.7128295898438,
+        152.68870544433594
+      ]
+    },
+    "Night_IPHallway": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -0.9173545972039312,
+        22.884979248046882,
+        6.197249475679929
+      ],
+      "heading": 0.0,
+      "map_id": 530831471,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "a74e7e8e7f0b039f75d873f962c78a277703fd6d2fe04b0473d58c440bc393eb",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_IPHallway/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "917e0095b3f817e0eea046ccd793dfc5ea055ee2a98508b393c8d31b5541a5b6",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_IPHallway",
+      "wire_position": [
+        -0.9173545972039312,
+        23.384979248046882,
+        6.197249475679929
+      ],
+      "wire_position_float32": [
+        -0.9173545837402344,
+        23.384979248046875,
+        6.197249412536621
+      ]
+    },
+    "Night_InfiniteDesert": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        596.9301147460938,
+        53.577526983773424,
+        -78.8485336303711
+      ],
+      "heading": 0.0,
+      "map_id": 214074919,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "88bd5a8549298648dc32d560cb5304bfca52be1d2cfbc3760df7986a1806c67f",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_InfiniteDesert/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "73b90b4a7a019451df0177eb37fa055b8a97490a9860fd239abae90096e69baf",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_InfiniteDesert",
+      "wire_position": [
+        596.9301147460938,
+        54.077526983773424,
+        -78.8485336303711
+      ],
+      "wire_position_float32": [
+        596.9301147460938,
+        54.0775260925293,
+        -78.8485336303711
+      ]
+    },
+    "Night_JarCave": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -104.99880066516329,
+        22.092229175277136,
+        374.8073792500377
+      ],
+      "heading": 0.04996957109774573,
+      "map_id": 3258961934,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "0f07baa344b67989790dc4ced605a0e1df26558e520eee81e8e1cf64cf702582",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_JarCave/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "663787d2cb3e61bc3b533abe946d8e05f3a63980310ae567e8beca29b317cb6f",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_JarCave",
+      "wire_position": [
+        -104.99880066516329,
+        22.592229175277136,
+        374.8073792500377
+      ],
+      "wire_position_float32": [
+        -104.9988021850586,
+        22.59222984313965,
+        374.807373046875
+      ]
+    },
+    "Night_Jumble": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -456.8464053341343,
+        219.05158759389855,
+        -239.29551382681444
+      ],
+      "heading": 70.0,
+      "map_id": 4182564783,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "10146edbc2c4b1971e2dc62ee8accbacf58ec79ae45cfd990266acbf9cf6469c",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_Jumble/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "076704e315bd25843f9e5d23f5c058beac1f2273428b0dee6994104fd446204b",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_Jumble",
+      "wire_position": [
+        -456.8464053341343,
+        219.55158759389855,
+        -239.29551382681444
+      ],
+      "wire_position_float32": [
+        -456.8464050292969,
+        219.5515899658203,
+        -239.29551696777344
+      ]
+    },
+    "Night_PaintedWorld": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -54.24636825039593,
+        382.5787028165135,
+        90.84876165361113
+      ],
+      "heading": 0.0,
+      "map_id": 1694829989,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "a250387af2d354771e99029cf269bc9adbaab73af6bb7138a123cf38015df140",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_PaintedWorld/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "818f514c8a483344bbbee0520e90c11e820aa6d5ab146ea036e63095b741146c",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_PaintedWorld",
+      "wire_position": [
+        -54.24636825039593,
+        383.0787028165135,
+        90.84876165361113
+      ],
+      "wire_position_float32": [
+        -54.246368408203125,
+        383.0787048339844,
+        90.84876251220703
+      ]
+    },
+    "Night_Shelter": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -2.6638779868233664,
+        25.16667727110965,
+        44.47412000421302
+      ],
+      "heading": 0.0,
+      "map_id": 2899790755,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "87ab1c70cd47a06ebb7bbc3635eb558b2adca7a70947542912ba426013c8fe71",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_Shelter/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "8461ed461f0aeb5514463a11890ba3690af38a8f9087de46a31dd30ab932e743",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_Shelter",
+      "wire_position": [
+        -2.6638779868233664,
+        25.66667727110965,
+        44.47412000421302
+      ],
+      "wire_position_float32": [
+        -2.6638779640197754,
+        25.666677474975586,
+        44.47412109375
+      ]
+    },
+    "Night_StoryBook": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        1.3440669775009155,
+        1.410678649567554,
+        7.655934810638428
+      ],
+      "heading": 0.0,
+      "map_id": 3803142938,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "69307e4cc659373fdcc7932a9f5a521703aed97346d1f57d62f4139853f1a141",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_StoryBook/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "9d9513c591e90d212bb1f347c5c4800afd56a834f3b3f96ab3c62c685fb1fd4c",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_StoryBook",
+      "wire_position": [
+        1.3440669775009155,
+        1.910678649567554,
+        7.655934810638428
+      ],
+      "wire_position_float32": [
+        1.3440669775009155,
+        1.9106786251068115,
+        7.655934810638428
+      ]
+    },
+    "Night_ValleyForest": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        2.3015368960704583,
+        17.38303119014552,
+        -12.539899283371655
+      ],
+      "heading": 0.0,
+      "map_id": 1801452336,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "bd4b9e15df57b00afee2fd22253e31051c7a77525f69c1b61e7dc84ad67818dc",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_ValleyForest/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "bd883abd0d4a270fa5c9efb184508ffbfa157273321b47130ae159cbc6002a19",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_ValleyForest",
+      "wire_position": [
+        2.3015368960704583,
+        17.88303119014552,
+        -12.539899283371655
+      ],
+      "wire_position_float32": [
+        2.301536798477173,
+        17.883031845092773,
+        -12.539898872375488
+      ]
+    },
+    "Night_ValleyHouse": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        29.213015037217858,
+        48.0099983215332,
+        -14.037676392556506
+      ],
+      "heading": 355.0,
+      "map_id": 217257707,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "ff7bc0c19698da086615eddc8844daca9ee9f007cca24f3636f7bdb5a9c086e0",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_ValleyHouse/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "afc8c6afa76f18e524c98bc9e1fcbeb09c62850c281b9eae05fa1be52eccfdae",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_ValleyHouse",
+      "wire_position": [
+        29.213015037217858,
+        48.5099983215332,
+        -14.037676392556506
+      ],
+      "wire_position_float32": [
+        29.213014602661133,
+        48.5099983215332,
+        -14.037676811218262
+      ]
+    },
+    "Night_ValleyHouseSky": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        22.885297677536258,
+        108.56952545986871,
+        11.440978301511016
+      ],
+      "heading": 0.0,
+      "map_id": 1185708672,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "004fbb88a1bdaab7b88e92a77c8a61876e2c4109f0cd1eee9f2cecb6fbd07f3d",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_ValleyHouseSky/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "4c344940f4d074c1a2bb19b02e77decd03a50f1c36a857d93415b24577faaaad",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_ValleyHouseSky",
+      "wire_position": [
+        22.885297677536258,
+        109.06952545986871,
+        11.440978301511016
+      ],
+      "wire_position_float32": [
+        22.885297775268555,
+        109.06952667236328,
+        11.440978050231934
+      ]
+    },
+    "Night_Workshop": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -22.322510153078326,
+        78.19464899020737,
+        -5.957877154839039
+      ],
+      "heading": 0.0,
+      "map_id": 3203226771,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "1ea7582a65ae4936ed00ebff252c1d70ef90589635537f93fb6a0a3fa29c223d",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Night_Workshop/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "cce445f0c543634f77845611477ef6e8f7b602b25a5bbd82574d178126d173bf",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Night_Workshop",
+      "wire_position": [
+        -22.322510153078326,
+        78.69464899020737,
+        -5.957877154839039
+      ],
+      "wire_position_float32": [
+        -22.322509765625,
+        78.69464874267578,
+        -5.957877159118652
+      ]
+    },
+    "Nintendo_CandleSpace": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        21.84255027770996,
+        131.16265904373293,
+        -17.687410354614258
+      ],
+      "heading": 0.0,
+      "map_id": 2199862534,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "e6a72028a7f48c26e96f013919d6b263d92bbb76590a79a0160e64dd88f69142",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Nintendo_CandleSpace/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "5c741f5c6d88086f147ac85b4666e1a66a0b794db690b9abf6fa178b3c6faf35",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Nintendo_CandleSpace",
+      "wire_position": [
+        21.84255027770996,
+        131.66265904373293,
+        -17.687410354614258
+      ],
+      "wire_position_float32": [
+        21.84255027770996,
+        131.66265869140625,
+        -17.687410354614258
+      ]
+    },
+    "OrbitEnd": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -0.026561442794017065,
+        0.7270433913159251,
+        0.5763266291870561
+      ],
+      "heading": 0.0,
+      "map_id": 567986524,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "4c78cd6624cb48681eef4e4c5d722d67d1b26eddd59ea075499457cb69a74a5f",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/OrbitEnd/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "f8162192abf96f6b11b7a956fdf47b14796c75f56547c561f3d31bb6ef584b1c",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "OrbitEnd",
+      "wire_position": [
+        -0.026561442794017065,
+        1.227043391315925,
+        0.5763266291870561
+      ],
+      "wire_position_float32": [
+        -0.026561442762613297,
+        1.2270433902740479,
+        0.5763266086578369
+      ]
+    },
+    "OrbitMid": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        166.92077058406932,
+        1487.1262064082719,
+        348.97353012519955
+      ],
+      "heading": 345.0,
+      "map_id": 3437135515,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "f82427ad839c942a8400da71782c26c75e463671f03653371860cb55b32d4264",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/OrbitMid/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "99271fae4bc3de84cdbd2462aed6476be09f576f8b294d141c51f2b2cb8bedd8",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "OrbitMid",
+      "wire_position": [
+        166.92077058406932,
+        1487.6262064082719,
+        348.97353012519955
+      ],
+      "wire_position_float32": [
+        166.9207763671875,
+        1487.626220703125,
+        348.9735412597656
+      ]
+    },
+    "Prairie_ButterflyFields": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        119.0263671875,
+        200.78802490234375,
+        -453.6029357910156
+      ],
+      "heading": 0.0,
+      "map_id": 2477345666,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "7d62a79ce4ed6685442663a8f3c0b330be8266d7ca353c107d9350967788cf9b",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Prairie_ButterflyFields/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "a66ed7fa8fc17fb1f4bf89e4e428223872303c17d0053fbaceb05e2900fae00d",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Prairie_ButterflyFields",
+      "wire_position": [
+        119.0263671875,
+        201.28802490234375,
+        -453.6029357910156
+      ],
+      "wire_position_float32": [
+        119.0263671875,
+        201.28802490234375,
+        -453.6029357910156
+      ]
+    },
+    "Prairie_Cave": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        222.863525390625,
+        173.1460418701172,
+        26.705142974853516
+      ],
+      "heading": 0.0,
+      "map_id": 3244931597,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "9902763038bb8ef56d9c82b5b4f5fe7e3a5f6ffd5cf87d36c9268f97620013b0",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Prairie_Cave/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "a73b4ee26c702f6ef00b6b31e23e419a32dc2b314c48c03c1c53d0d68c4a7f2a",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Prairie_Cave",
+      "wire_position": [
+        222.863525390625,
+        173.6460418701172,
+        26.705142974853516
+      ],
+      "wire_position_float32": [
+        222.863525390625,
+        173.6460418701172,
+        26.705142974853516
+      ]
+    },
+    "Prairie_Island": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        267.27130126953125,
+        172.1520538330078,
+        8.560437202453613
+      ],
+      "heading": 0.0,
+      "map_id": 3057325709,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "8612a76c15134b9e9217bcc46513fe9f2671c1c3cf1a61c7e008927328946c01",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Prairie_Island/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "10912a82b81ada9b4e5054251ed072d16352e1bc1594d00a59e86adcba221357",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Prairie_Island",
+      "wire_position": [
+        267.27130126953125,
+        172.6520538330078,
+        8.560437202453613
+      ],
+      "wire_position_float32": [
+        267.27130126953125,
+        172.6520538330078,
+        8.560437202453613
+      ]
+    },
+    "Prairie_NestAndKeeper": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -73.61141967773438,
+        164.15701293945312,
+        46.19764709472656
+      ],
+      "heading": 0.0,
+      "map_id": 312004957,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "96625831f34b0ef7a6f9a1ccd91a637a2d0406dd8496025f321a2585acce6aa0",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Prairie_NestAndKeeper/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "44d36dcb2e26c392e5191a3d7d1fcf71055909de517efcfd047fd6120dfbe0e4",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Prairie_NestAndKeeper",
+      "wire_position": [
+        -73.61141967773438,
+        164.65701293945312,
+        46.19764709472656
+      ],
+      "wire_position_float32": [
+        -73.61141967773438,
+        164.65701293945312,
+        46.19764709472656
+      ]
+    },
+    "Prairie_Village": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        30.711673736572266,
+        193.4948272705078,
+        191.10047912597656
+      ],
+      "heading": 0.0,
+      "map_id": 2350532176,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "0cc0e007fb67d5c84d41a0ee60c28df3e90dd9703ce0effe4a08a217a7183812",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Prairie_Village/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "75bde0b0c96a47bdf70e6d1b1628cfc35ed405533c2a6f515a94e83ef6682f85",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Prairie_Village",
+      "wire_position": [
+        30.711673736572266,
+        193.9948272705078,
+        191.10047912597656
+      ],
+      "wire_position_float32": [
+        30.711673736572266,
+        193.9948272705078,
+        191.10047912597656
+      ]
+    },
+    "Prairie_WildLifePark": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        73.51470476137959,
+        232.37505896339349,
+        -36.52756392463369
+      ],
+      "heading": 0.0,
+      "map_id": 3429122502,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "1a97b752589733126b6494a3f4fca1b0b41aec7666f1717da39cb40ba2aa07d5",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Prairie_WildLifePark/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "b3c58b060bce5f721d2cdd9884a74a5ff64a4a6329e5962d7a6bdcc2a22bb8e7",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Prairie_WildLifePark",
+      "wire_position": [
+        73.51470476137959,
+        232.87505896339349,
+        -36.52756392463369
+      ],
+      "wire_position_float32": [
+        73.51470184326172,
+        232.87506103515625,
+        -36.527565002441406
+      ]
+    },
+    "Rain": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        149.357666015625,
+        219.82162475585938,
+        -637.1853637695312
+      ],
+      "heading": 0.0,
+      "map_id": 164626931,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "14ed7602a75be106ef0db3d2f6ecea9b747f1fed3b7a69b8e83a971a61e62819",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Rain/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "1c97193a953a6d40219f183215b88bce59a4bb3273020c0c8253630dece930ca",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Rain",
+      "wire_position": [
+        149.357666015625,
+        220.32162475585938,
+        -637.1853637695312
+      ],
+      "wire_position_float32": [
+        149.357666015625,
+        220.32162475585938,
+        -637.1853637695312
+      ]
+    },
+    "RainEnd": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -0.2139533907175064,
+        103.40272521972656,
+        -43.78631591796875
+      ],
+      "heading": 0.0,
+      "map_id": 128844448,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "841c80b27bfeee00df1e1836ad910daaf2348e17c7630897662c3a435b44f54f",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/RainEnd/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "63fd730d71388fa1121f4a25aa7423eed6a68988cf49bdf1539a843d2fcd66b0",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "RainEnd",
+      "wire_position": [
+        -0.2139533907175064,
+        103.90272521972656,
+        -43.78631591796875
+      ],
+      "wire_position_float32": [
+        -0.2139533907175064,
+        103.90272521972656,
+        -43.78631591796875
+      ]
+    },
+    "RainForest": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        25.673603057861328,
+        97.9245376586914,
+        -116.8931655883789
+      ],
+      "heading": 0.0,
+      "map_id": 2839585646,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "d8d6d3746f5a2715e3d3ff7dcf7c92f589b87ae72bb822b1eba6085399a5af1e",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/RainForest/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "0060a4679312063deab94a7f4703974c56cbc4177c5602d30da5ebd5205c02c7",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "RainForest",
+      "wire_position": [
+        25.673603057861328,
+        98.4245376586914,
+        -116.8931655883789
+      ],
+      "wire_position_float32": [
+        25.673603057861328,
+        98.4245376586914,
+        -116.8931655883789
+      ]
+    },
+    "RainMid": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -83.46334838867188,
+        152.23114013671875,
+        123.45584106445312
+      ],
+      "heading": 0.0,
+      "map_id": 2159642775,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "830224a06bef289c808fd9e811888810dfa37b2836e64ac3475d1ae2a3cb1987",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/RainMid/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "1047232be02f5f811f8777140f2d2e872aa1bf4560eb595c6bebcaad472b40b4",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "RainMid",
+      "wire_position": [
+        -83.46334838867188,
+        152.73114013671875,
+        123.45584106445312
+      ],
+      "wire_position_float32": [
+        -83.46334838867188,
+        152.73114013671875,
+        123.45584106445312
+      ]
+    },
+    "RainShelter": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        18.654296875,
+        82.4169921875,
+        -58.01364517211914
+      ],
+      "heading": 0.0,
+      "map_id": 2720691892,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "852c4fa0b0e81b8ca9654bf8b3aa9543bfb6432a8ba4e01117ad9f50f5a52ee0",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/RainShelter/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "e44afaeef299fd5b48b1bbefb0c833b4867ecf6b9ee3e4545bbcf9572d45c45c",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "RainShelter",
+      "wire_position": [
+        18.654296875,
+        82.9169921875,
+        -58.01364517211914
+      ],
+      "wire_position_float32": [
+        18.654296875,
+        82.9169921875,
+        -58.01364517211914
+      ]
+    },
+    "Rain_BaseCamp": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        21.282528337102917,
+        141.3341259025616,
+        143.7128357819727
+      ],
+      "heading": 0.3798835016159549,
+      "map_id": 3317260872,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "1f4e1d891c4a32e3ee73f90957e9b5f7c92284ccf3aa511726018632b3b69ecc",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Rain_BaseCamp/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "207aba8a52681a736811fdaa53df7252507c51996886db2f58f99e36956d2589",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Rain_BaseCamp",
+      "wire_position": [
+        21.282528337102917,
+        141.8341259025616,
+        143.7128357819727
+      ],
+      "wire_position_float32": [
+        21.282527923583984,
+        141.83412170410156,
+        143.71282958984375
+      ]
+    },
+    "Rain_BlueBirdTheater": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -23.409633609459245,
+        95.4589289139422,
+        -2737.5463798908113
+      ],
+      "heading": 0.0,
+      "map_id": 3730271824,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "80f639bc27f615f62ef09d146665cb0b769dcc7e40e0383b82fa5ad0dc83c58e",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Rain_BlueBirdTheater/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "e34a1ffbd026bad95a40d52df7de77902d405a4eff992fb8bfb33f0cd01c2994",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Rain_BlueBirdTheater",
+      "wire_position": [
+        -23.409633609459245,
+        95.9589289139422,
+        -2737.5463798908113
+      ],
+      "wire_position_float32": [
+        -23.40963363647461,
+        95.95893096923828,
+        -2737.54638671875
+      ]
+    },
+    "Rain_Cave": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        139.80133056640625,
+        142.0515899658203,
+        -336.76483154296875
+      ],
+      "heading": 0.0,
+      "map_id": 4133595729,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "07491273d4327fda4f36df7bc3226a86683b1815fcb0cc2279a3cca978f9df3b",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Rain_Cave/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "98d78a9b51f38fdf2078b22feb560962d820311e3f6fe2b540af81f678831006",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Rain_Cave",
+      "wire_position": [
+        139.80133056640625,
+        142.5515899658203,
+        -336.76483154296875
+      ],
+      "wire_position_float32": [
+        139.80133056640625,
+        142.5515899658203,
+        -336.76483154296875
+      ]
+    },
+    "Season24Void1": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -204.9541659768484,
+        141.85612915273762,
+        86.62110898676265
+      ],
+      "heading": 0.0,
+      "map_id": 3667302771,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "a2479253b60a25d0236175955a423978495b9cec94a9d6d02c0f7386ea1bd9b9",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Season24Void1/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "9246cdbc68ff8a55d96eb9c3b250912eeffe61d090fdd46848d03ad0162a8085",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Season24Void1",
+      "wire_position": [
+        -204.9541659768484,
+        142.35612915273762,
+        86.62110898676265
+      ],
+      "wire_position_float32": [
+        -204.95416259765625,
+        142.3561248779297,
+        86.62110900878906
+      ]
+    },
+    "Skyway": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -147.07334070676748,
+        322.74970434126743,
+        281.4970431318851
+      ],
+      "heading": 0.0,
+      "map_id": 2081768701,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "7b1c2846a3d45bedf44192a5bfb6053c287ac217b3dbd5238e0a6251fb07e82c",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Skyway/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "0fd3f80a0ce3a40f5291dcf51fda7970ac7207369d531b5ab070f6fb558a2462",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Skyway",
+      "wire_position": [
+        -147.07334070676748,
+        323.24970434126743,
+        281.4970431318851
+      ],
+      "wire_position_float32": [
+        -147.07333374023438,
+        323.24969482421875,
+        281.4970397949219
+      ]
+    },
+    "Storm": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -10.331456015673634,
+        138.99653032789152,
+        59.78422415134751
+      ],
+      "heading": 0.0,
+      "map_id": 1705189686,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "9c66d7ad5c5e0e8cbb11cb86a23eaf84c1993815afc053e34ca193154986da86",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Storm/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "19e6781add144f03664c357e35807f25e01792544ce56f0d592e7555c83bfa30",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Storm",
+      "wire_position": [
+        -10.331456015673634,
+        139.49653032789152,
+        59.78422415134751
+      ],
+      "wire_position_float32": [
+        -10.331456184387207,
+        139.4965362548828,
+        59.78422546386719
+      ]
+    },
+    "StormEnd": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        21.05225944519043,
+        84.08205543114181,
+        63.67279815673828
+      ],
+      "heading": 0.0,
+      "map_id": 3479786579,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "e35e5f4b34d128b2ba54da3716d3e06bc5e01bd2fc8950c0ef5868de7b2d4868",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/StormEnd/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "b61394ace9057c19929ac3629f3846c7bf9c7c28026806941cf30041f872862f",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "StormEnd",
+      "wire_position": [
+        21.05225944519043,
+        84.58205543114181,
+        63.67279815673828
+      ],
+      "wire_position_float32": [
+        21.05225944519043,
+        84.5820541381836,
+        63.67279815673828
+      ]
+    },
+    "StormEvent_VoidSpace": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        7.112763847435067,
+        -9.769962616701378e-15,
+        1.3652711930180512
+      ],
+      "heading": 0.0,
+      "map_id": 3928396665,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "1817a372c09bb6bb5a082f1b8a93bf79132686c7b4c4b4917aae0ca82f4681ae",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/StormEvent_VoidSpace/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "1c1204c92ca76364431d11edc25fbedab794ceaa3c4954255b1dcfc3e8fd05ae",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "StormEvent_VoidSpace",
+      "wire_position": [
+        7.112763847435067,
+        0.49999999999999023,
+        1.3652711930180512
+      ],
+      "wire_position_float32": [
+        7.11276388168335,
+        0.5,
+        1.3652712106704712
+      ]
+    },
+    "StormStart": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        67.24638781363585,
+        134.59339566194856,
+        109.55886918699245
+      ],
+      "heading": 0.0,
+      "map_id": 3110721718,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "08f479e5d19afb5ab1265ffda5ca6a378962945ef43f930ab522fd4a0bc2d66b",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/StormStart/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "230560eb566fa6224b372b46d28879ac13268e46e1ebe066b1fc696c7861dc54",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "StormStart",
+      "wire_position": [
+        67.24638781363585,
+        135.09339566194856,
+        109.55886918699245
+      ],
+      "wire_position_float32": [
+        67.24639129638672,
+        135.09339904785156,
+        109.55886840820312
+      ]
+    },
+    "Sunset": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -24.690793991088867,
+        305.9478759765625,
+        33.648040771484375
+      ],
+      "heading": 0.0,
+      "map_id": 1638008359,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "e858096583e9b7e58327fdf4006be5a7d2acbfbe74922179976950bf07648756",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Sunset/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "f4978644039a8efddbde39f5b511bfe7c2a65327feb0829e2fa10c5ae402a6be",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Sunset",
+      "wire_position": [
+        -24.690793991088867,
+        306.4478759765625,
+        33.648040771484375
+      ],
+      "wire_position_float32": [
+        -24.690793991088867,
+        306.4478759765625,
+        33.648040771484375
+      ]
+    },
+    "SunsetColosseum": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        60.3303108215332,
+        129.90823880399597,
+        -218.35060119628906
+      ],
+      "heading": 0.0,
+      "map_id": 263580627,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "cad0314e1678db859a045d7ba726b9d2ae4d40245744d5634c5fc8a4c3cfc437",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/SunsetColosseum/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "c0391b7f1b3014012ded581907f30806074a85fe7368c98d9a0ebddab31124a5",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "SunsetColosseum",
+      "wire_position": [
+        60.3303108215332,
+        130.40823880399597,
+        -218.35060119628906
+      ],
+      "wire_position_float32": [
+        60.3303108215332,
+        130.40823364257812,
+        -218.35060119628906
+      ]
+    },
+    "SunsetEnd": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        38.92920895171818,
+        177.68300819328118,
+        48.71202766258946
+      ],
+      "heading": -0.017314486328296234,
+      "map_id": 2360310676,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "138f87d4f2e49f4726a0b2c7924b5b6ddb1b1ab5e6685a102452eab5a7f4090a",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/SunsetEnd/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "1a8ddbb3f77f63693bac0fd34483d1275bb8dd94f470c5758fdb721ae8514e6e",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "SunsetEnd",
+      "wire_position": [
+        38.92920895171818,
+        178.18300819328118,
+        48.71202766258946
+      ],
+      "wire_position_float32": [
+        38.9292106628418,
+        178.18301391601562,
+        48.71202850341797
+      ]
+    },
+    "SunsetEnd2": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        8.189192771911621,
+        137.4515838623047,
+        -138.56072998046875
+      ],
+      "heading": 0.000649842635492764,
+      "map_id": 507487826,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "tf40_0169_position_carry_over_0171",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "upper_landing_not_reverified"
+        ],
+        "round5_comparison": "not_rebuilt",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/SunsetEnd2/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "2fcec3e948ac954cb7a37f4e3bb15895d8abe02b895aea5fa1423c1d839990c3",
+        "source_pack": "spawn_pack_0169.json",
+        "source_placement_sha256": "9f90fab0bcad105bf9f9ff9b1cbdc4c4384149e870b328c19b0262dd0c6124ea",
+        "source_tag": 17803,
+        "wire_origin_offset": 0.5
+      },
+      "scene": "SunsetEnd2",
+      "wire_position": [
+        8.189192771911621,
+        137.9515838623047,
+        -138.56072998046875
+      ],
+      "wire_position_float32": [
+        8.189192771911621,
+        137.9515838623047,
+        -138.56072998046875
+      ]
+    },
+    "SunsetRace": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        157.63665771484375,
+        934.7159423828125,
+        663.3857421875
+      ],
+      "heading": 0.0,
+      "map_id": 571720490,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "bf8225a79b6b60c36c013d4476bd781e9c7876c789c29ed655e37aa1ca1d0576",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/SunsetRace/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "32166c20b32a6c543795742345d6504e981af25c204c254d744d6b0c6d438e22",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "SunsetRace",
+      "wire_position": [
+        157.63665771484375,
+        935.2159423828125,
+        663.3857421875
+      ],
+      "wire_position_float32": [
+        157.63665771484375,
+        935.2159423828125,
+        663.3857421875
+      ]
+    },
+    "SunsetVillage": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        91.8320541381836,
+        81.08207702636719,
+        348.15997314453125
+      ],
+      "heading": 0.0,
+      "map_id": 1759178769,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "923b3c9ad54dda19b86f669ef98e59ce3b1ccd66c6ca28cd15a2a6e0dd6ced55",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/SunsetVillage/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "f5ec5aadfe22269d42b6efed7f7a5a112ea77f9f699f9134ca90905aae4b64fb",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "SunsetVillage",
+      "wire_position": [
+        91.8320541381836,
+        81.58207702636719,
+        348.15997314453125
+      ],
+      "wire_position_float32": [
+        91.8320541381836,
+        81.58207702636719,
+        348.15997314453125
+      ]
+    },
+    "SunsetVillage_MusicShop": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        335.65912048374463,
+        57.39205906548798,
+        -91.19487368775219
+      ],
+      "heading": 3.141592653589793,
+      "map_id": 1323747701,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "ee18c945f0243cbefdd4543a58066f562fb8c95f9dfb1ef78e2f2ff05caf12d1",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/SunsetVillage_MusicShop/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "f059249c6012e8904962506f834313ee0eaf6edafc62f2f0d45dd9af7c8f1976",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "SunsetVillage_MusicShop",
+      "wire_position": [
+        335.65912048374463,
+        57.89205906548798,
+        -91.19487368775219
+      ],
+      "wire_position_float32": [
+        335.65911865234375,
+        57.892059326171875,
+        -91.19486999511719
+      ]
+    },
+    "Sunset_Citadel": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        94.29730987548828,
+        411.7992248535156,
+        382.7947082519531
+      ],
+      "heading": 0.0,
+      "map_id": 2179549040,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "0fd98c4c12deae88f7c34813b48dcccab37ff293488ba3ac273def08c8762929",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Sunset_Citadel/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "391a30e9d47126de5bcfef924be33a05466289aa92ca5f7004425e939879e878",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Sunset_Citadel",
+      "wire_position": [
+        94.29730987548828,
+        412.2992248535156,
+        382.7947082519531
+      ],
+      "wire_position_float32": [
+        94.29730987548828,
+        412.2992248535156,
+        382.7947082519531
+      ]
+    },
+    "Sunset_FlyRace": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        187.6072268313095,
+        1184.1800537109377,
+        398.8689189384161
+      ],
+      "heading": 1.353535080829543,
+      "map_id": 1844499196,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "202fde56eca0437174587c70a8d303dc8bd0a905acf785cea042219414e2e29c",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "rebuilt_position_differs"
+        ],
+        "round5_comparison": "different_keep_live_pending_review",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Sunset_FlyRace/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "c24cc70733ee7873203ec9fc1f98d2f14312606d36e4374afa1c15858c3b0d20",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Sunset_FlyRace",
+      "wire_position": [
+        187.6072268313095,
+        1184.6800537109377,
+        398.8689189384161
+      ],
+      "wire_position_float32": [
+        187.6072235107422,
+        1184.6800537109375,
+        398.8689270019531
+      ]
+    },
+    "Sunset_Theater": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -0.036297135055065155,
+        48.47154235839844,
+        -8.109095573425293
+      ],
+      "heading": 0.0,
+      "map_id": 1612139937,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "b0b338d5e7312521f7b55fc46fcf24c91b5eec14ce3b643a3c2f23bdcd1c04cb",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Sunset_Theater/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "e75f48a73b729278f6e8986833bb415257eef2ee61f959784d2df29d5cfbea42",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Sunset_Theater",
+      "wire_position": [
+        -0.036297135055065155,
+        48.97154235839844,
+        -8.109095573425293
+      ],
+      "wire_position_float32": [
+        -0.036297135055065155,
+        48.97154235839844,
+        -8.109095573425293
+      ]
+    },
+    "Sunset_YetiPark": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -89.2060009003589,
+        221.6791390256589,
+        522.2717662812182
+      ],
+      "heading": 0.0,
+      "map_id": 649101397,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "2a3870b60fe87aef6050891e82c73d242d396e599b53cb0f1da0ce8abab4ef00",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/Sunset_YetiPark/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "4724911cd3ed77e534492af9dc4163f83e112f1d7686072a8a8825a1f2eb1aa5",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "Sunset_YetiPark",
+      "wire_position": [
+        -89.2060009003589,
+        222.1791390256589,
+        522.2717662812182
+      ],
+      "wire_position_float32": [
+        -89.20600128173828,
+        222.17913818359375,
+        522.2717895507812
+      ]
+    },
+    "TGCOffice": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        5.23689603805542,
+        62.65998077392578,
+        -16.85899543762207
+      ],
+      "heading": 0.0,
+      "map_id": 295816905,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "d02ac2eb92bb922cff99c1f4383124f10b7c496dd4795d8a708c2859679267d2",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed",
+          "rebuilt_position_differs"
+        ],
+        "round5_comparison": "different_keep_live_pending_review",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/TGCOffice/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "5e5397b971abc5bfe94d48d89048b2a192867fd516d6b419dd67a91aba82cef6",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "TGCOffice",
+      "wire_position": [
+        5.23689603805542,
+        63.15998077392578,
+        -16.85899543762207
+      ],
+      "wire_position_float32": [
+        5.23689603805542,
+        63.15998077392578,
+        -16.85899543762207
+      ]
+    },
+    "UndergroundOffice": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -2.0,
+        44.41132354736328,
+        0.5
+      ],
+      "heading": 0.0,
+      "map_id": 3493360294,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "323d65c4040b7804521e062e47f9b3760cc2c46a1565377523e281c466e57785",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [
+          "scene_member_changed"
+        ],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/UndergroundOffice/Objects.level.bin",
+        "source_member_changed": true,
+        "source_member_sha256": "c05d9ed4f3af3487cc745b0f082cbcbbac47e42dcca404d32cf35360c86a8333",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "UndergroundOffice",
+      "wire_position": [
+        -2.0,
+        44.91132354736328,
+        0.5
+      ],
+      "wire_position_float32": [
+        -2.0,
+        44.91132354736328,
+        0.5
+      ]
+    },
+    "VoidSharedSpace": {
+      "classification": "engineering_trial",
+      "feet_position": [
+        -0.32336288493100684,
+        99.80561835407605,
+        -44.06712854221598
+      ],
+      "heading": 0.0,
+      "map_id": 1482972144,
+      "native_default_spawn_reproduced": false,
+      "provenance": {
+        "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+        "apk_build": 433999,
+        "kind": "live_0169_position_carry_over_offline_0171",
+        "live_placement_sha256": "10fd681617b56b418f98585c5fff203e357f71e5f41103df0504b49bfc6de5c5",
+        "native_collision_verified": false,
+        "native_executed": false,
+        "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+        "native_spawn_selector_reproduced": false,
+        "release_ready": false,
+        "review_reasons": [],
+        "round5_comparison": "equal_wire_position_and_heading",
+        "source_build": 431979,
+        "source_geometry_revalidated": false,
+        "source_member": "assets/Data/Levels/VoidSharedSpace/Objects.level.bin",
+        "source_member_changed": false,
+        "source_member_sha256": "85e1604dc9e9bad5b804de08af1f756ac79f52dad532d1044698e52376835378",
+        "wire_origin_offset": 0.5
+      },
+      "scene": "VoidSharedSpace",
+      "wire_position": [
+        -0.32336288493100684,
+        100.30561835407605,
+        -44.06712854221598
+      ],
+      "wire_position_float32": [
+        -0.32336288690567017,
+        100.30561828613281,
+        -44.0671272277832
+      ]
+    }
+  },
+  "release_ready": true,
+  "release_scope": "archived_placement_carry_over",
+  "review": {
+    "member_changed": [
+      "CandleSpace",
+      "Dawn",
+      "DuskMid",
+      "Dusk_CrabField",
+      "Dusk_PearlIsland",
+      "Dusk_PearlSea",
+      "Dusk_Triangle",
+      "Event_Cinema",
+      "Event_DaysOfMischief",
+      "Event_DaysOfMischief_Escape",
+      "Event_Personality",
+      "MainStreet",
+      "MainStreet_Cafe",
+      "MainStreet_Cafe_Wonderland",
+      "Night",
+      "Night2",
+      "NightDesert",
+      "NightDesert_Beach",
+      "Night_GO_Farm",
+      "Night_GO_Gallery",
+      "Night_InfiniteDesert",
+      "Night_Jumble",
+      "Night_PaintedWorld",
+      "Night_ValleyForest",
+      "Night_ValleyHouse",
+      "Prairie_Island",
+      "Prairie_NestAndKeeper",
+      "Prairie_Village",
+      "Prairie_WildLifePark",
+      "Rain",
+      "RainForest",
+      "RainShelter",
+      "Rain_BlueBirdTheater",
+      "Rain_Cave",
+      "SunsetColosseum",
+      "SunsetVillage",
+      "Sunset_YetiPark",
+      "TGCOffice",
+      "UndergroundOffice"
+    ],
+    "native_landing_blocked": {
+      "SunsetEnd2": "runtime_beamo_v35: upper landing support, clearance and wall distance not proven; no v33 substitution"
+    },
+    "native_variants_not_reverified": {
+      "SunsetEnd2": [
+        "qianniaocheng"
+      ]
+    },
+    "no_round5_placement": [],
+    "round5_position_differs": [
+      "Event_DaysOfMischief_Escape",
+      "Event_Personality",
+      "MainStreet_ShopProps",
+      "Sunset_FlyRace",
+      "TGCOffice"
+    ]
+  },
+  "runtime_verified": false,
+  "schema": "xg-spawn-pack-v1",
+  "variants": {
+    "DayHubCave": {
+      "oreo": {
+        "classification": "engineering_trial",
+        "feet_position": [
+          -27.006359528033606,
+          57.78887590711137,
+          -41.16021504566011
+        ],
+        "heading": 0.0,
+        "map_id": 2394719185,
+        "native_default_spawn_reproduced": false,
+        "provenance": {
+          "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+          "apk_build": 433999,
+          "kind": "live_0169_position_carry_over_offline_0171",
+          "live_placement_sha256": "ea078396492b781826d8c85828e0d608cbe79bd9fa9fb01a99182f7b72b38605",
+          "native_collision_verified": false,
+          "native_executed": false,
+          "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+          "native_spawn_selector_reproduced": false,
+          "release_ready": false,
+          "review_reasons": [
+            "variant_not_reverified"
+          ],
+          "round5_comparison": "not_rebuilt",
+          "source_build": 431979,
+          "source_geometry_revalidated": false,
+          "source_member": "assets/Data/Levels/DayHubCave/Objects.level.bin",
+          "source_member_changed": false,
+          "source_member_sha256": "a9da74af12adef0d42765eb62f8b0c51765902f8e4c0e036dfbc10926a5569a4",
+          "wire_origin_offset": 0.5
+        },
+        "scene": "DayHubCave",
+        "wire_position": [
+          -27.006359528033606,
+          58.28887590711137,
+          -41.16021504566011
+        ],
+        "wire_position_float32": [
+          -27.006359100341797,
+          58.288875579833984,
+          -41.160213470458984
+        ]
+      },
+      "rainbowday": {
+        "classification": "engineering_trial",
+        "feet_position": [
+          -16.328658532250504,
+          488.6436716429292,
+          5.428034492448203
+        ],
+        "heading": 0.0,
+        "map_id": 2394719185,
+        "native_default_spawn_reproduced": false,
+        "provenance": {
+          "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+          "apk_build": 433999,
+          "kind": "live_0169_position_carry_over_offline_0171",
+          "live_placement_sha256": "4ca65a231570b1ce8ec01b5414a9ac92301d2b0be5c388969673ba0e8de8270e",
+          "native_collision_verified": false,
+          "native_executed": false,
+          "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+          "native_spawn_selector_reproduced": false,
+          "release_ready": false,
+          "review_reasons": [
+            "variant_not_reverified"
+          ],
+          "round5_comparison": "not_rebuilt",
+          "source_build": 431979,
+          "source_geometry_revalidated": false,
+          "source_member": "assets/Data/Levels/DayHubCave/Objects.level.bin",
+          "source_member_changed": false,
+          "source_member_sha256": "a9da74af12adef0d42765eb62f8b0c51765902f8e4c0e036dfbc10926a5569a4",
+          "wire_origin_offset": 0.5
+        },
+        "scene": "DayHubCave",
+        "wire_position": [
+          -16.328658532250504,
+          489.1436716429292,
+          5.428034492448203
+        ],
+        "wire_position_float32": [
+          -16.328659057617188,
+          489.1436767578125,
+          5.42803430557251
+        ]
+      }
+    },
+    "SunsetEnd2": {
+      "qianniaocheng": {
+        "classification": "engineering_trial",
+        "feet_position": [
+          311.25495800042734,
+          123.33380126953125,
+          -761.5790023206526
+        ],
+        "heading": 0.0,
+        "map_id": 507487826,
+        "native_default_spawn_reproduced": false,
+        "provenance": {
+          "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
+          "apk_build": 433999,
+          "kind": "tf40_0169_position_carry_over_0171",
+          "native_collision_verified": false,
+          "native_executed": false,
+          "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
+          "native_spawn_selector_reproduced": false,
+          "release_ready": false,
+          "review_reasons": [
+            "variant_not_reverified"
+          ],
+          "round5_comparison": "not_rebuilt",
+          "source_build": 431979,
+          "source_geometry_revalidated": false,
+          "source_member": "assets/Data/Levels/SunsetEnd2/Objects.level.bin",
+          "source_member_changed": false,
+          "source_member_sha256": "2fcec3e948ac954cb7a37f4e3bb15895d8abe02b895aea5fa1423c1d839990c3",
+          "source_pack": "spawn_pack_0169.json",
+          "source_placement_sha256": "2a1d17718a315fbb25c357c1e2bd6f1238ad0027e93e21c8f546cfe6d58aad98",
+          "source_tag": 17803,
+          "wire_origin_offset": 0.5
+        },
+        "scene": "SunsetEnd2",
+        "wire_position": [
+          311.25495800042734,
+          123.83380126953125,
+          -761.5790023206526
+        ],
+        "wire_position_float32": [
+          311.25494384765625,
+          123.83380126953125,
+          -761.5789794921875
+        ]
+      }
+    }
+  }
+}

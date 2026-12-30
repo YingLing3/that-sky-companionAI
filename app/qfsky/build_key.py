@@ -40,7 +40,7 @@ class BuildAccessKeyMissing(RuntimeError):
 
     def __init__(self):
         super().__init__(
-            "缺少当前游戏版本（0.16.9 / 431979）的网关访问密钥（x-sky-build-access-key）。"
+            "缺少当前游戏版本的网关访问密钥（x-sky-build-access-key）。"
             "请先在启动器登录并保持订阅有效，让私有登录服务下发；"
             "或把密钥写进 runtime/private/build_access_key（一行，勿提交仓库）；"
             "或设置环境变量 %s。" % ENV_NAME)
@@ -75,7 +75,7 @@ def cache_path():
 
 
 def game_build():
-    """当前随包登录版本的真实构建号（0.16.9.431979 → 431979）。
+    """当前随包登录版本的真实构建号（0.17.1.433999 → 433999）。
 
     不能使用 ``version.cn_build()``：进房档案内部仍记 421629，
     缓存键必须跟登录/网关的真实构建号走。导入失败返回 None，

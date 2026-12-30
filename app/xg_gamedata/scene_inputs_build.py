@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 import bisect
+import threading
+from functools import wraps
 import hashlib
 import json
 import os
@@ -44,9 +46,14 @@ CACHE_SIZE = 8208
 NATIVE_RECORD_SIZE = 25536
 NATIVE_MEMBER = "lib/arm64-v8a/libBootloader.so"
 EVIDENCE_NAME = "scene_evidence.json"
-EVIDENCE_BY_BUILD = {421629: "scene_evidence.json", 431979: "scene_evidence_431979.json"}
+EVIDENCE_BY_BUILD = {421629: "scene_evidence.json", 431979: "scene_evidence_431979.json",
+                     433999: "scene_evidence_433999.json"}
 NATIVE_431979 = "55437dfa2c01320b9783445e0c002b0698b9878d01506f13afdbc6c6cd0a6aa8"
 ADDRESSES_431979 = "native_addresses_431979.json"
+NATIVE_433999 = "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a"
+ADDRESSES_433999 = "native_addresses_433999.json"
+ADDRESSES_433999_SHA = "2210cf7748544563463e61e3f04433a5c0607e3a64dbf5b35c65ee3522cdfa1c"
+EVIDENCE_433999_SHA = "a310988c450aca73bc1857de78599429d6a297189225c74735f8143158e9938e"
 # 0.16.8 的“没有性能追踪器”正常路径地址；431979 在 addr_map 里另有地址。
 DIAGNOSTIC_TRACKER = 0x4BDEBC0
 
@@ -468,15 +475,44 @@ def load_evidence(build=None) -> dict:
     target_build = APK_BUILD if build is None else build
     path = evidence_path(target_build)
     try:
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        raw = path.read_bytes()
+        doc = json.loads(raw.decode("utf-8"))
     except (OSError, ValueError) as exc:
         raise GameDataError("版本证据读不出来：%s（%s）" % (path, exc), "scene_evidence") from None
     if (doc.get("schema") != "xg-scene-inputs-evidence-v1"
             or doc.get("apk_build") != target_build
             or not isinstance(doc.get("scenes"), dict)):
         raise GameDataError("版本证据格式不对：%s" % path, "scene_evidence_shape")
+    if target_build == 433999 and (sha256_bytes(raw) != EVIDENCE_433999_SHA
+                                   or doc.get("native_sha256") != NATIVE_433999):
+        raise GameDataError("0.17.1 场景证据摘要不匹配", "scene_evidence_pin")
+    if target_build == 433999:
+        # 保持 T232 静态证据原件和 SHA；其描述字段沿用了 0.16.9，运行时身份以版本档为准。
+        from qfsky.version_profile import profile_for_build
+        profile = profile_for_build(target_build)
+        doc["version_name"] = profile["version"]
+        doc["runtime_resource_revision"] = profile["runtime_resource_revision"]
     doc["_path"] = str(path)
     return doc
+
+
+# Module-level addresses predate the explicit build selector. Serialize builds
+# and restore the original symbols to avoid a sticky 433999 -> 421629 switch.
+_NATIVE_DEFAULTS = {k: globals()[k] for k in (
+    "ENTRY", "ALLOWED", "CTOR_ENTRY", "CTOR_ALLOWED", "HOTPATCH_STUB", "MEMSET_STUB",
+    "MEMCPY_STUB", "ENTITY_CHECK", "SPECIAL", "DIAGNOSTIC_TRACKER", "ZERO_INITIALIZERS")}
+_NATIVE_BUILD_LOCK = threading.RLock()
+
+
+def _one_native_profile(fn):
+    @wraps(fn)
+    def scoped(*args, **kwargs):
+        with _NATIVE_BUILD_LOCK:
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                globals().update(_NATIVE_DEFAULTS)
+    return scoped
 
 
 def apply_native_profile(native_sha256):
@@ -484,15 +520,20 @@ def apply_native_profile(native_sha256):
     global ENTRY, ALLOWED, CTOR_ENTRY, CTOR_ALLOWED
     global HOTPATCH_STUB, MEMSET_STUB, MEMCPY_STUB, ENTITY_CHECK, SPECIAL, DIAGNOSTIC_TRACKER
     global ZERO_INITIALIZERS
-    if native_sha256 != NATIVE_431979:
+    if native_sha256 not in (NATIVE_431979, NATIVE_433999):
+        globals().update(_NATIVE_DEFAULTS)
         return False
-    path = Path(__file__).with_name(ADDRESSES_431979)
+    is_0171 = native_sha256 == NATIVE_433999
+    path = Path(__file__).with_name(ADDRESSES_433999 if is_0171 else ADDRESSES_431979)
     try:
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        raw = path.read_bytes()
+        doc = json.loads(raw.decode("utf-8"))
     except (OSError, ValueError) as exc:
-        raise GameDataError("0.16.9 native 地址证据缺失：%s" % path, "native_addresses") from None
-    if doc.get("schema") != "xg-native-addresses-431979-v1" or doc.get("native_sha256") != native_sha256:
-        raise GameDataError("0.16.9 native 地址证据格式不对", "native_addresses_shape")
+        raise GameDataError("native 地址证据缺失：%s" % path, "native_addresses") from None
+    schema = "xg-native-addresses-%d-v1" % (433999 if is_0171 else 431979)
+    if (doc.get("schema") != schema or doc.get("native_sha256") != native_sha256
+            or (is_0171 and sha256_bytes(raw) != ADDRESSES_433999_SHA)):
+        raise GameDataError("native 地址证据格式或摘要不匹配", "native_addresses_shape")
     ENTRY = int(doc["serializer"], 16)
     # 入口本身不在 addr_map.allowed 里；静态白名单的 span 集合必须包含它。
     ALLOWED = [ENTRY] + [int(x, 16) for x in doc["allowed"]]
@@ -774,7 +815,7 @@ def _pins(evidence=None) -> dict:
     evidence_name = Path((evidence or {}).get("_path") or evidence_path()).name
     names = ("scene_inputs_build.py", "tgcl_scene.py", evidence_name)
     if evidence_name != EVIDENCE_NAME:
-        names += (ADDRESSES_431979,)
+        names += (ADDRESSES_433999 if evidence_name == EVIDENCE_BY_BUILD[433999] else ADDRESSES_431979,)
     return {"xg_gamedata/" + name: sha256_bytes((base / name).read_bytes()) for name in names}
 
 
@@ -799,7 +840,7 @@ def _plan_scene(zf, scene: str, evidence: dict, finite: FiniteGroups, emulator: 
             name = evidence["type_aliases"][name]
         types.append(name)
     netversion = [fold16(fnv32_names(types)), int(evidence["rpc_hash16"]),
-                  23536, 0, 0, NATIVE_RECORD_SIZE]
+                  23568 if evidence["apk_build"] == 433999 else 23536, 0, 0, NATIVE_RECORD_SIZE]
     if netversion != row["netversion_u16"]:
         raise GameDataError(
             "场景 %s 的 netversion 与版本证据不一致：%s != %s"
@@ -823,6 +864,12 @@ def _plan_scene(zf, scene: str, evidence: dict, finite: FiniteGroups, emulator: 
         "account_specific_data": False,
     }
     finite_report = finite.project(scene, raw, row["finite_group_counts"], baseline)
+    if evidence["apk_build"] == 433999:
+        actual = {k: v["member_serialized_indices_unordered"] for k, v in finite_report["groups"].items()}
+        if actual != row["finite_group_indices"]:
+            raise GameDataError("0.17.1 有限组对象序号不匹配：" + scene, "scene_group_indices")
+        provenance.update(runtime_validated=False, unconfirmed_nv_indices=[2, 3, 4],
+                          netversion_scope="offline_static_candidate_only")
     body = assemble_body(baseline, netversion[0], finite_report, evidence)
     cache, serializer = emulator.serialize(body)
     wire = cache[14:14 + serializer["serialized_length"]]
@@ -944,12 +991,13 @@ def peak_working_set_mb() -> float | None:
 
 
 # ---------------------------------------------------------------- public API
+@_one_native_profile
 def ensure_scene_inputs(apk: Path, cache_dir: Path, progress: Progress | None = None,
                         force: bool = False, build=None, only=None) -> dict:
     """从 APK 生成/补齐 catalog-inputs；返回 index。可反复调用（续跑）。
 
     build=431979 时读 scene_evidence_431979.json 与 native_addresses_431979.json；
-    默认仍是 421629。
+    默认 433999；静态场景证据与运行时落点验证分开。
     """
     started = time.monotonic()
     target_build = APK_BUILD if build is None else build

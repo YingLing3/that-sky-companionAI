@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""国服客户端版本档位：0.16.8 / 421629（默认）与 0.16.7 / 421589、0.16.9 / 431979（只读识别）。
+"""国服资源档 0.17.1 / 433999，目录与录制归档格式仍是 421629。
 
 这里只放静态身份与资源版本，不做网络访问。账号绑定域刻意不在这里：
 录制/目录的账号绑定域仍是 421589（见 STAGING-NOTES 第 2 条），不能跟着
@@ -7,31 +7,33 @@
 """
 from __future__ import annotations
 
-CURRENT_VERSION = "0.16.8"
-CURRENT_BUILD = 421629
-CURRENT_GAME_VERSION = "0.16.8-421629"
-# 用户从 0.16.8 客户端读到的资源版本。
-CURRENT_RESOURCE_REVISION = "V76318"
-# asset catalog / bootstrap 里使用的 APK 资源版本（不是运行时 V 号）。
-CURRENT_APK_RESOURCE_REVISION = "apk-v76318-421629"
-CURRENT_NATIVE_SHA256 = "0b18ecc44e873f6caa181e6bc49f14b7e07058888523e47db52a14b32077a7ed"
-CURRENT_APK_DIRECTORY_SHA256 = "b3bab17209ddacc225daa2eef932eefc6230ebaf7102331da523b7d95fc87555"
+CURRENT_VERSION = "0.17.1"
+CURRENT_BUILD = 433999
+CURRENT_GAME_VERSION = "0.17.1-433999"
+ARCHIVE_BUILD = 421629
+# 运行时 V 号未确认：等哥哥游戏里看到回填，只需改这一处。
+CURRENT_RESOURCE_REVISION = "V0171_UNCONFIRMED"
+CURRENT_APK_RESOURCE_REVISION = "apk-v79436-433999"
+CURRENT_NATIVE_SHA256 = "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a"
+CURRENT_APK_DIRECTORY_SHA256 = "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330"
 
 # 当前资源身份按实际生成用途分组；整包目录摘要仅保留为参考证据。
-CURRENT_RESOURCE_IDENTITY_SCHEMA = 'xg-apk-resource-members-v1'
-CURRENT_RESOURCE_IDENTITY_SHA256 = {'catalog': '6365964fc49adeaf7d940220748504cf882e35bd3e7b42b275f49548dd5e0ae9', 'names': '369635c28191dbd42e514b81dd64e280e5f38a07c3fa6cab8eb30c9a75293c0b', 'props': 'cb54911cca3b57fa86236a4d195d289a76b97e27db076baa4d3e93381b5560f1', 'terrain': 'aa6ef26e793a4079d65c4abf70f2dd9041161fa73b97add8c373f10a9563eec2'}
+CURRENT_RESOURCE_IDENTITY_SCHEMA = "xg-apk-resource-members-v1"
+CURRENT_RESOURCE_IDENTITY_SHA256 = {
+    "catalog": "4f71df3178d7a1316daf28b2198bdb65d9e08965a7d62fea980f7682c409e914",
+    "names": "b25ff3836828c33f7367cc9c190afe68005ce359d9f6fc603feb2451572e8a6e",
+    "props": "157e1aec5397ceeb75bfea6d0ce66ba7f80cd43463eeee4d0726ebc59b2bfa12",
+    "terrain": "ceb2803837e4ea78d9d27be8cf4ed2c3391b573b267dc8efeb3845e1730ee657",
+}
 
-# 遇境（CandleSpace）的 map_id 不随版本变，但 0.16.8 重做了场景，
-# resource tag / NetVersion[0] 从 36851 变成 63789。它是版本档案的一部分，
-# 不允许在协议/目录代码里再写死。
 HOME_SCENE = "CandleSpace"
 HOME_LEVEL_ID = 3526133726
-CURRENT_HOME_RESOURCE_TAG = 63789
-CURRENT_HOME_NETVERSION = (63789, 49307, 23536, 0, 0, 25536)
-# 2026-12-03：0.16.9 遇境的 tag（APK fold16 算出，ref/0.16.9-431979.json）。
-# 当前内部档案仍以 421629 为默认；21316 先作为「可识别/可接受」的候选，
-# 等 0.16.9 全图资源 tag 与 native 地址到齐后再切成主档。
 HOME_TAG_0169 = 21316
+HOME_TAG_0171 = 32702
+CURRENT_HOME_RESOURCE_TAG = HOME_TAG_0171
+# 出站档与内部六元组分列。NV[2..4] 是沿用的候选值，未实测。
+CURRENT_HOME_NETVERSION = (CURRENT_HOME_RESOURCE_TAG, 10190, 23568, 0, 0, 25536)
+ARCHIVE_HOME_NETVERSION = (CURRENT_HOME_RESOURCE_TAG, 49307, 23536, 0, 0, 25536)
 
 # 账号绑定域固定为 421589；这是历史录制/目录的兼容契约，不是版本号。
 ACCOUNT_BINDING_DOMAIN = "sky-cn-421589-level-cache-account-v1"
@@ -48,6 +50,29 @@ LEGACY_HOME_RESOURCE_TAG = 36851
 LEGACY_HOME_NETVERSION = (36851, 49307, 23536, 0, 0, 25536)
 
 PROFILES = {
+    ARCHIVE_BUILD: {
+        "build": ARCHIVE_BUILD,
+        "version": "0.16.8",
+        "game_version": "0.16.8-421629",
+        "resource_revision": "V76318",
+        "apk_resource_revision": "apk-v76318-421629",
+        "native_sha256": "0b18ecc44e873f6caa181e6bc49f14b7e07058888523e47db52a14b32077a7ed",
+        "apk_directory_sha256": "b3bab17209ddacc225daa2eef932eefc6230ebaf7102331da523b7d95fc87555",
+        "home_scene": HOME_SCENE,
+        "home_level_id": HOME_LEVEL_ID,
+        "home_resource_tag": 63789,
+        "home_netversion": (63789, 49307, 23536, 0, 0, 25536),
+        "resource_identity_schema": "xg-apk-resource-members-v1",
+        "resource_identity_sha256": {
+            "catalog": "6365964fc49adeaf7d940220748504cf882e35bd3e7b42b275f49548dd5e0ae9",
+            "names": "369635c28191dbd42e514b81dd64e280e5f38a07c3fa6cab8eb30c9a75293c0b",
+            "props": "cb54911cca3b57fa86236a4d195d289a76b97e27db076baa4d3e93381b5560f1",
+            "terrain": "aa6ef26e793a4079d65c4abf70f2dd9041161fa73b97add8c373f10a9563eec2",
+        },
+        "legacy": True,
+        "resource_manifest": True,
+        "generation_supported": True,
+    },
     LEGACY_BUILD: {
         "build": LEGACY_BUILD,
         "version": LEGACY_VERSION,
@@ -79,6 +104,13 @@ PROFILES = {
         "resource_identity_schema": CURRENT_RESOURCE_IDENTITY_SCHEMA,
         "resource_identity_sha256": dict(CURRENT_RESOURCE_IDENTITY_SHA256),
         "legacy": False,
+        "candidate_only": False,
+        "runtime_verified": False,
+        "runtime_resource_revision": CURRENT_RESOURCE_REVISION,
+        "archive_home_netversion": ARCHIVE_HOME_NETVERSION,
+        "unconfirmed_nv_indices": (2, 3, 4),
+        "resource_manifest": True,
+        "generation_supported": True,
     },
     # 0.16.9 / 431979：native + APK 资源成员清单（apk_members_431979.json）与
     # consumer pin 已从 0.16.9 APK 现场生成；场景证据见 scene_evidence_431979.json。
@@ -160,35 +192,28 @@ def supported_builds():
 
 # 2026-12-01 Claude：从服务器版补回（tf19 起 connection0167 依赖 expected_netversion_for_capture → 需要这些）
 def home_resource_tags(build=CURRENT_BUILD):
-    """该 build 允许出现的遇境 tag。
-
-    421629 额外接受 36851：线上还有一份只改了版本戳的 0.16.7 录制，
-    重录完成前不能让它开不了局。新录制应使用 home_resource_tag() 的 63789。
-    """
-    profile = home_profile(build)
-    if profile is None:
-        raise ValueError("unsupported_home_build")
-    tags = [profile["home_resource_tag"]]
-    if profile["build"] == CURRENT_BUILD:
-        for row in PROFILES.values():
-            tag = row["home_resource_tag"]
-            if tag not in tags:
-                tags.append(tag)
-    return tuple(tags)
+    """只接受显式登记的遇境 tag，所选档位排在第一位。"""
+    return tuple(dict.fromkeys(row[0] for row in home_netversion_candidates(build)))
 
 
 def home_netversion_candidates(build=CURRENT_BUILD):
-    """该 build 的加载器可接受的遇境 NetVersion（新值优先，旧戳兼容）。"""
+    """当前档与 421629 归档可读旧遇境录制；旧档独立识别，未知组合不放行。"""
     profile = home_profile(build)
     if profile is None:
         raise ValueError("unsupported_home_build")
     values = [tuple(profile["home_netversion"])]
-    if profile["build"] == CURRENT_BUILD:
+    if build in (ARCHIVE_BUILD, CURRENT_BUILD):
+        from . import wire0169
         for row in PROFILES.values():
-            value = tuple(row["home_netversion"])
-            if value not in values:
-                values.append(value)
-    return tuple(values)
+            if row["build"] == CURRENT_BUILD and build == ARCHIVE_BUILD:
+                # 归档解析器只认适配前的内部尾值，不能把线上 NV 写回旧录制。
+                if wire0169.BUILD == CURRENT_BUILD:
+                    values.append(tuple(row["archive_home_netversion"]))
+                continue
+            values.append(tuple(row["home_netversion"]))
+            if "archive_home_netversion" in row:
+                values.append(tuple(row["archive_home_netversion"]))
+    return tuple(dict.fromkeys(values))
 
 
 def is_known_home_netversion(value, build=CURRENT_BUILD):

@@ -33,7 +33,7 @@ npm ci --prefix app/xg_gamedata/terrain/pipeline/engine
 ```
 
 - Windows 需安装 Microsoft Edge WebView2 Runtime。不要只分发单个 EXE。
-- 组装时按原始字节递归保留 `app/assets/props/0.16.8-421629/` 的 176 个 JSON 文件，含 `all/runtime/` 下的 174 个分片。不要套用排除所有 `runtime` 子目录的规则。发布前用 `python -B tools/scan_release.py .` 核对当前版本及哈希。
+- 组装时按原始字节递归保留 `app/assets/props/0.17.1-433999/` 的 173 个 JSON 文件，含 `all/runtime/` 下的 171 个分片。不要套用排除所有 `runtime` 子目录的规则。发布前用 `python -B tools/scan_release.py .` 核对当前版本及哈希。
 - 地图通过开局数据安装；道具几何目录不依赖该下载，也不要求用户自行生成。首次使用需注册/登录小光服务，再添加网易游戏账号并配置 AI。服务令牌由登录流程获取，不随源码提供。
 - 默认数据位于 `%LOCALAPPDATA%\XiaoGuangPrivate\data`，不在源码目录中。
 

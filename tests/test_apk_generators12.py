@@ -43,6 +43,9 @@ class GeneratorChannelTests(unittest.TestCase):
     write_apk=fixture.ApkIdentityTests.write_apk
     def setUp(self):
         fixture.ApkIdentityTests.setUp(self)
+        # This suite builds synthetic 421629 APKs. Keep every historical
+        # extraction gate and assertion; T235 tests the separate 433999 policy.
+        self.enterContext(patch.multiple(gen, BUILD=421629, VERSION='0.16.8'))
         self.payloads.update({BAKED:b'synthetic baked marker',RES:b'synthetic Lua marker'})
         self.base=self.write_apk('generator-base.apk')
         with zipfile.ZipFile(self.base) as z:

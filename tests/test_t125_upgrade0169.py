@@ -209,15 +209,22 @@ class UpgradeTests(unittest.TestCase):
         from qfsky import register0167_codec
         upgrade0169.migrate_catalog(self.account, pins_path=self.pins)
         nv = self._manifest()["entries"][str(HOME)]["netversion_u16"]
-        body = register0167_codec.encode(build=421629, field00=1, netversion=nv,
-                                         level_flag=0, level_id=HOME, matrix=bytes(64),
-                                         tail_flag=False)
+        # Keep the 0169 regression on that explicit fallback, without reloading global modules.
+        import os
+        import runpy
+        from types import SimpleNamespace
+        from qfsky import wire0169
+        with patch.dict(os.environ, SKY_WIRE_BUILD="431979"):
+            fallback = SimpleNamespace(**runpy.run_path(wire0169.__file__))
+        with patch.object(register0167_codec, "_wire", fallback):
+            body = register0167_codec.encode(build=421629, field00=1, netversion=nv,
+                                             level_flag=0, level_id=HOME, matrix=bytes(64),
+                                             tail_flag=False)
         self.assertEqual(struct.unpack_from("<3H", body, 1)[1:3], (22993, 23568))
         self.assertEqual(struct.unpack_from("<H", body, 1)[0], NEW[HOME])
         scene = (self.account / "CandleSpace/scene.bin").read_bytes()
         self.assertEqual(struct.unpack_from("<I", scene)[0], NEW[HOME])
-        from qfsky import wire0169
-        self.assertEqual((wire0169.out(442), wire0169.out(5127), wire0169.out(421629)),
+        self.assertEqual((fallback.out(442), fallback.out(5127), fallback.out(421629)),
                          (443, 5131, 431979))
 
 

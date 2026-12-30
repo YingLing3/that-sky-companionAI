@@ -22,10 +22,10 @@ class ReleasePrivacyTests(unittest.TestCase):
         self.assertGreater(report['files_scanned'],500)
 
     def test_apk_and_reference_payloads_absent(self):
-        # Only the byte-pinned 421629 export replaces the former no-props rule.
+        # Only the byte-pinned 433999 export replaces the former no-props rule.
         bundled=ROOT/'app/assets/props'
-        self.assertEqual(list(bundled.iterdir()),[bundled/'0.16.8-421629'])
-        self.assertEqual(sum(p.is_file() for p in bundled.rglob('*')),176)
+        self.assertEqual(list(bundled.iterdir()),[bundled/'0.17.1-433999'])
+        self.assertEqual(sum(p.is_file() for p in bundled.rglob('*')),173)
         self.assertFalse((ROOT/'app/ref/textrules').exists())
         for sub in ('app','tests','tools'):
             self.assertFalse(list((ROOT/sub).rglob('*.apk')))
@@ -46,6 +46,16 @@ class ReleasePrivacyTests(unittest.TestCase):
     def test_private_server_path_detected(self):
         report=self.run_fixture('tools/example.py','/'+'root/'+'clau'+'dework'+'/fixture')
         self.assertIn('private_server_path',[x['kind'] for x in report['findings']])
+
+    def test_exact_apk_inventory_only(self):
+        raw=(ROOT/scanner.EVIDENCE_0171).read_bytes()
+        sample=json.dumps(json.loads(raw)['known_classes'][801])+','
+        for rel,body in ((scanner.EVIDENCE_0171,raw+b' '),('app/copy.json',sample)):
+            with self.subTest(rel=rel):
+                report=self.run_fixture(rel,body)
+                self.assertIn('private_server_path',{r['kind'] for r in report['findings']})
+                if rel==scanner.EVIDENCE_0171:
+                    self.assertIn('unreviewed_scene_evidence',{r['kind'] for r in report['findings']})
 
     def test_known_player_prefix_text_and_binary_detected(self):
         prefix=scanner.PLAYER_PREFIXES[0]

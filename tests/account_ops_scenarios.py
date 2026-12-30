@@ -38,7 +38,7 @@ class Cases(unittest.TestCase):
     def test_version_never_tracks_store_release(self):
         with patch.object(version,'_huawei_fetch',side_effect=AssertionError('Must not fetch store')):
             version._cached=('9.99.99.999999',time.time())
-            self.assertEqual(version.cn_version(),'0.16.9.431979')
+            self.assertEqual(version.cn_version(),'0.17.1.433999')
             self.assertEqual(version.cn_build(),421629)
 
     def test_labels_survive_service_alias_refresh(self):

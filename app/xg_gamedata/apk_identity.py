@@ -94,13 +94,15 @@ def _validate_open(zf, consumers, expected_build):
     native = native_sha256(zf)
     profile = profile_for_native_sha256(native)
     if profile is None:
-        raise GameDataError("libBootloader.so 的 SHA-256 不属于支持的国服 0.16.8 / 0.16.7 版本。",
+        raise GameDataError("libBootloader.so 的 SHA-256 不属于支持的国服版本。",
                             "apk_identity_mismatch")
     build = profile["build"]
     if expected_build is not None and build != expected_build:
         raise GameDataError("安装包 native 版本为 %s / %s，生成器需要 build %s。"
                             % (profile["version"], build, expected_build), "apk_build_mismatch")
-    directory = archive_directory_sha(zf, reject_duplicates=bool(profile.get("legacy")))
+    # Preserve the original duplicate policy independently of the active profile.
+    # Only 421629 allowed duplicates outside the selected member inventories.
+    directory = archive_directory_sha(zf, reject_duplicates=build != 421629)
     result = {
         "build": build, "version": profile["version"], "native_sha256": native,
         "apk_archive_directory_sha256": directory,

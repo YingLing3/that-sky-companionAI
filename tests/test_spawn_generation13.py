@@ -30,7 +30,8 @@ for pkg, folder in ((qfsky, APP / "escort-v31-server/qfsky"),
     if str(folder) not in pkg.__path__:
         pkg.__path__.append(str(folder))
 from qfsky.map_long0167 import asset_catalog_v32c as C, catalog_account_pins as P
-from qfsky.version_profile import PROFILES, CURRENT_NATIVE_SHA256 as NATIVE
+from qfsky.version_profile import PROFILES
+from qfsky.join0167_profile import NATIVE_SHA256 as NATIVE
 from qfsky.join0167_profile import account_binding
 from qfsky.long0167.actor_codec.bit_stream import BitWriter
 

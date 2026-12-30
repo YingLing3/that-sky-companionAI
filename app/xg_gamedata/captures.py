@@ -14,7 +14,7 @@ import sys
 import time
 from pathlib import Path
 
-from .common import (APK_BUILD, GameDataError, Progress, atomic_write, canonical_json,
+from .common import (GameDataError, Progress, atomic_write, canonical_json,
                      final, read_json, resolve_data, sha256_bytes, sha256_file, xg_paths)
 
 HOME = 3526133726
@@ -67,7 +67,7 @@ def _new_profile_doc(record: dict, revision: str, names_dir) -> dict:
     maps.setdefault(str(record["level_id"]),
                     {"scene": scene, "name": _scene_name(scene, names)})
     return {
-        "apk_build": APK_BUILD,
+        "apk_build": record["apk_build"],
         "resource_revision": revision,
         "private_root": "current_profiles",
         "dictionary_path": DICTIONARY_REL,
@@ -243,7 +243,7 @@ def _validate_record(folder: Path) -> dict:
     from qfsky.version_profile import profile_for_build
     profile = profile_for_build(record.get("apk_build"))
     if profile is None:
-        raise GameDataError("录制不是支持的 0.16.7/421589 或 0.16.8/421629（apk_build=%r）。"
+        raise GameDataError("录制版本无法识别（apk_build=%r）。"
                             % record.get("apk_build"), "capture_build")
     if record.get("native_sha256") != profile["native_sha256"]:
         raise GameDataError("录制里的 native_sha256 不是对应版本的国服客户端。", "capture_native")
@@ -322,7 +322,8 @@ def _load_capture(profiles_root: Path, name: str, *, uuid: str, record: dict,
         expected_resource_revision=revision,
         expected_level_id=record["level_id"],
         expected_netversion=tuple(record["netversion_u16"]),
-        apk_build=APK_BUILD)
+        # 档案戳交给 421629 解析器严格校验，不拿 APK 的资源 build 重盖录制。
+        apk_build=record["apk_build"])
 
 
 # 测试可替换成“只校验表结构、不真解析录制字节”的加载器；生产始终是上面这个。

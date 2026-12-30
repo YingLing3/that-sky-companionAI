@@ -46,7 +46,7 @@ def props_status(root: Path, profile=None) -> dict:
 
 
 def collect(data: Path, account=None, account_uuid=None, profile=None) -> dict:
-    from qfsky.version_profile import CURRENT_BUILD, profile_for_build
+    from qfsky.version_profile import ARCHIVE_BUILD, CURRENT_BUILD, profile_for_build
     from .catalog_state import certify
     profile = profile or profile_for_build(CURRENT_BUILD)
     if account is None:
@@ -136,6 +136,8 @@ def collect(data: Path, account=None, account_uuid=None, profile=None) -> dict:
                         "maps": len(maps),
                         "home_long_templates": bool(profiles.get("home_long_templates")),
                         "dictionary_path": dict_rel}
+    # 录制属于内部归档；当前位置、资源目录和下载版本与旧录制分开判定。
+    capture_profile = profile_for_build(ARCHIVE_BUILD) if profile["build"] == CURRENT_BUILD else profile
     capture_rows = []
     for map_id, entry in sorted(maps.items()):
         cap = (entry or {}).get("current_capture") or {}
@@ -151,11 +153,12 @@ def collect(data: Path, account=None, account_uuid=None, profile=None) -> dict:
             current_capture = (isinstance(record, dict)
                 and not (record.get("kind") == "android-default-identity"
                          and record.get("android_default_identity") is True)
-                and record.get("apk_build") == profile.get("build")
-                and record.get("native_sha256") == profile.get("native_sha256")
-                and record.get("resource_revision") == profile.get("resource_revision")
+                and record.get("apk_build") == capture_profile.get("build")
+                and record.get("native_sha256") == capture_profile.get("native_sha256")
+                and record.get("resource_revision") == capture_profile.get("resource_revision")
                 and isinstance(nv, list) and len(nv) == 6
-                and (str(map_id) != str(profile.get("home_level_id")) or nv[0] == profile.get("home_resource_tag")))
+                and (str(map_id) != str(capture_profile.get("home_level_id"))
+                     or nv[0] == capture_profile.get("home_resource_tag")))
             capture_rows.append({"map_id": map_id, "scene": (entry or {}).get("scene"),
                                  "record_dir": cap.get("record_dir"),
                                  "accounts": sorted(own), "current": bool(current_capture)})

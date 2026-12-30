@@ -20,7 +20,7 @@ import struct
 import zipfile
 from pathlib import Path
 
-from .common import GameDataError, Progress, atomic_write, final, resolve_data
+from .common import APK_BUILD, GameDataError, Progress, atomic_write, final, resolve_data
 
 MEMBER = "assets/Data/Resources/CompressDictionary.zst"
 SIZE = 2097152
@@ -45,7 +45,7 @@ def validate(raw: bytes, *, expected_sha: str = SHA256, expected_size: int = SIZ
         raise GameDataError("压缩字典 dictID 不对", "dictionary_id")
     digest = hashlib.sha256(raw).hexdigest()
     if expected_sha and digest != expected_sha:
-        raise GameDataError("压缩字典 sha256 不对（不是国服 0.16.8 / 421629 的那份）",
+        raise GameDataError("压缩字典 sha256 不对（与已验证的国服 Type2 字典不一致）",
                             "dictionary_sha256")
     return {"size": len(raw), "sha256": digest, "dict_id": expected_id,
             "magic": raw[:4].hex()}
@@ -63,7 +63,7 @@ def _read_member(apk: Path) -> tuple[str, bytes]:
                 if len(candidates) != 1:
                     raise GameDataError(
                         "安装包里找不到唯一的 CompressDictionary.zst（找到 %d 个）。"
-                        "请用完整的国服 0.16.8 / 421629 base.apk。" % len(candidates),
+                        "请用完整的国服 0.16.8 / 421629 或 0.17.1 / 433999 base.apk。" % len(candidates),
                         "dictionary_missing")
                 member = candidates[0]
             return member, zf.read(member)
@@ -74,7 +74,7 @@ def _read_member(apk: Path) -> tuple[str, bytes]:
 
 
 def extract(apk: Path, dest: Path, *, expected_sha: str = SHA256,
-            expected_size: int = SIZE, expected_id: int = DICT_ID,
+            expected_size: int = SIZE, expected_id: int = DICT_ID, expected_build: int = APK_BUILD,
             progress: Progress | None = None) -> dict:
     apk = Path(apk).expanduser().resolve()
     if not apk.is_file():
@@ -82,8 +82,9 @@ def extract(apk: Path, dest: Path, *, expected_sha: str = SHA256,
     if progress:
         progress.emit("从 APK 提取压缩字典…", done=0)
     from .apk_identity import validate_apk_members
-    from .common import APK_BUILD
-    validate_apk_members(apk, consumers=("names",), expected_build=APK_BUILD)
+    if type(expected_build) is not int or expected_build not in (421629, 433999):
+        raise GameDataError("不支持的 Type2 字典版本", "dictionary_build")
+    validate_apk_members(apk, consumers=("names",), expected_build=expected_build)
     member, raw = _read_member(apk)
     info = validate(raw, expected_sha=expected_sha, expected_size=expected_size,
                     expected_id=expected_id)
@@ -96,7 +97,7 @@ def extract(apk: Path, dest: Path, *, expected_sha: str = SHA256,
     return {"ok": True, "path": str(dest), "member": member, **info}
 
 
-def ensure_for_data(apk, data: Path, progress: Progress | None = None) -> dict:
+def ensure_for_data(apk, data: Path, progress: Progress | None = None, *, expected_build: int = APK_BUILD) -> dict:
     """已经有合法字典就复用；否则从 APK 提取。失败返回 ok=False，不抛。"""
     dest = target_path(data)
     try:
@@ -109,7 +110,7 @@ def ensure_for_data(apk, data: Path, progress: Progress | None = None) -> dict:
         return {"ok": False, "path": str(dest), "code": "apk_missing",
                 "error": "还没有用户 APK，无法提取压缩字典"}
     try:
-        return extract(Path(apk), dest, progress=progress)
+        return extract(Path(apk), dest, progress=progress, expected_build=expected_build)
     except GameDataError as exc:
         return {"ok": False, "path": str(dest), "code": exc.code, "error": exc.message}
     except OSError as exc:

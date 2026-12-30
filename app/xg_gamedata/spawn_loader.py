@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """哥哥标注落点包（spawn_pack*.json）读取与 FNV-1a32。
 
-0.16.7 / 421589 与 0.16.8 / 421629 各有一份落点包：坐标与标注相同，
-版本/源证据字段（native_sha256、APK 目录 sha、场景成员 sha、对象索引）不同。
+各资源版本分别保留坐标、标注与来源。0.17.1 的发布范围是归档坐标兼容，
+并不表示所有落点均已在新版独立复验。
 调用方必须按当前版本档案显式选包，不能默认拿旧包去生成新版本目录。
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -15,13 +16,15 @@ from .common import GameDataError
 
 PACKS = {
     LEGACY_BUILD: Path(__file__).with_name("spawn_pack.json"),
-    CURRENT_BUILD: Path(__file__).with_name("spawn_pack_0168.json"),
+    421629: Path(__file__).with_name("spawn_pack_0168.json"),
+    433999: Path(__file__).with_name("spawn_pack_0171.json"),
     431979: Path(__file__).with_name("spawn_pack_0169.json"),
 }
 # 兼容旧引用：PACK 仍指向原 0.16.7 包；按版本请用 pack_path()/load(build=)。
 PACK = PACKS[LEGACY_BUILD]
 PACK_CURRENT = PACKS[CURRENT_BUILD]
 DEFAULT_BUILD = CURRENT_BUILD
+PACK_0171_SHA256 = "c8e525cc1a11a1a7c31700416c012a960870dd35b84c8c4b6950e621fa09af73"
 FNV_OFFSET = 0x811C9DC5
 FNV_PRIME = 0x01000193
 _CACHE: dict[object, dict] = {}
@@ -38,7 +41,7 @@ def pack_path(build=None) -> Path:
     target_build = DEFAULT_BUILD if build is None else build
     if type(target_build) is not int or target_build not in PACKS:
         raise GameDataError(
-            "没有 %r 版本的落点包；只支持 0.16.7/421589、0.16.8/421629 与 0.16.9/431979。"
+            "没有 %r 版本的落点包；只支持 0.16.7/421589、0.16.8/421629、0.16.9/431979 及 0.17.1/433999。"
             % (build,), "spawn_pack_version")
     return PACKS[target_build]
 
@@ -46,19 +49,17 @@ def pack_path(build=None) -> Path:
 def load(path: Path | None = None, build: int | None = None) -> dict:
     """读落点包；build 显式给定时按版本选包并核对包内版本字段。
 
-    path 用于测试/排查，按路径单独缓存，不影响按版本缓存。
+    正式 433999 及显式路径均逐次核对磁盘内容；旧内置包保留版本缓存。
     """
     target = Path(path) if path is not None else pack_path(build)
-    if path is None:
-        key = DEFAULT_BUILD if build is None else build
-        if key in _CACHE:
-            return _CACHE[key]
-    else:
-        key = ("path", str(target.resolve()))
-        if key in _CACHE:
-            return _CACHE[key]
+    if path is None and build is None:
+        build = DEFAULT_BUILD
+    cacheable = path is None and build != 433999
+    if cacheable and build in _CACHE:
+        return _CACHE[build]
     try:
-        doc = json.loads(target.read_text(encoding="utf-8"))
+        raw = target.read_bytes()
+        doc = json.loads(raw.decode("utf-8"))
     except (OSError, ValueError) as exc:
         raise GameDataError("落点包读不出来：%s（%s）" % (target, exc), "spawn_pack")
     if (not isinstance(doc, dict) or doc.get("schema") != "xg-spawn-pack-v1"
@@ -67,6 +68,19 @@ def load(path: Path | None = None, build: int | None = None) -> dict:
     declared = doc.get("apk_build")
     if declared is not None and type(declared) is not int:
         raise GameDataError("落点包的 apk_build 字段形状不对：%s" % target, "spawn_pack_version")
+    if declared == 433999:
+        placements = doc["placements"]
+        variants = doc.get("variants")
+        if (hashlib.sha256(raw).hexdigest() != PACK_0171_SHA256
+                or doc.get("release_ready") is not True
+                or doc.get("release_scope") != "archived_placement_carry_over"
+                or len(placements) != 115 or "SunsetEnd2" not in placements
+                or "SunsetVillage_Feast" in placements
+                or not isinstance(variants, dict)
+                or set(variants) != {"DayHubCave", "SunsetEnd2"}
+                or set(variants["DayHubCave"]) != {"oreo", "rainbowday"}
+                or set(variants["SunsetEnd2"]) != {"qianniaocheng"}):
+            raise GameDataError("0.17.1 落点包摘要或发布范围不一致", "spawn_pack_0171")
     if build is not None:
         if declared is None:
             # 原 0.16.7 spawn_pack 没有顶层版本字段；只允许它继续服务旧档案。
@@ -91,7 +105,8 @@ def load(path: Path | None = None, build: int | None = None) -> dict:
                     or row.get("scene") != scene
                     or row.get("map_id") != doc["placements"][scene]["map_id"]):
                 raise GameDataError("落点包变体不对：%s/%s" % (scene, name), "spawn_pack_variant")
-    _CACHE[key] = doc
+    if cacheable:
+        _CACHE[build] = doc
     return doc
 
 
@@ -100,12 +115,14 @@ def require_apk_evidence(pack: dict, *, native_sha256: str, apk_archive_director
     """核对落点包声明的版本证据与本次 APK 实算值；不一致时中文 fail-closed。"""
     if type(build) is not int or build not in PACKS:
         raise GameDataError("不支持的目录版本：%r" % (build,), "spawn_pack_version")
+    if build == 433999 and pack != load(build=build):
+        raise GameDataError("0.17.1 落点与已固定的归档坐标包不一致。", "spawn_pack_0171")
     declared_build = pack.get("apk_build")
     declared_native = pack.get("native_sha256")
     declared_directory = pack.get("apk_archive_directory_sha256")
     label = "%s / %s" % (PROFILES[build]["version"], build)
-    if build in (CURRENT_BUILD, 431979) and (declared_build != build or declared_native is None
-                                            or declared_directory is None):
+    if build in (421629, 431979, 433999) and (declared_build != build or declared_native is None
+                                             or declared_directory is None):
         raise GameDataError(
             "当前版本落点包缺少版本证据（apk_build/native_sha256/APK 目录 sha）："
             "不能用来生成当前版本目录。", "spawn_pack_version")

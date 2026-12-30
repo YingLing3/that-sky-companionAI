@@ -2,7 +2,7 @@
  "assetRoot": "data:terrain",
  "calibrationVerified": false,
  "catalogPath": "data:multimap-catalog.json",
- "catalogSHA256": "d6129a6a0be79dfce1536a4bfdc2983cf570398e3f80a6ef3d672ee683e5e5f9",
+ "catalogSHA256": "d3d1925ffec436a4c76b61c7a3929e299aee9c491cf88cdace99fadc8a4311a8",
  "configRevision": "fix6f-preserve-descent-cause-20261104",
  "enabled": true,
  "engineRoot": "app:engine",
@@ -39,5 +39,5 @@
  "parameterSource": "engineering_trial_not_native_matched",
  "profile": "experimental_ground_trial_v1",
  "runtimeReady": false,
- "clientRelease": "1.0.5-desktop-ui.10.2-terrainfix.40"
+ "clientRelease": "1.0.5-desktop-ui.10.2-terrainfix.41"
 }

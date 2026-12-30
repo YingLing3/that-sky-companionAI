@@ -94,12 +94,12 @@ def make_capture(folder, uuid=OWNER, tag=None):
     """造一份完整可加载的 0.16.8 遇境录制（Scene 结构真实、Actor 用仓库夹具）。"""
     import hashlib
     from qfsky.join0167_profile import BINDING_ALGORITHM, account_binding, NATIVE_SHA256
-    from qfsky.version_profile import (CURRENT_BUILD, CURRENT_HOME_RESOURCE_TAG,
-                                       CURRENT_NATIVE_SHA256, CURRENT_RESOURCE_REVISION)
+    from qfsky.version_profile import ARCHIVE_BUILD, profile_for_build
+    archive = profile_for_build(ARCHIVE_BUILD)
     from qfsky.long0167.actor_codec.actor_wire_0167 import inspect_actor_wire
 
-    tag = CURRENT_HOME_RESOURCE_TAG if tag is None else tag
-    scene = scene_fixture(tag, CURRENT_NATIVE_SHA256)
+    tag = archive["home_resource_tag"] if tag is None else tag
+    scene = scene_fixture(tag, NATIVE_SHA256)
     actor = ACTOR_FIXTURE.read_bytes()
     cache = bytearray(0x2010)
     struct.pack_into("<H", cache, 0, 25536)
@@ -132,10 +132,10 @@ def make_capture(folder, uuid=OWNER, tag=None):
         "schema": 1,
         "kind": "sky-current-scene-actor-pair",
         "classification": "private-current-account-session-state",
-        "apk_build": CURRENT_BUILD,
-        "native_sha256": CURRENT_NATIVE_SHA256,
+        "apk_build": ARCHIVE_BUILD,
+        "native_sha256": NATIVE_SHA256,
         "scene": "CandleSpace",
-        "resource_revision": CURRENT_RESOURCE_REVISION,
+        "resource_revision": archive["resource_revision"],
         "level_id": HOME,
         "netversion_u16": nv,
         "captured_utc": "2026-11-12T00:00:00+00:00",
@@ -172,7 +172,7 @@ class VersionProfileTests(unittest.TestCase):
         from qfsky.version_profile import (CURRENT_BUILD, LEGACY_BUILD,
                                            home_netversion, home_resource_tag,
                                            profile_for_native_sha256)
-        self.assertEqual((LEGACY_BUILD, CURRENT_BUILD), (421589, 421629))
+        self.assertEqual((LEGACY_BUILD, CURRENT_BUILD), (421589, 433999))
         self.assertEqual(home_resource_tag(LEGACY_BUILD), 36851)
         self.assertEqual(home_resource_tag(421629), 63789)
         self.assertEqual(home_netversion(421589)[0], 36851)
@@ -195,7 +195,7 @@ class VersionProfileTests(unittest.TestCase):
                           if isinstance(node, scopes) and ast.get_docstring(node) is not None}
             for node in ast.walk(tree):
                 if isinstance(node, ast.Constant) and id(node) not in docstrings:
-                    for tag in ("36851", "63789"):
+                    for tag in ("36851", "63789", "21316", "32702"):
                         self.assertNotIn(tag, str(node.value), f"{path}:{node.lineno}")
 
     def test_handoff_constants_come_from_profile(self):
@@ -212,8 +212,8 @@ class SceneContractTests(unittest.TestCase):
     def setUpClass(cls):
         from qfsky.join0167_profile import NATIVE_SHA256
         from qfsky.long0167.codec.scene_wire import PUBLIC_ELF_SHA256_0167
-        from qfsky.version_profile import CURRENT_HOME_RESOURCE_TAG, LEGACY_HOME_RESOURCE_TAG
-        cls.current_scene = scene_fixture(CURRENT_HOME_RESOURCE_TAG, NATIVE_SHA256)
+        from qfsky.version_profile import home_resource_tag, LEGACY_HOME_RESOURCE_TAG
+        cls.current_scene = scene_fixture(home_resource_tag(421629), NATIVE_SHA256)
         cls.legacy_scene = scene_fixture(LEGACY_HOME_RESOURCE_TAG, PUBLIC_ELF_SHA256_0167)
 
     def record(self, scene):

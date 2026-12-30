@@ -28,8 +28,10 @@ PUBLIC_ELF_SHA256_0168 = '0b18ecc44e873f6caa181e6bc49f14b7e07058888523e47db52a14
 PUBLIC_ELF_SHA256_0169 = '55437dfa2c01320b9783445e0c002b0698b9878d01506f13afdbc6c6cd0a6aa8'
 # 0.16.7 / 0.16.8 / 0.16.9 的 Scene 布局相同（都带 home_owner_uuid 后的匿名 bool）；
 # 各 profile 都按“new”处理，但各自保留自己的 native sha 门禁。
+# 433999: static partial scene wire only, not a JoinGame/Actor claim.
+PUBLIC_ELF_SHA256_0171 = 'b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a'
 _NEW_PROFILE_HASHES = frozenset((PUBLIC_ELF_SHA256_0167, PUBLIC_ELF_SHA256_0168,
-                                 PUBLIC_ELF_SHA256_0169))
+                                 PUBLIC_ELF_SHA256_0169, PUBLIC_ELF_SHA256_0171))
 _PROFILE_HASHES = frozenset((PUBLIC_ELF_SHA256,)) | _NEW_PROFILE_HASHES
 _UNSET_ANONYMOUS_BOOL = object()
 MAX_SCENE_WIRE_BYTES = 0x2000

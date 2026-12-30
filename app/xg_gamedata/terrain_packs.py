@@ -13,7 +13,8 @@ import uuid
 from .common import long_path
 
 CATALOG_ID = "data-terrain-catalog"
-SOURCE_BUILD = '421629'  # 0.16.8 geometry sample/catalog; runtime does not rewrite it.
+SOURCE_BUILD = '433999'  # 0.17.1 地形包；旧模板内部的 421629 不是下载 build。
+CATALOG_SHA256 = 'd3d1925ffec436a4c76b61c7a3929e299aee9c491cf88cdace99fadc8a4311a8'
 REQUEST_TTL = 20
 _SCENE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
 _ID = re.compile(r"[0-9a-f]{32}")
@@ -43,7 +44,10 @@ def _catalog(paths):
     if root is None:
         raise ValueError("terrain_catalog_unavailable")
     path = Path(root).absolute() / "multimap-catalog.json"
-    return path, hashlib.sha256(_read(path, 8 * 1024**2)).hexdigest()
+    digest = hashlib.sha256(_read(path, 8 * 1024**2)).hexdigest()
+    if digest != CATALOG_SHA256:
+        raise ValueError("terrain_catalog_pin")
+    return path, digest
 
 
 def _request_path(data):

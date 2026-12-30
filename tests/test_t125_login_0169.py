@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""T125：0.16.9 登录链路离线回归（全部假值，不联网、不读真实密钥）。
+"""T125：0.17.1 登录链路离线回归（全部假值，不联网、不读真实密钥）。
 
 覆盖：
   * 旧缓存（无构建号 / 构建号不符）自动作废并重新向登录服务取；
@@ -81,7 +81,7 @@ class BuildKeyCacheTests(unittest.TestCase):
                           side_effect=lambda: build_key.store_downloaded(FAKE_NEW)) as fetch:
             self.assertEqual(build_key.resolve(), FAKE_NEW)
         fetch.assert_called_once_with()
-        self.assertEqual(json.loads(self.cache.read_text(encoding="utf-8"))["build"], 431979)
+        self.assertEqual(json.loads(self.cache.read_text(encoding="utf-8"))["build"], 433999)
 
     def test_cache_for_another_build_is_stale(self):
         from qfsky import build_key
@@ -97,7 +97,7 @@ class BuildKeyCacheTests(unittest.TestCase):
         with patch.object(build_key, "fetch_from_service") as fetch:
             self.assertEqual(build_key.resolve(), FAKE_OLD)
         fetch.assert_not_called()
-        self.assertEqual(json.loads(build_key.cache_path().read_text(encoding="utf-8"))["build"], 431979)
+        self.assertEqual(json.loads(build_key.cache_path().read_text(encoding="utf-8"))["build"], 433999)
         self.assertNotIn(FAKE_OLD, json.dumps(build_key.status()))
 
     def test_private_file_still_wins_over_service_cache(self):
@@ -222,54 +222,54 @@ class Gateway418Tests(unittest.TestCase):
 
 
 class VersionStringsTests(unittest.TestCase):
-    def test_login_versions_are_0169(self):
+    def test_login_versions_are_0171(self):
         from qfsky import version
-        self.assertEqual(version.CN_FALLBACK_VERSION, "0.16.9.431979")
-        self.assertEqual(version.cn_version(), "0.16.9.431979")
-        self.assertEqual(version.mpay_gv(), "431979")
-        self.assertEqual(version.mpay_gvn(), "0.16.9")
+        self.assertEqual(version.CN_FALLBACK_VERSION, "0.17.1.433999")
+        self.assertEqual(version.cn_version(), "0.17.1.433999")
+        self.assertEqual(version.mpay_gv(), "433999")
+        self.assertEqual(version.mpay_gvn(), "0.17.1")
         # 进房档案内部仍叫 421629。
         self.assertEqual(version.cn_build(), 421629)
 
-    def test_ua_uses_0169(self):
+    def test_ua_uses_0171(self):
         from qfsky import fp, skyapi
         ua = skyapi.cn_user_agent("", "t125-fake-account")
         self.assertTrue(ua.startswith("Sky-Live-"))
-        self.assertIn("/0.16.9.431979 ", ua)
+        self.assertIn("/0.17.1.433999 ", ua)
         mpay = fp.mpay_ua("t125-fake-account")
-        self.assertIn("/431979 ", mpay)
+        self.assertIn("/433999 ", mpay)
         # 账号缓存里残留的 0.16.8 data_version 不能继续拼进登录 UA。
         stale = skyapi.cn_user_agent("0.16.8.421629", "t125-fake-account")
-        self.assertIn("/0.16.9.431979 ", stale)
+        self.assertIn("/0.17.1.433999 ", stale)
         self.assertNotIn("0.16.8.421629", stale)
 
     def test_wire_out_and_back(self):
         from qfsky import wire0169
         self.assertEqual((wire0169.SERVER_VERSION, wire0169.CLIENT_VERSION, wire0169.BUILD),
-                         (443, 5131, 431979))
+                         (443, 5131, 433999))
         self.assertEqual(wire0169.out(442), 443)
         self.assertEqual(wire0169.out(5127), 5131)
-        self.assertEqual(wire0169.out(421629), 431979)
+        self.assertEqual(wire0169.out(421629), 433999)
         self.assertEqual(wire0169.back(443), 442)
         self.assertEqual(wire0169.back(5131), 5127)
-        self.assertEqual(wire0169.back(431979), 421629)
-        self.assertEqual(wire0169.nv_out((21316, 49307, 23536, 0, 0, 25536)),
-                         [21316, 22993, 23568, 0, 0, 25536])
-        self.assertEqual(wire0169.nv_back((21316, 22993, 23568, 0, 0, 25536)),
-                         [21316, 49307, 23536, 0, 0, 25536])
+        self.assertEqual(wire0169.back(433999), 421629)
+        self.assertEqual(wire0169.nv_out((32702, 49307, 23536, 0, 0, 25536)),
+                         [32702, 10190, 23568, 0, 0, 25536])
+        self.assertEqual(wire0169.nv_back((32702, 10190, 23568, 0, 0, 25536)),
+                         [32702, 49307, 23536, 0, 0, 25536])
 
-    def test_registration_body_writes_0169_but_decodes_internal(self):
+    def test_registration_body_writes_0171_but_decodes_internal(self):
         from qfsky import register0167_codec as codec
-        nv = (21316, 49307, 23536, 0, 0, 25536)
+        nv = (32702, 49307, 23536, 0, 0, 25536)
         body = codec.encode(build=421629, field00=1, netversion=nv, level_flag=0,
                             level_id=3526133726, matrix=bytes(64), tail_flag=False)
-        self.assertEqual(struct.unpack_from("<2H", body, 3), (22993, 23568))
+        self.assertEqual(struct.unpack_from("<2H", body, 3), (10190, 23568))
         decoded = codec.decode(body, build=421629)
         self.assertEqual(tuple(decoded["netversion"]), nv)
 
-    def test_join_codec_writes_0169_wire_and_keeps_internal_archive(self):
+    def test_join_codec_writes_0171_wire_and_keeps_internal_archive(self):
         from qfsky import join0167_codec as codec
-        nv = (21316, 49307, 23536, 0, 0, 25536)
+        nv = (32702, 49307, 23536, 0, 0, 25536)
         value = {
             "uid": bytes(16), "session": bytes(16), "signature": bytes(32),
             "ticket_ipv4": bytes(4), "ticket_port": 1, "move_ts": 2, "ticket_flag": 0,
@@ -287,11 +287,11 @@ class VersionStringsTests(unittest.TestCase):
         self.assertEqual(decoded["build"], 421629)
         self.assertEqual(tuple(decoded["netversion"]), nv)
         off = decoded["_offsets"]["server_version"]
-        self.assertEqual(struct.unpack_from("<HHI", body, off), (443, 5131, 431979))
+        self.assertEqual(struct.unpack_from("<HHI", body, off), (443, 5131, 433999))
         nv_off = decoded["_offsets"]["netversion"]
-        self.assertEqual(struct.unpack_from("<2H", body, nv_off + 2), (22993, 23568))
+        self.assertEqual(struct.unpack_from("<2H", body, nv_off + 2), (10190, 23568))
 
-    def test_0169_profile_is_recognizable_but_not_generating(self):
+    def test_0169_profile_is_recognizable_as_legacy(self):
         from qfsky import version_profile
         profile = version_profile.profile_for_version("0.16.9.431979")
         self.assertIsNotNone(profile)

@@ -1,7 +1,7 @@
 {
   "base_version": "1.0.5",
-  "release": "1.0.5-desktop-ui.10.2-terrainfix.40",
-  "client_revision": "r10.2-terrainfix.40",
+  "release": "1.0.5-desktop-ui.10.2-terrainfix.41",
+  "client_revision": "r10.2-terrainfix.41",
   "frontend": "Twilight cloud-sea redesign (night/dawn themes, starfield, motion layer) over preserved r9 controls and APIs",
   "baseline_source_commit": "78f1d73e7b3e73b3f32d0d706405346dc196c590",
   "current_revision_verification": {
@@ -10,10 +10,10 @@
     "external_services_used": false,
     "published": false,
     "source_tests_status": "completed_with_skips",
-    "source_unittest_cases_run": 1451,
-    "source_unittest_cases_passed": 1411,
+    "source_unittest_cases_run": 1475,
+    "source_unittest_cases_passed": 1434,
     "source_unittest_cases_failed": 0,
-    "source_unittest_cases_skipped": 40,
+    "source_unittest_cases_skipped": 41,
     "candidate_live_game_retested": false,
     "backend_smoke_passed": true,
     "exe_host_rebuilt": false,
@@ -1789,6 +1789,22 @@
       "failing_modules": []
     },
     "summary": "能坐遇境家具椅和玩家摆放的桌椅（随包带上道具数据）",
+    "finished_by": "Codex + Claude",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.41": {
+    "date": "2026-12-29",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.41",
+    "tests": {
+      "modules": 1,
+      "run": 1475,
+      "failed": 0,
+      "skipped": 41,
+      "passed": 1434,
+      "failing_modules": []
+    },
+    "summary": "升级到光遇 0.17.1（433999）：新版本资源、地形与道具，开局数据自动迁移",
     "finished_by": "Codex + Claude",
     "deployed": false,
     "published": false
