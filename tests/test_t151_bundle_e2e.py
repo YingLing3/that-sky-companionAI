@@ -57,7 +57,7 @@ class BundleMigration(unittest.TestCase):
             rel = b.GAME / "names" / filename
             source = self.packs["data-names"] / rel
             if not source.is_file():
-                source = self.packs[b.PACKAGE] / rel
+                source = self.packs[b.PACKAGE] / b._TEMPLATE_GAME / "names" / filename
             self.assertEqual((data / rel).read_bytes(), source.read_bytes(), filename)
 
     def test_single_account(self):

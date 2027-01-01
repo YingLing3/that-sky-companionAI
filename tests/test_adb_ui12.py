@@ -5,7 +5,7 @@ import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
 APP=ROOT/'app'
-VERSION='1.0.5-desktop-ui.10.2-terrainfix.44'
+VERSION='1.0.5-desktop-ui.10.2-terrainfix.45'
 
 class DesktopRuntimeVersionTests(unittest.TestCase):
     def test_current_runtime_and_visible_client_release_agree(self):

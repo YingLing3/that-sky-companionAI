@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import deque
+from hashlib import sha256
 from pathlib import Path
 import secrets
 import threading
@@ -116,13 +117,14 @@ def _begin(action, data):
                 _start_bg(setup._run,"starter-patch-missing",account,accounts,waiting["key"],stop,
                           waiting["allowed"],waiting["receipt"])
             else:
-                _start_bg(_work,"starter-bundle",account,accounts,stop,action,notice)
+                _start_bg(_work,"starter-bundle",account,accounts,stop,action,notice,
+                          action == "import" and data.get("bundled") is True)
         except RuntimeError:
             setup._task.update(setup._reply_error("starter_install"), running=False, stage="done")
         return setup._snapshot()
 
 
-def _work(account, accounts, stop, action, notice):
+def _work(account, accounts, stop, action, notice, bundled=False):
     def progress(label, done, total):
         with setup._lock:
             setup._task.update(label=label,bytes=done,total=total)
@@ -154,6 +156,25 @@ def _work(account, accounts, stop, action, notice):
             if not found.get("path"):
                 raise pd.PackDownloadError(found.get("code") or ("bundle_filename" if found.get("wrongName") else "bundle_not_found"))
             source=Path(found["path"])
+            if bundled:
+                from xg_gamedata.bundle_import import safe_chain
+                if not found.get("bundled") or safe_chain(source).st_size != location.BUNDLED_SIZE:
+                    raise pd.PackDownloadError("gamedata_plan_changed")
+                with setup._lock:
+                    setup._task.update(stage="import", phase="verify", message="正在校验随包数据…")
+                digest = sha256()
+                done = 0
+                with source.open("rb") as stream:
+                    while block := stream.read(1024 * 1024):
+                        if stop.is_set():
+                            raise pd.PackDownloadError("gamedata_cancelled")
+                        done += len(block)
+                        if done > location.BUNDLED_SIZE:
+                            break
+                        digest.update(block)
+                        progress("433999", done, location.BUNDLED_SIZE)
+                if done != location.BUNDLED_SIZE or digest.hexdigest() != location.BUNDLED_SHA256:
+                    raise pd.PackDownloadError("bundle_local_digest")
         try:
             receipt = location.deletion_receipt(source)
         except (OSError,ValueError,RuntimeError):
@@ -192,6 +213,8 @@ def _work(account, accounts, stop, action, notice):
         failure=setup._reply_error("starter_install")
     with setup._lock:
         setup._task.update(failure,running=False,stage="done")
+        if failure.get("code") == "bundle_local_digest":
+            setup._task["message"] = "随包文件校验不符。请重新解压，或按普通整包导入，仅复用在线清单验证通过的部分。"
         if action=="github" and failure.get("code","").startswith("bundle_github"):
             setup._task["suggestQuark"] = True
 

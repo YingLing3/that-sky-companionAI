@@ -1,23 +1,19 @@
 {
   "base_version": "1.0.5",
-  "release": "1.0.5-desktop-ui.10.2-terrainfix.44",
-  "client_revision": "r10.2-terrainfix.44",
+  "release": "1.0.5-desktop-ui.10.2-terrainfix.45",
+  "client_revision": "r10.2-terrainfix.45",
   "frontend": "Twilight cloud-sea redesign (night/dawn themes, starfield, motion layer) over preserved r9 controls and APIs",
   "baseline_source_commit": "78f1d73e7b3e73b3f32d0d706405346dc196c590",
   "current_revision_verification": {
+    "source_tests_status": "completed_with_skips",
     "all_source_tests_passed": true,
     "all_source_tests_executed": false,
-    "external_services_used": false,
-    "published": false,
-    "source_tests_status": "completed_with_skips",
-    "source_unittest_cases_run": 1519,
-    "source_unittest_cases_passed": 1478,
-    "source_unittest_cases_failed": 0,
-    "source_unittest_cases_skipped": 41,
-    "candidate_live_game_retested": false,
     "backend_smoke_passed": true,
     "exe_host_rebuilt": false,
-    "source_unittest_cases_restricted": 10
+    "source_unittest_cases_run": 1527,
+    "source_unittest_cases_passed": 1488,
+    "source_unittest_cases_failed": 0,
+    "source_unittest_cases_skipped": 39
   },
   "inherited_r8_release_record": {
     "base_version": "1.0.5",
@@ -1853,6 +1849,22 @@
       "failing_modules": []
     },
     "summary": "修复桌椅坐下多次才坐/坐上仍报找不到、掰手腕改速度后卡住、清空上下文旧记录残留",
+    "finished_by": "Codex + Claude",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.45": {
+    "date": "2027-01-01",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.45",
+    "tests": {
+      "modules": 1,
+      "run": 1527,
+      "failed": 0,
+      "skipped": 39,
+      "passed": 1488,
+      "failing_modules": []
+    },
+    "summary": "新增首装完整版：随包整合 0.17.1 开局数据（无需另下整包）；清理开局数据来源路径；精简运行时开发文件",
     "finished_by": "Codex + Claude",
     "deployed": false,
     "published": false

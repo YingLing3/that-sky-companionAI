@@ -67,11 +67,19 @@
     }
     function draw() {
       const t=model.task||{}, n=model.notice, p=model.probe||{};
+      const bundled=!!p.bundled && t.code!=="bundle_local_digest";
+      manual.textContent=bundled?"校验并导入随包数据":p.bundled?"按普通整包导入":"我放好了，开始导入";
+      manual.className=buttonClass+(bundled?(wizard?" primary":" btn-primary"):"");
+      git.hidden=quark.hidden=note.hidden=bundled;
       git.disabled=!n||acting||!!t.running;
       quark.disabled=!n||acting;
       const msg=n? "文件名："+n.fileName+"　整包大小："+size(n.size)+"（"+n.size.toLocaleString()+" 字节）":
         model.noticeError || (model.noticeLoading?"正在读取开局数据公告…":"暂未取得开局数据公告；仍可从小光服务器下载。");
       file.textContent=msg; file.className=!n&&model.noticeError?(wizard?"wz-result bad":"parity-feedback is-error"):noteClass;
+      if(bundled){
+        file.className=noteClass;
+        file.textContent="已在安装目录找到 433999 随包文件，尚需校验。无需另下整包；请登录并联网核对清单。缺件将在确认后补齐。";
+      }
       dir.value=p.folder||"";dir.placeholder="正在获取开局数据目录…";
       copy.disabled=!p.folder;open.disabled=!p.folder||acting;manual.disabled=!!t.running||acting;
       found.textContent=p.path?"已找到："+p.path : p.code==="bundle_incomplete"?"解压出的开局数据不完整：缺少 manifest.json 或 packs 文件夹。请放入完整 ZIP，或重新解压。":
@@ -97,6 +105,7 @@
         const body={action:op};
         if(op==="github"||op==="quark")body.sha256=model.notice?.sha256;
         if(["github","import","supplement","delete"].includes(op))body.confirm=true;
+        if(op==="import"&&model.probe?.bundled&&model.task?.code!=="bundle_local_digest")body.bundled=true;
         if(op==="supplement")body.approval=model.task?.supplementId;
         if(op==="delete")body.ticket=model.task?.deleteId;
         const response=await rpc(body);

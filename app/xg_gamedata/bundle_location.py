@@ -11,6 +11,10 @@ import uuid
 
 _NAME = re.compile(r"XiaoGuang-gamedata-[A-Za-z0-9_-][A-Za-z0-9_.-]{0,95}-[0-9a-f]{8}\.zip\Z")
 _MAX_SCAN = 4096
+# Release pins identify a local candidate, never a substitute for the service manifest.
+BUNDLED_NAME = "XiaoGuang-gamedata-433999-71eede48.zip"
+BUNDLED_SIZE = 506391165
+BUNDLED_SHA256 = "c10373195c9c88f305075c4d1772bab3a50087e07fd0b6e8198738a05be8bb94"
 
 
 def _install_dir():
@@ -87,6 +91,16 @@ def detect(file_name=None):
     def hit(p, kind, current=False):
         return dict(result, path=str(p), kind=kind, isCurrent=current,
                     canDelete=kind == "zip" and root is not None and p.parent == root)
+    # Only supersede known obsolete notices, not a future release.
+    if root is not None and (not expected or expected == BUNDLED_NAME
+                             or expected == "XiaoGuang-gamedata-433999-0244a289.zip"
+                             or expected.startswith("XiaoGuang-gamedata-421629-")):
+        candidate = root / BUNDLED_NAME
+        try:
+            if _kind(candidate) == "file" and candidate.lstat().st_size == BUNDLED_SIZE:
+                return dict(hit(candidate, "zip", expected == BUNDLED_NAME), bundled=True)
+        except OSError:
+            pass
     if root is not None and expected:
         p = root / expected
         if _kind(p) == "file":
