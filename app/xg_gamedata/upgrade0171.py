@@ -191,6 +191,10 @@ def migrate_catalog(source, destination, *, reference, tags_path=None, dry_run=F
 CATALOG_SCHEMA = "xg-catalog-0171-migration-v1"
 # 2027-01-01 官方热更 79853：三图成员/标签证据更新后的摘要。
 EVIDENCE_SHA = "d46ea1205e11251ae22743a00c2f8e994ee95ddf23546899c0a79e150f25c786"
+# terrainfix.41（79853 热更前）已迁移目录里的旧摘要与旧 0171 标签；只用来识别旧目录并原地升级三图。
+LEGACY_TAGS_ENTRIES_SHA256 = "4d5c6d66e282e2b0e83ce873f816609f1f610e5e783fb40cd8c6a2211c4ab285"
+LEGACY_EVIDENCE_SHA = "a310988c450aca73bc1857de78599429d6a297189225c74735f8143158e9938e"
+LEGACY_0171_TAGS = {"3526133726": 32702, "1509719447": 12677, "263580627": 26652}
 ADDRESSES_SHA = "2210cf7748544563463e61e3f04433a5c0607e3a64dbf5b35c65ee3522cdfa1c"
 FEAST = "194602929"
 ARCHIVE_TAIL = [49307, 23536, 0, 0, 25536]
@@ -282,24 +286,35 @@ def _archive(cat, registry):
     return raw, m
 
 
-def _marker(old_sha, entries_sha):
+def _marker(old_sha, entries_sha, *, tag_entries=TAGS_ENTRIES_SHA256, evidence=EVIDENCE_SHA):
     return {"schema": CATALOG_SCHEMA, "status": "applied", "from_resource_tags": 431979,
             "to_resource_tags": 433999, "native_sha256": LIBS[433999],
-            "tag_entries_sha256": TAGS_ENTRIES_SHA256, "scene_evidence_sha256": EVIDENCE_SHA,
+            "tag_entries_sha256": tag_entries, "scene_evidence_sha256": evidence,
             "native_addresses_sha256": ADDRESSES_SHA, "before_manifest_sha256": old_sha,
             "before_entries_sha256": entries_sha, "retagged": 15, "unchanged": 100}
 
 
-def current(m):
+def _marker_state(m, *, legacy=False):
     from qfsky.join0167_profile import NATIVE_SHA256
     import re
     mark = m.get("migration_0171")
     if not isinstance(mark, dict):
         return False
     before = [mark.get(k) for k in ("before_manifest_sha256", "before_entries_sha256")]
+    tag_entries = LEGACY_TAGS_ENTRIES_SHA256 if legacy else TAGS_ENTRIES_SHA256
+    evidence = LEGACY_EVIDENCE_SHA if legacy else EVIDENCE_SHA
     return (m.get("apk_build") == 421629 and m.get("native_sha256") == NATIVE_SHA256
             and all(isinstance(s, str) and re.fullmatch("[0-9a-f]{64}", s) for s in before)
-            and _canon(mark) == _canon(_marker(*before)))
+            and _canon(mark) == _canon(_marker(*before, tag_entries=tag_entries, evidence=evidence)))
+
+
+def current(m):
+    return _marker_state(m)
+
+
+def legacy_0171(m):
+    """terrainfix.41 迁移出的目录（热更 79853 前的三图标签/证据），可原地升级。"""
+    return _marker_state(m, legacy=True)
 
 
 def _overlay(item):
@@ -429,6 +444,51 @@ def _apply_account(stage, m, refs, old_sha):
     b._write(stage / "manifest.json", raw)
     return applied
 
+def _apply_legacy(stage, m, refs, old_sha):
+    """把 terrainfix.41 迁移出的旧 0171 目录升级到热更 79853 的三图标签/证据（只在暂存副本上改动）。"""
+    from . import catalog_io as b, upgrade0169 as prev
+    rows, scenes, _ = refs
+    mark = m["migration_0171"]
+    before = [mark["before_manifest_sha256"], mark["before_entries_sha256"]]
+    applied = []
+    for key, row in sorted(rows.items()):
+        if row["new_tag"] == row["old_tag"]:
+            continue
+        name, new_tag = row["scene"], row["new_tag"]
+        _check(key in m["entries"] and scenes[name]["map_id"] == int(key), "legacy_tag_table")
+        folder = stage / name
+        entry = m["entries"][key]
+        old_tag = LEGACY_0171_TAGS.get(key, new_tag)
+        if old_tag != new_tag:
+            # 只对旧目录里保管的文件做重标：先按旧清单核对原字节，任何改动都拒绝，不带着改过的字节升级。
+            for filename, field, limit in (("scene.bin", "scene_sha256", 8192),
+                                           ("cache.bin", "cache_sha256", 16384),
+                                           ("actor.bin", "actor_sha256", 16384),
+                                           ("scene-provenance.json", "scene_provenance_sha256", 128 * 1024)):
+                _check(_sha(b._read(folder / filename, limit)) == entry.get(field), "legacy_source_pin")
+            applied.append(prev._retag_scene(folder, entry, int(key), old_tag, new_tag))
+        else:
+            applied.append({"scene": entry.get("scene"), "map_id": int(key), "old_tag": new_tag,
+                            "new_tag": new_tag, "evidence_refreshed": True})
+        path = folder / "scene-provenance.json"
+        proof = b._load(path)
+        item = scenes[name]
+        proof["static_overlay_0171"] = _overlay(item)
+        for group_name, indices in item["finite_group_indices"].items():
+            group = proof["finite_groups"]["groups"][group_name]
+            _check(group["count"] == len(indices), "finite_count_changed")
+            group["member_serialized_indices_unordered"] = indices
+        raw = _canon(proof)
+        b._write(path, raw)
+        entry["scene_provenance_sha256"] = _sha(raw)
+    _check(len(applied) == 15, "legacy_retag_count")
+    m["migration_0171"] = _marker(*before)
+    raw = _canon(m)
+    _check(len(raw) <= 131072, "manifest_extent")
+    b._write(stage / "manifest.json", raw)
+    return applied
+
+
 def _discard(path):
     if path.exists():
         _safe_tree(path)
@@ -481,14 +541,16 @@ def migrate_account(catalog_dir, *, pins_path):
     raw, m = _archive(cat, registry)
     refs = _inputs()
     done = "migration_0171" in m
-    _check(not done or current(m), "migration_marker")
-    _verify_rows(cat, m, refs, target=done)
-    if done:
+    legacy = done and not current(m) and legacy_0171(m)
+    _check(not done or current(m) or legacy, "migration_marker")
+    if not legacy:
+        _verify_rows(cat, m, refs, target=done)
+    if done and not legacy:
         return {"ok": True, "already_applied": True, "recovered": recovered}
     try:
         shutil.copytree(cat, stage)
         before = _sha(raw)
-        applied = _apply_account(stage, m, refs, before)
+        applied = _apply_legacy(stage, m, refs, before) if legacy else _apply_account(stage, m, refs, before)
         registry[m["source_account_binding_hash"]] = _pin(m)
         update = _canon(registry)
         _check(len(update) <= 4 * 1024**2, "registry_extent")
@@ -510,9 +572,12 @@ def migrate_account(catalog_dir, *, pins_path):
         recover_incomplete(cat, pins_path=pins)
         raise
     recover_incomplete(cat, pins_path=pins)
-    return {"ok": True, "already_applied": False, "applied": applied,
-            "entries_sha256": _pin(m)["entries_sha256"], "registry_updated": True,
-            "recovered": recovered}
+    report = {"ok": True, "already_applied": False, "applied": applied,
+              "entries_sha256": _pin(m)["entries_sha256"], "registry_updated": True,
+              "recovered": recovered}
+    if legacy:
+        report["legacy_upgraded"] = True
+    return report
 
 
 def ensure_catalog(manifest_path, *, pins_path):

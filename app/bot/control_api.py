@@ -200,6 +200,16 @@ def _terrain_jobs():
 
 
 STARTER_REQUIRED = "这个游戏号还没换成最新的开局数据，或地形没下载完。请到“安装与资源”把开局数据准备好，再上线。"
+STARTER_UPGRADING = "正在适配最新热更的地图数据并校验，请稍等半分钟再点上线。"
+
+
+def _starter_block_reply():
+    try:
+        from xg_gamedata import bootstrap
+        upgrading = bootstrap.legacy_upgrade_running()
+    except Exception:
+        upgrading = False
+    return {"ok": False, "message": STARTER_UPGRADING if upgrading else STARTER_REQUIRED}
 
 
 def _retired_resource_route(path):
@@ -1226,7 +1236,7 @@ class Handler(BaseHTTPRequestHandler):
                 if starter_setup.busy():
                     return self.reply(409, {"ok": False, "message": "开局数据正在准备，请等待完成后再上线。"})
                 if starter_setup.blocks_online(xg_account.active_id()):
-                    return self.reply(409, {"ok": False, "message": STARTER_REQUIRED})
+                    return self.reply(409, _starter_block_reply())
                 target = int(data.get("map") or xg_runtime.HOME)
                 try:
                     m = go_map(target)
@@ -1292,7 +1302,7 @@ class Handler(BaseHTTPRequestHandler):
             if api == "/restart":
                 import starter_setup
                 if starter_setup.blocks_online(xg_account.active_id()):
-                    return self.reply(409, {"ok": False, "message": STARTER_REQUIRED})
+                    return self.reply(409, _starter_block_reply())
                 cur = status()
                 target = int(data.get("map") or cur["map"] or xg_runtime.HOME)
                 stop_little_light()
@@ -1511,6 +1521,20 @@ def main(argv=None):
     _SERVER = srv
     port = srv.server_address[1]
     _write_web_json(port, Handler.server_token)
+
+    # 热更后首次启动：把旧版迁移出的 0171 目录（terrainfix.41）原地升级到新证据，
+    # 经真实运行时校验后刷新开局回执，免去用户重新准备开局数据。后台执行，不阻塞页面。
+    def _upgrade_legacy_catalogs():
+        try:
+            from xg_gamedata.bootstrap import upgrade_legacy_catalogs
+            upgrade_legacy_catalogs(xg_paths.DATA)
+        except Exception:
+            pass
+    try:
+        if consent_ok():
+            threading.Thread(target=_upgrade_legacy_catalogs, name="legacy-catalog-upgrade", daemon=True).start()
+    except Exception:
+        pass
     # 上次点“重启后台”留下的标记：起来后把小光也重启一遍
     try:
         _flag = xg_paths.CONTROL / "restart_bot_pending"

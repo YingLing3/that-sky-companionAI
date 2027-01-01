@@ -12,6 +12,7 @@ import os
 from pathlib import Path, PureWindowsPath
 import re
 import shutil
+import threading
 import uuid
 
 from xg_lock import locked
@@ -392,6 +393,101 @@ def ready_for_pack(data_dir, account_id, user_uuid, active_pack_generation):
             "catalog": cat_generation, "packs": active_pack_generation}
     except (OSError, ValueError, RuntimeError):
         return False
+
+
+_LEGACY_UPGRADING = threading.Event()
+
+
+def legacy_upgrade_running():
+    """True while the one-time pre-hot79853 catalogue upgrade + runtime check is in progress."""
+    return _LEGACY_UPGRADING.is_set()
+
+
+def _legacy_receipts(root):
+    caps = root / CAPTURES
+    rows = []
+    try:
+        children = sorted(caps.iterdir()) if caps.is_dir() else []
+    except OSError:
+        return rows
+    for child in children:
+        try:
+            if child.is_symlink() or not child.is_dir():
+                continue
+            receipt = child / RECEIPT
+            if not receipt.is_file():
+                continue
+            doc = _load(_scope(receipt, root))
+        except (OSError, ValueError, RuntimeError):
+            continue
+        aid, uid = doc.get("account_id"), doc.get("user_uuid")
+        if (doc.get("schema") == 1 and doc.get("package_id") == PACKAGE
+                and doc.get("record_dir") == child.name
+                and isinstance(aid, str) and isinstance(uid, str)):
+            rows.append((aid, uid))
+    return rows
+
+
+def upgrade_legacy_catalogs(data_dir, accounts=None, *, log_root=None):
+    """Upgrade catalogues migrated by terrainfix.41 (pre-hot79853) in place and refresh their receipts.
+
+    Every upgraded account is loaded through the real runtime loader before its receipt is
+    updated, so ready_for_pack() becomes true without re-importing the starter bundle.
+    Accounts that are already current and verified, or not bound, are left untouched.
+    """
+    from . import catalog_state, upgrade0171
+    from qfsky.version_profile import CURRENT_BUILD
+
+    root = Path(data_dir).resolve()
+    if _LEGACY_UPGRADING.is_set():
+        return []
+    _LEGACY_UPGRADING.set()
+    upgraded = []
+    try:
+        rows = _legacy_receipts(root) if accounts is None else list(accounts)
+        for aid, uid in rows:
+            try:
+                _root, folder, record, binding = _paths(root, aid, uid)
+                manifest = folder / "manifest.json"
+                if not manifest.is_file() or not is_bound(root, aid, uid):
+                    continue
+                with locked(_scope(root / "control/profiles.lock", root), timeout=6):
+                    doc = _load(_scope(manifest, root))
+                    if upgrade0171.legacy_0171(doc) and not upgrade0171.current(doc):
+                        result = upgrade0171.ensure_catalog(manifest, pins_path=root / PINS)
+                        if result not in ("applied", "already_applied"):
+                            continue
+                    elif not upgrade0171.current(doc):
+                        continue
+                pack_gen, cat_gen = pack_generation(root), generation(root, aid, uid)
+                if not pack_gen or not cat_gen:
+                    continue
+                try:
+                    receipt = _check_receipt(root, record, binding, aid, uid)
+                except (OSError, ValueError, RuntimeError):
+                    continue
+                if receipt.get("runtime_verified") == {"catalog": cat_gen, "packs": pack_gen}:
+                    continue
+                checked = catalog_state._runtime_check(
+                    {"data": str(root), "account": aid, "uuid": uid, "build": CURRENT_BUILD})
+                with locked(_scope(root / "control/profiles.lock", root), timeout=6):
+                    live = _load(_scope(manifest, root))
+                    now = generation(root, aid, uid)
+                    if (not upgrade0171.current(live) or not now or pack_generation(root) != pack_gen
+                            or checked != {"maps": len(live["entries"]),
+                                           "variants": sum(map(len, live["variants"].values()))}):
+                        continue
+                    receipt = _check_receipt(root, record, binding, aid, uid)
+                    if receipt.get("runtime_verified") == {"catalog": now, "packs": pack_gen}:
+                        continue
+                    receipt["runtime_verified"] = {"catalog": now, "packs": pack_gen}
+                    _write(_scope(record / RECEIPT, root), _canon(receipt))
+                    upgraded.append(aid)
+            except Exception:
+                continue
+        return upgraded
+    finally:
+        _LEGACY_UPGRADING.clear()
 
 
 def _old_records(docs, user_uuid):
