@@ -1,7 +1,7 @@
 {
   "base_version": "1.0.5",
-  "release": "1.0.5-desktop-ui.10.2-terrainfix.41",
-  "client_revision": "r10.2-terrainfix.41",
+  "release": "1.0.5-desktop-ui.10.2-terrainfix.42",
+  "client_revision": "r10.2-terrainfix.42",
   "frontend": "Twilight cloud-sea redesign (night/dawn themes, starfield, motion layer) over preserved r9 controls and APIs",
   "baseline_source_commit": "78f1d73e7b3e73b3f32d0d706405346dc196c590",
   "current_revision_verification": {
@@ -10,8 +10,8 @@
     "external_services_used": false,
     "published": false,
     "source_tests_status": "completed_with_skips",
-    "source_unittest_cases_run": 1475,
-    "source_unittest_cases_passed": 1434,
+    "source_unittest_cases_run": 1481,
+    "source_unittest_cases_passed": 1440,
     "source_unittest_cases_failed": 0,
     "source_unittest_cases_skipped": 41,
     "candidate_live_game_retested": false,
@@ -1805,6 +1805,22 @@
       "failing_modules": []
     },
     "summary": "升级到光遇 0.17.1（433999）：新版本资源、地形与道具，开局数据自动迁移",
+    "finished_by": "Codex + Claude",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.42": {
+    "date": "2026-12-31",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.42",
+    "tests": {
+      "modules": 1,
+      "run": 1481,
+      "failed": 0,
+      "skipped": 41,
+      "passed": 1440,
+      "failing_modules": []
+    },
+    "summary": "修复光遇 0.17.1 热更（79853）：遇境、云巢、落日竞技场三图标签与场景数据同步",
     "finished_by": "Codex + Claude",
     "deployed": false,
     "published": false

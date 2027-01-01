@@ -2,6 +2,16 @@
   "apk_archive_directory_sha256": "dad7e25255670ea99cc192d1688b9f766c73ef6452dd96a73306fd8781da3330",
   "apk_build": 433999,
   "apk_resource_version": 79436,
+  "hot_update_79853": {
+    "client_version_svn": "79853",
+    "date": "2027-01-01",
+    "note": "落点坐标沿用（未重新标注/未实机复验）；仅三图 provenance.source_member_sha256 同步为热更 79853 成员。",
+    "source_member_sha256": {
+      "CandleSpace": "25dc63736bf844bf80eb06b5a413a6756569474bce011476a47431e23af5fca7",
+      "MainStreet": "d444e976cb0553888ab4e6c0a93488952f984b186abd228d0889041dac0d6d7e",
+      "SunsetColosseum": "a4c0b2ae6c04a637d22fe2e7bc9942ae4636b71c8de9658a5d8591a695a6d84a"
+    }
+  },
   "native_sha256": "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a",
   "note": "115 图和 3 变体沿用归档坐标；release_ready 只表示目录可用，各行 provenance 中的 release_ready 仍指新版落点独立复验。SunsetEnd2 和千鸟城取自 tf40 的 0.16.9 落点包（tag 和场景成员未变），不启用未通过门禁的新版上层点。",
   "placements": {
@@ -115,7 +125,7 @@
         "source_geometry_revalidated": false,
         "source_member": "assets/Data/Levels/CandleSpace/Objects.level.bin",
         "source_member_changed": true,
-        "source_member_sha256": "bb7cc1d7d067acc564a5f1d3cb8776e75a327bdfed5a690044964dea70cce3c9",
+        "source_member_sha256": "25dc63736bf844bf80eb06b5a413a6756569474bce011476a47431e23af5fca7",
         "wire_origin_offset": 0.5
       },
       "scene": "CandleSpace",
@@ -1697,7 +1707,7 @@
         "source_geometry_revalidated": false,
         "source_member": "assets/Data/Levels/MainStreet/Objects.level.bin",
         "source_member_changed": true,
-        "source_member_sha256": "496fc9f6ce76ba4854809adbdc46567e8f5e9045372ea75d741aaa30d04b670a",
+        "source_member_sha256": "d444e976cb0553888ab4e6c0a93488952f984b186abd228d0889041dac0d6d7e",
         "wire_origin_offset": 0.5
       },
       "scene": "MainStreet",
@@ -4287,7 +4297,7 @@
         "source_geometry_revalidated": false,
         "source_member": "assets/Data/Levels/SunsetColosseum/Objects.level.bin",
         "source_member_changed": true,
-        "source_member_sha256": "c0391b7f1b3014012ded581907f30806074a85fe7368c98d9a0ebddab31124a5",
+        "source_member_sha256": "a4c0b2ae6c04a637d22fe2e7bc9942ae4636b71c8de9658a5d8591a695a6d84a",
         "wire_origin_offset": 0.5
       },
       "scene": "SunsetColosseum",

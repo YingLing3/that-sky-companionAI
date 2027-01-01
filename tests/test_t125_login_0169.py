@@ -253,14 +253,14 @@ class VersionStringsTests(unittest.TestCase):
         self.assertEqual(wire0169.back(443), 442)
         self.assertEqual(wire0169.back(5131), 5127)
         self.assertEqual(wire0169.back(433999), 421629)
-        self.assertEqual(wire0169.nv_out((32702, 49307, 23536, 0, 0, 25536)),
-                         [32702, 10190, 23568, 0, 0, 25536])
-        self.assertEqual(wire0169.nv_back((32702, 10190, 23568, 0, 0, 25536)),
-                         [32702, 49307, 23536, 0, 0, 25536])
+        self.assertEqual(wire0169.nv_out((6621, 49307, 23536, 0, 0, 25536)),
+                         [6621, 10190, 23568, 0, 0, 25536])
+        self.assertEqual(wire0169.nv_back((6621, 10190, 23568, 0, 0, 25536)),
+                         [6621, 49307, 23536, 0, 0, 25536])
 
     def test_registration_body_writes_0171_but_decodes_internal(self):
         from qfsky import register0167_codec as codec
-        nv = (32702, 49307, 23536, 0, 0, 25536)
+        nv = (6621, 49307, 23536, 0, 0, 25536)
         body = codec.encode(build=421629, field00=1, netversion=nv, level_flag=0,
                             level_id=3526133726, matrix=bytes(64), tail_flag=False)
         self.assertEqual(struct.unpack_from("<2H", body, 3), (10190, 23568))
@@ -269,7 +269,7 @@ class VersionStringsTests(unittest.TestCase):
 
     def test_join_codec_writes_0171_wire_and_keeps_internal_archive(self):
         from qfsky import join0167_codec as codec
-        nv = (32702, 49307, 23536, 0, 0, 25536)
+        nv = (6621, 49307, 23536, 0, 0, 25536)
         value = {
             "uid": bytes(16), "session": bytes(16), "signature": bytes(32),
             "ticket_ipv4": bytes(4), "ticket_port": 1, "move_ts": 2, "ticket_flag": 0,

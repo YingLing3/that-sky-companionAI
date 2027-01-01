@@ -34,14 +34,14 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual((common.APK_BUILD, common.APK_VERSION, common.GAME_VERSION),
                          (433999, "0.17.1", "0.17.1-433999"))
         self.assertEqual(xg_paths.GAME_VERSION, vp.CURRENT_GAME_VERSION)
-        self.assertEqual(vp.home_netversion(), (32702, 10190, 23568, 0, 0, 25536))
-        self.assertEqual(vp.ARCHIVE_HOME_NETVERSION, (32702, 49307, 23536, 0, 0, 25536))
+        self.assertEqual(vp.home_netversion(), (6621, 10190, 23568, 0, 0, 25536))
+        self.assertEqual(vp.ARCHIVE_HOME_NETVERSION, (6621, 49307, 23536, 0, 0, 25536))
         self.assertTrue(vp.is_known_home_netversion(vp.ARCHIVE_HOME_NETVERSION, 421629))
         self.assertFalse(vp.is_known_home_netversion(vp.CURRENT_HOME_NETVERSION, 421629))
-        self.assertFalse(vp.is_known_home_netversion((32702, 10190, 23536, 0, 0, 25536), 421629))
+        self.assertFalse(vp.is_known_home_netversion((6621, 10190, 23536, 0, 0, 25536), 421629))
 
     def test_wire_selection_roundtrip_and_unknown(self):
-        cases = (("433999", 32702, (443, 5131, 433999), (10190, 23568)),
+        cases = (("433999", 6621, (443, 5131, 433999), (10190, 23568)),
                  ("431979", 21316, (443, 5131, 431979), (22993, 23568)),
                  ("421629", 63789, (442, 5127, 421629), (49307, 23536)))
         for build, tag, online, tail in cases:

@@ -28,6 +28,64 @@
       "stride": 4
     }
   },
+  "hot_update_79853": {
+    "apk_version_json": "79436",
+    "client_version_svn": "79853",
+    "date": "2027-01-01",
+    "layer_blob": "23b0c1e0.bin",
+    "layer_blob_md5": "82a350a1157c4c1a47943b552372b29d",
+    "layer_blob_sha256": "cd5d6b25e629aa0efb0e9dbc5f2a1c8a9408e5a1dbf02be51f289d227f5b552f",
+    "layer_fa0e00b0_md5": "63fa5119b2aa2e21b8df572293f9a054",
+    "note": "三图 Objects.level.bin 以官方热更 79853 成员为准（网络标签/对象数/有限组索引同步）；baseline_sha256、registry_sha256_of_source、known_classes 等其余字段仍为 433999 APK 静态证据，未改。",
+    "resource_version_seen": "79853",
+    "scenes": {
+      "CandleSpace": {
+        "evidence": "official hot JoinGame NetVersion [6621,10190,23568,0,0,25536]; fold16(fnv32(types))=6621",
+        "finite_group_indices_changed": false,
+        "layer": "23b0c1e0 offset 0..1694755",
+        "level_id": 3526133726,
+        "member_bytes": 1694755,
+        "member_md5": "17e9f62adc3d247abe75515dba3194ed",
+        "member_sha256": "25dc63736bf844bf80eb06b5a413a6756569474bce011476a47431e23af5fca7",
+        "new_tag": 6621,
+        "object_count": 12828,
+        "old_member_bytes": 1694809,
+        "old_member_sha256": "bb7cc1d7d067acc564a5f1d3cb8776e75a327bdfed5a690044964dea70cce3c9",
+        "old_object_count": 12830,
+        "old_tag": 32702
+      },
+      "MainStreet": {
+        "evidence": "official hot logcat NetVersion[0]=27276; fold16(fnv32(types))=27276",
+        "finite_group_indices_changed": false,
+        "layer": "23b0c1e0 offset 1694755..5336852",
+        "level_id": 1509719447,
+        "member_bytes": 3642097,
+        "member_md5": "74712af6d247681265296ad8dcea9b93",
+        "member_sha256": "d444e976cb0553888ab4e6c0a93488952f984b186abd228d0889041dac0d6d7e",
+        "new_tag": 27276,
+        "object_count": 30053,
+        "old_member_bytes": 3642151,
+        "old_member_sha256": "496fc9f6ce76ba4854809adbdc46567e8f5e9045372ea75d741aaa30d04b670a",
+        "old_object_count": 30055,
+        "old_tag": 12677
+      },
+      "SunsetColosseum": {
+        "evidence": "fold16(fnv32(types))=36312 computed from hot member; no live capture for this map",
+        "finite_group_indices_changed": true,
+        "layer": "fa0e00b0 (2026-12-30 LGD layer)",
+        "level_id": 263580627,
+        "member_bytes": 2351099,
+        "member_md5": "63fa5119b2aa2e21b8df572293f9a054",
+        "member_sha256": "a4c0b2ae6c04a637d22fe2e7bc9942ae4636b71c8de9658a5d8591a695a6d84a",
+        "new_tag": 36312,
+        "object_count": 20821,
+        "old_member_bytes": 2350319,
+        "old_member_sha256": "c0391b7f1b3014012ded581907f30806074a85fe7368c98d9a0ebddab31124a5",
+        "old_object_count": 20807,
+        "old_tag": 26652
+      }
+    }
+  },
   "known_classes": [
     "ABTestingBarn",
     "AP27ManateeFigurine",
@@ -3422,18 +3480,18 @@
       "label": "遇境",
       "map_id": 3526133726,
       "member": "assets/Data/Levels/CandleSpace/Objects.level.bin",
-      "member_bytes": 1694809,
-      "member_sha256": "bb7cc1d7d067acc564a5f1d3cb8776e75a327bdfed5a690044964dea70cce3c9",
+      "member_bytes": 1694755,
+      "member_sha256": "25dc63736bf844bf80eb06b5a413a6756569474bce011476a47431e23af5fca7",
       "native_record_comparison": false,
       "netversion_u16": [
-        32702,
+        6621,
         10190,
         23568,
         0,
         0,
         25536
       ],
-      "object_count": 12830,
+      "object_count": 12828,
       "type_alias_applications": {}
     },
     "CandleSpaceEnd": {
@@ -4790,18 +4848,18 @@
       "label": "小镇",
       "map_id": 1509719447,
       "member": "assets/Data/Levels/MainStreet/Objects.level.bin",
-      "member_bytes": 3642151,
-      "member_sha256": "496fc9f6ce76ba4854809adbdc46567e8f5e9045372ea75d741aaa30d04b670a",
+      "member_bytes": 3642097,
+      "member_sha256": "d444e976cb0553888ab4e6c0a93488952f984b186abd228d0889041dac0d6d7e",
       "native_record_comparison": false,
       "netversion_u16": [
-        12677,
+        27276,
         10190,
         23568,
         0,
         0,
         25536
       ],
-      "object_count": 30055,
+      "object_count": 30053,
       "type_alias_applications": {
         "LensFlair": 1
       }
@@ -6988,45 +7046,45 @@
       },
       "finite_group_indices": {
         "floaty": [
-          7291
+          7294
         ],
         "move_rails": [
-          2133,
-          4019,
-          4177,
-          4540,
-          5273,
-          5573,
-          5761,
-          7099,
-          7440,
-          7663,
-          10653,
-          11947,
-          14000
+          2135,
+          4022,
+          4180,
+          4543,
+          5276,
+          5576,
+          5764,
+          7102,
+          7443,
+          7666,
+          10661,
+          11955,
+          14008
         ],
         "rotations": [
-          3766,
-          6451,
-          13987,
-          15423
+          3769,
+          6454,
+          13995,
+          15431
         ]
       },
       "label": "落日竞技场（Colosseum场景）",
       "map_id": 263580627,
       "member": "assets/Data/Levels/SunsetColosseum/Objects.level.bin",
-      "member_bytes": 2350319,
-      "member_sha256": "c0391b7f1b3014012ded581907f30806074a85fe7368c98d9a0ebddab31124a5",
+      "member_bytes": 2351099,
+      "member_sha256": "a4c0b2ae6c04a637d22fe2e7bc9942ae4636b71c8de9658a5d8591a695a6d84a",
       "native_record_comparison": false,
       "netversion_u16": [
-        26652,
+        36312,
         10190,
         23568,
         0,
         0,
         25536
       ],
-      "object_count": 20807,
+      "object_count": 20821,
       "type_alias_applications": {
         "LensFlair": 13
       }

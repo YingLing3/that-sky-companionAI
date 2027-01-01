@@ -80,7 +80,7 @@
     },
     "1509719447": {
       "body_changed": false,
-      "new_tag": 12677,
+      "new_tag": 27276,
       "old_tag": 37209,
       "scene": "MainStreet"
     },
@@ -332,7 +332,7 @@
     },
     "263580627": {
       "body_changed": false,
-      "new_tag": 26652,
+      "new_tag": 36312,
       "old_tag": 28151,
       "scene": "SunsetColosseum"
     },
@@ -494,7 +494,7 @@
     },
     "3526133726": {
       "body_changed": false,
-      "new_tag": 32702,
+      "new_tag": 6621,
       "old_tag": 21316,
       "scene": "CandleSpace"
     },
@@ -690,6 +690,35 @@
       "old_tag": 23855,
       "scene": "Night_GO_Island"
     }
+  },
+  "hot_update_79853": {
+    "client_version_svn": "79853",
+    "date": "2027-01-01",
+    "entries": {
+      "1509719447": {
+        "evidence": "official hot logcat NetVersion[0]=27276; fold16(fnv32(types))=27276",
+        "member_sha256": "d444e976cb0553888ab4e6c0a93488952f984b186abd228d0889041dac0d6d7e",
+        "new_tag": 27276,
+        "previous_new_tag": 12677,
+        "scene": "MainStreet"
+      },
+      "263580627": {
+        "evidence": "fold16(fnv32(types))=36312 computed from hot member; no live capture for this map",
+        "member_sha256": "a4c0b2ae6c04a637d22fe2e7bc9942ae4636b71c8de9658a5d8591a695a6d84a",
+        "new_tag": 36312,
+        "previous_new_tag": 26652,
+        "scene": "SunsetColosseum"
+      },
+      "3526133726": {
+        "evidence": "official hot JoinGame NetVersion [6621,10190,23568,0,0,25536]; fold16(fnv32(types))=6621",
+        "member_sha256": "25dc63736bf844bf80eb06b5a413a6756569474bce011476a47431e23af5fca7",
+        "new_tag": 6621,
+        "previous_new_tag": 32702,
+        "scene": "CandleSpace"
+      }
+    },
+    "note": "官方热更 79853 三图 new_tag 更新；其余图与全部 old_tag（431979 档）不变。",
+    "resource_version_seen": "79853"
   },
   "schema": "xg-map-tags-0171-v1",
   "source": "out/round4/map-tags-115-candidate.json",

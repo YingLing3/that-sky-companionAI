@@ -46,7 +46,7 @@ def _reviewed_props(root):
 # collides with the private-path substring. Identify one JSON scalar by
 # full file digest AND field/index; any change is itself a release failure.
 EVIDENCE_0171 = 'app/xg_gamedata/scene_evidence_433999.json'
-EVIDENCE_0171_SHA = 'a310988c450aca73bc1857de78599429d6a297189225c74735f8143158e9938e'
+EVIDENCE_0171_SHA = 'd46ea1205e11251ae22743a00c2f8e994ee95ddf23546899c0a79e150f25c786'
 
 def inspect_tree(root):
     root=Path(root).resolve();findings=[];attributions=[];scanned=0;binary=0

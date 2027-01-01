@@ -170,7 +170,7 @@ class Catalog0171(unittest.TestCase):
         path = self.data / b.BASE / "alpha/manifest.json"
         m = b._load(path)
         self.assertEqual(m["apk_build"], 421629)
-        self.assertEqual(m["entries"][b.HOME]["netversion_u16"], [32702, 49307, 23536, 0, 0, 25536])
+        self.assertEqual(m["entries"][b.HOME]["netversion_u16"], [6621, 49307, 23536, 0, 0, 25536])
         self.assertTrue(new.current(m))
         self.assertTrue(all((self.data / name).is_file() for name in b._NAMES))
         self.assertFalse((self.data / b._TEMPLATE_GAME).exists())

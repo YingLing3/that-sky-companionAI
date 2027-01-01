@@ -13,7 +13,7 @@ from uuid import uuid4
 
 SCHEMA = "xg-static-inputs-0171-migration-v1"
 TAGS_NAME = "map_tags_0171.json"
-TAGS_ENTRIES_SHA256 = "4d5c6d66e282e2b0e83ce873f816609f1f610e5e783fb40cd8c6a2211c4ab285"
+TAGS_ENTRIES_SHA256 = "5a20e2f67d0fa6c7ad79fbf8f6579596ab564e5097d809847b6942e69827d56f"
 REFERENCE_SHA256 = "f9fc20f5b9571b42bbf9bb4262aed2394ddb5c6c3d806f72ae0aa8caaa07b3d1"
 LIBS = {
     431979: "55437dfa2c01320b9783445e0c002b0698b9878d01506f13afdbc6c6cd0a6aa8",
@@ -189,7 +189,8 @@ def migrate_catalog(source, destination, *, reference, tags_path=None, dry_run=F
 # Keep source evidence and placement pins immutable. Only the 15 changed scenes
 # get new scene/cache/actor headers and a separate, pinned static overlay.
 CATALOG_SCHEMA = "xg-catalog-0171-migration-v1"
-EVIDENCE_SHA = "a310988c450aca73bc1857de78599429d6a297189225c74735f8143158e9938e"
+# 2027-01-01 官方热更 79853：三图成员/标签证据更新后的摘要。
+EVIDENCE_SHA = "d46ea1205e11251ae22743a00c2f8e994ee95ddf23546899c0a79e150f25c786"
 ADDRESSES_SHA = "2210cf7748544563463e61e3f04433a5c0607e3a64dbf5b35c65ee3522cdfa1c"
 FEAST = "194602929"
 ARCHIVE_TAIL = [49307, 23536, 0, 0, 25536]

@@ -53,7 +53,7 @@ ADDRESSES_431979 = "native_addresses_431979.json"
 NATIVE_433999 = "b9655ebd1c42d68ee95d6a4fbadfe1498e6f7137c69236e203797426434f124a"
 ADDRESSES_433999 = "native_addresses_433999.json"
 ADDRESSES_433999_SHA = "2210cf7748544563463e61e3f04433a5c0607e3a64dbf5b35c65ee3522cdfa1c"
-EVIDENCE_433999_SHA = "a310988c450aca73bc1857de78599429d6a297189225c74735f8143158e9938e"
+EVIDENCE_433999_SHA = "d46ea1205e11251ae22743a00c2f8e994ee95ddf23546899c0a79e150f25c786"
 # 0.16.8 的“没有性能追踪器”正常路径地址；431979 在 addr_map 里另有地址。
 DIAGNOSTIC_TRACKER = 0x4BDEBC0
 
@@ -487,7 +487,7 @@ def load_evidence(build=None) -> dict:
                                    or doc.get("native_sha256") != NATIVE_433999):
         raise GameDataError("0.17.1 场景证据摘要不匹配", "scene_evidence_pin")
     if target_build == 433999:
-        # 保持 T232 静态证据原件和 SHA；其描述字段沿用了 0.16.9，运行时身份以版本档为准。
+        # 2027-01-01 热更 79853 后三图成员证据更新，摘要改钉 EVIDENCE_433999_SHA；其描述字段沿用了 0.16.9，运行时身份以版本档为准。
         from qfsky.version_profile import profile_for_build
         profile = profile_for_build(target_build)
         doc["version_name"] = profile["version"]

@@ -195,7 +195,7 @@ class VersionProfileTests(unittest.TestCase):
                           if isinstance(node, scopes) and ast.get_docstring(node) is not None}
             for node in ast.walk(tree):
                 if isinstance(node, ast.Constant) and id(node) not in docstrings:
-                    for tag in ("36851", "63789", "21316", "32702"):
+                    for tag in ("36851", "63789", "21316", "32702", "6621"):
                         self.assertNotIn(tag, str(node.value), f"{path}:{node.lineno}")
 
     def test_handoff_constants_come_from_profile(self):
