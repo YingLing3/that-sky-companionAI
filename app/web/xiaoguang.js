@@ -241,8 +241,14 @@
   async function refresh() {
     try { render(await api("/xiaoguang/status")); } catch (e) { handle(e); }
   }
+  let logVersion = 0, memoryBusy = false;
   async function refreshLogs() {
-    try { renderLogs((await api("/xiaoguang/logs?limit=80")).rows || []); } catch (e) { handle(e); }
+    if (memoryBusy) return;
+    const version = ++logVersion;
+    try {
+      const r = await api("/xiaoguang/logs?limit=80");
+      if (version === logVersion) renderLogs(r.rows || []);
+    } catch (e) { if (version === logVersion) handle(e); }
   }
   function handle(e) {
     if (e.status === 401 || e.status === 403) notice('本机令牌失效了：请关掉这个页面，从小光启动器重新打开后台。', "需要重新打开");
@@ -628,12 +634,26 @@
       setTimeout(() => window.location.reload(), 8000);
     });
     $("b-renew").addEventListener("click", () => act("/xiaoguang/renew", {}, "正在续期…（可能要等一会儿）"));
-    const resetMemory = async scope => {                // 清空记忆（2026-10-31）
-      const what = scope === "all" ? "全部记忆（包括对每个人的印象）" : "聊天上下文（最近聊的内容）";
-      if (!confirm(`确定清空小光的${what}？清空后不能恢复。`)) return;
+    const resetMemory = async scope => {
+      const what = scope === "all" ? "全部记忆（包括人物记忆）" : "聊天上下文（保留人物记忆）";
+      if (memoryBusy || !confirm(`确定清空小光的${what}？本页将不再显示此前记录，此操作无法撤销。`)) return;
+      memoryBusy = true;
+      ++logVersion;
+      $("b-mem-chat").disabled = $("b-mem-all").disabled = true;
       text("mem-msg", "正在清空…");
-      try { const r = await api("/xiaoguang/memory/reset", { method: "POST", data: { scope } }); text("mem-msg", (r.message || "已清空") + " ✓"); }
-      catch (e) { handle(e); text("mem-msg", "没有成功：" + e.message); }
+      try {
+        const r = await api("/xiaoguang/memory/reset", { method: "POST", data: { scope } });
+        if (!r || r.ok !== true || r.scope !== scope) throw new Error("未收到清空确认，请刷新后重试。");
+        S.seen.clear();
+        renderLogs([]);
+        text("mem-msg", (r.message || "已清空") + " ✓");
+      } catch (e) {
+        handle(e);
+        text("mem-msg", "没有成功：" + e.message);
+      } finally {
+        memoryBusy = false;
+        $("b-mem-chat").disabled = $("b-mem-all").disabled = false;
+      }
     };
     $("b-mem-chat").addEventListener("click", () => resetMemory("chat"));
     $("b-mem-all").addEventListener("click", () => resetMemory("all"));

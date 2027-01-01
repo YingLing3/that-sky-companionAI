@@ -882,6 +882,12 @@ class SeatTiltControllerMixin:
             self._prop_seat_log('seat_interaction_wait',seat=transaction['seat'],reason=reason)
             if reason in ('seat_prop_destroyed','seat_prop_changed'):
                 self._sit_failed(reason,seat=transaction['seat'],stop=True)
+            elif reason.endswith(('_pending','_busy')) or reason=='seat_interaction_geometry_changed':
+                # 近场接管已撤掉路线，不能指望下一次到达回调；沿用原提交期限和凭据。
+                self._prop_seat_defer_commit(transaction['seat'],transaction['info'],
+                    (getattr(self,'_home_sit_pending',None) or {}).get('request'))
+            else:
+                self._sit_failed('unsafe_approach',seat=transaction['seat'],stop=True,detail=reason)
             return False
         if binding is not None:
             transaction.update(prop_id=binding['prop']['id'],prop_signature=binding['signature'])

@@ -18,6 +18,7 @@
 用法：python bot/control_api.py [--port 8791] [--token TOKEN] [--no-window]
 """
 import argparse
+from collections import deque
 import hmac
 import json
 import os
@@ -319,9 +320,50 @@ def account_status():
     return {"state": acc.get("status") or "unknown", "note": (acc.get("status_note") or "")[:120]}
 
 
+def _reset_memory(scope, timeout=8.0):
+    """Called under LOCK. Offline writes locally; online needs this command's receipt."""
+    if scope not in ("chat", "all"):
+        return 400, {"ok": False, "message": "请选择清空聊天上下文或全部记忆。"}
+    rows = [r for r in xg_proc.find_script("bot/ai_companion.py", within=xg_paths.APP)
+            if not {"--dry-run", "--list-models"}.intersection(r.get("argv") or ())]
+    if not rows:
+        from memory import reset_offline
+        reset_offline(scope)
+    else:
+        account = xg_proc.argv_flag(rows[0].get("argv") or [], "--account")
+        if len(rows) != 1 or (account and account != xg_account.active_id()):
+            return 409, {"ok": False, "message": "聊天进程与当前账号不匹配，请重启聊天后再试。"}
+        command = xg_paths.CONTROL / "memory_reset"
+        result = xg_paths.CONTROL / "memory_reset.result"
+        rid = secrets.token_hex(16)
+        deadline = time.monotonic() + timeout
+        xg_paths.write_json(command, {"scope": scope, "request_id": rid, "pid": rows[0]["pid"],
+                                      "expires": time.time() + timeout})
+        try:
+            while True:
+                ack = xg_paths.read_json(result)
+                if isinstance(ack, dict) and ack.get("request_id") == rid and ack.get("scope") == scope:
+                    if ack.get("ok") is not True:
+                        return 500, {"ok": False, "error": "memory_reset_failed",
+                                     "message": "聊天进程未能保存清空结果，请检查文件权限及磁盘空间。"}
+                    break
+                if time.monotonic() >= deadline:
+                    return 504, {"ok": False, "error": "memory_reset_timeout",
+                                 "message": "未收到聊天进程的清空确认，请等当前回复结束后刷新，必要时重启聊天再试。"}
+                time.sleep(0.1)
+        finally:
+            # Do not let a stalled worker reset a later conversation on restart.
+            pending = xg_paths.read_json(command)
+            if isinstance(pending, dict) and pending.get("request_id") == rid:
+                command.unlink(missing_ok=True)
+    what = "全部记忆" if scope == "all" else "聊天上下文，已保留人物记忆"
+    return 200, {"ok": True, "scope": scope, "message": "已清空" + what + "。"}
+
+
 def tail_jsonl(path, n):
     try:
-        lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()[-max(n * 6, 400):]
+        with Path(path).open(encoding="utf-8", errors="replace") as f:
+            lines = deque(f, maxlen=max(n * 6, 400))
     except OSError:
         return []
     out = []
@@ -336,8 +378,15 @@ def tail_jsonl(path, n):
 def logs(limit):
     rows = []
     for e in tail_jsonl(xg_paths.LOGS / "companion.jsonl", limit):
+        if not isinstance(e, dict):
+            continue
         ev = e.get("event")
-        if ev not in LOG_EVENTS:
+        # Reset only this view. A rotated file starts fresh, and a boundary
+        # older than the bounded tail cannot have any pre-reset rows in it.
+        if ev == "memory_reset":
+            rows.clear()
+            continue
+        if not isinstance(ev, str) or ev not in LOG_EVENTS:
             continue
         who = e.get("name") or (e.get("sender") or e.get("target") or "")[:8]
         text = e.get("msg") or e.get("note") or e.get("reason") or ""
@@ -856,6 +905,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(403, {"error": "origin"})
             import minigame_settings
             return self.reply(200, minigame_settings.read_settings(xg_paths.CONTROL / "pose.json"))
+        if api == "/api/special-actions/status":
+            if not self.same_origin():
+                return self.reply(403, {"error": "origin"})
+            import special_actions as special
+            try:
+                result = special.read_action_status(xg_paths.POSE_STATE)
+            except (OSError, ValueError):
+                return self.reply(503, {"ok": False, "message": "小游戏状态不可读"})
+            return self.reply(200, result)
         if api == "/api/special-actions/speed":
             if not self.same_origin():
                 return self.reply(403, {"error": "origin"})
@@ -1370,22 +1428,8 @@ class Handler(BaseHTTPRequestHandler):
                 out = account_cmd("remark", {"account": data["account"], "nickname": data["nickname"]})
                 return self.reply(200 if out.get("ok") else 400, out)
             if api == "/memory/reset":
-                scope = "all" if data.get("scope") == "all" else "chat"
-                if xg_proc.find_script("bot/ai_companion.py"):
-                    (xg_paths.CONTROL / "memory_reset").write_text(json.dumps({"scope": scope}), encoding="utf-8")
-                else:
-                    mf = xg_paths.LOGS / "memory.json"
-                    try:
-                        m = json.loads(mf.read_text(encoding="utf-8"))
-                    except (OSError, ValueError):
-                        m = {}
-                    m.update(recent=[], summary="", events=[])
-                    if scope == "all":
-                        m["people"] = {}
-                    mf.parent.mkdir(parents=True, exist_ok=True)
-                    mf.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
-                return self.reply(200, {"ok": True, "scope": scope,
-                                        "message": "已清空" + ("全部记忆" if scope == "all" else "聊天上下文")})
+                code, result = _reset_memory(data.get("scope"))
+                return self.reply(code, result)
             if api in ("/personas/select", "/personas/save", "/personas/delete"):
                 if api == "/personas/select":
                     out = persona_cmd("select", str(data.get("persona", "")))

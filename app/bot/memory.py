@@ -3,7 +3,9 @@
 Existing recent/summary/people/events files and four-argument add_line callers remain
 compatible. Only successfully summarized rows are retired; failed jobs retain text.
 """
+from contextlib import ExitStack
 import json
+import os
 import queue
 import threading
 import time
@@ -37,6 +39,77 @@ def _ago(ts):
     if s < 86400:
         return f"{s // 3600} 小时前"
     return f"{s // 86400} 天前"
+
+
+def cleared(data, scope):
+    """Retain people in chat mode, and unrelated keys in both modes."""
+    if scope not in ("chat", "all") or not isinstance(data, dict):
+        raise ValueError("记忆文件或清空范围无效，未覆盖原文件。")
+    result = dict(data, recent=[], summary="", events=[])
+    if scope == "all":
+        result["people"] = {}
+    return result
+
+
+def reset_offline(scope):
+    path = xg_paths.LOGS / "memory.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        data = {}
+    except ValueError as exc:
+        raise ValueError("记忆文件格式异常，未覆盖原文件。") from exc
+    xg_paths.write_json(path, cleared(data, scope))
+    _record_reset(scope, len(data["recent"]) if isinstance(data.get("recent"), list) else 0)
+
+
+def _record_reset(scope, lines):
+    # Keep raw diagnostic records. A complete boundary, even after a partial
+    # last write, separates old and new messages with identical timestamps.
+    marker = {"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "event": "memory_reset",
+              "scope": scope, "lines": lines, "pid": os.getpid()}
+    with (xg_paths.LOGS / "companion.jsonl").open("a+b") as f:
+        prefix = b""
+        if f.tell():
+            f.seek(-1, 2)
+            if f.read(1) != b"\n":
+                prefix = b"\n"
+        f.write(prefix + json.dumps(marker).encode("utf-8") + b"\n")
+
+
+def consume_reset(bot, ingress_lock):
+    """Only claim the command between turns; leave it pending if a lock is busy."""
+    command = xg_paths.CONTROL / "memory_reset"
+    if not command.exists():
+        return
+    with ExitStack() as held:
+        for lock in (bot.response_lock, ingress_lock, bot.send_lock, bot.lock, bot.memory.lock):
+            if not lock.acquire(blocking=False):
+                return
+            held.callback(lock.release)
+        request = xg_paths.read_json(command)
+        if not isinstance(request, dict) or request.get("scope") not in ("chat", "all"):
+            return
+        rid = request.get("request_id")
+        if rid:
+            if request.get("pid") != os.getpid() or float(request.get("expires", 0)) <= time.time():
+                return
+        elif set(request) != {"scope"}:  # Accept only the original one-key legacy command.
+            return
+        command.unlink()  # Claim once; disappearance alone is NOT proof of success.
+        scope = request["scope"]
+        try:
+            lines = len(bot.memory.data["recent"])
+            ok = bot.memory.reset(scope, emit_log=False)
+            if ok:
+                bot.pending.clear()
+                bot._chat_rows, bot._chat_scope, bot._chat_generated_at = [], None, None
+                _record_reset(scope, lines)
+        except OSError:
+            ok = False
+        if rid:
+            xg_paths.write_json(xg_paths.CONTROL / "memory_reset.result",
+                                {"request_id": rid, "scope": scope, "ok": ok is True})
 
 
 class Memory:
@@ -82,19 +155,27 @@ class Memory:
                 self.log("memory_write_failed", error=str(exc)[:120])
                 return False
 
-    def reset(self, scope="chat"):
+    def reset(self, scope="chat", *, emit_log=True):
         """chat clears conversation/summary/events; all also clears person notes."""
         with self.lock:
             n = len(self.data["recent"])
+            previous = self.data
+            self.data = cleared(previous, scope)
+            saved = False
+            try:
+                saved = self.save()
+            finally:
+                if not saved:
+                    self.data = previous
+            if not saved:
+                return False
             self.generation += 1
-            self.data["recent"], self.data["summary"], self.data["events"] = [], "", []
-            self.pending_notes = {}
+            self.pending_notes.clear()
             self._fold_pending = None
             self._notes_pending.clear()
-            if scope == "all":
-                self.data["people"] = {}
-            self.save()
-        self.log("memory_reset", scope=scope, lines=n)
+        if emit_log:
+            self.log("memory_reset", scope=scope, lines=n)
+        return True
 
     def person(self, uid, name=None):
         with self.lock:

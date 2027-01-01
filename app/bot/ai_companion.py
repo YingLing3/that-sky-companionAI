@@ -81,7 +81,7 @@ CHAT_MOVE_GUIDANCE = (
     "\n动作选择补充：你坐着时，对方让你跟着走/一起走，应选[动作:跟着走]，系统会自动先起身再跟随；"
     "只有对方单纯让你起来时才选[动作:站起来]。"
     "对方让你坐到他自己旁边/附近时，应选[动作:坐下]，服务端会以当前说话人为中心找最近空座，"
-    "不能用你当前位置附近没座位替代这个判断；满了会回复没座位，不要提前声称已经坐下。"
+    "坐下成败只由系统单独回复，不要猜测座位、复述历史失败或自行重试。"
 )
 
 
@@ -447,7 +447,10 @@ def _write_t116_pose(cmd):
             temp = Path(f.name)
             f.write(json.dumps(cmd, ensure_ascii=False).encode("utf-8"))
             f.flush()
+        # 和 room_pose._poll_commands 使用同一文件版本，不更改既有 pose.json 格式。
+        revision = str(temp.stat().st_mtime_ns)
         os.replace(temp, POSE_CONTROL)
+        return revision
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
@@ -475,7 +478,7 @@ def _minigame_blocks_action(sender):
 
 def _pose_sitting(doc):
     """权威坐/站：room_pose 的 sitting 字段优先，其次 pose == sit。"""
-    return bool(doc.get("sitting")) or doc.get("pose") == "sit"
+    return doc.get("sitting") is True if "sitting" in doc else doc.get("pose") == "sit"
 
 
 def _pose_action_note(doc):
@@ -550,21 +553,20 @@ def situation(map_id, own_uuid=None, *, sender=None):
         seats = int(pose_doc.get("seats_here") or 0)
     except (TypeError, ValueError):
         seats = 0
-    seat_note = (f"附近暂时看到 {seats} 把空椅子。" if seats else
-                 "附近暂时没认出空椅子，不代表对方身边没有；坐下结果由系统单独回复，不要重试或解释内部原因。")
-    # T23-4：聊天侧判断“坐着”只能看 room_pose 写的真实状态，不能凭刚才收到
-    # 的 /坐下 命令或聊天上下文。sit 失败/超时会在 pose.state.json 里留 sit_failed。
+    # seats_here 是仍空闲的数目，最后一把椅子被坐上后计零也不代表失败。
     sitting = _pose_sitting(pose_doc)
     pose_note = _pose_action_note(pose_doc)
-    if not sitting:
+    seat_note = ""
+    if sitting:
+        pose_note += " 本次入座已确认，历史失败作废，不能再说没坐上或要求重新找座。"
+    elif pose_doc.get("sit_pending"):
+        # 兼容旧状态文件同时给出 pending 和上次失败；它不是这轮的结果。
         failed = pose_doc.get("sit_failed")
-        if failed:
-            reason = failed.get("reason") if isinstance(failed, dict) else failed
-            note = "（no_seat：尚未确认空座）" if reason == "no_seat" else ""
-            pose_note += f" 上一次坐下没有成功{note}，不能说你已经坐下了，不要复述标记或自行重试。"
-    pending = pose_doc.get("sit_pending")
-    if pending and not sitting:
-        pose_note += " 你正在走向座位，还没坐下；只能说“我过去坐/来啦”，不能说“坐下了”。"
+        if isinstance(failed, dict) and failed.get("reason") == "no_seat":
+            pose_note += " 忽略过期的 no_seat 标记，不得复述。"
+        pose_note += " 正在确认或正在走向座位，还没坐下；等系统回复，不要判断成败。"
+    elif seats > 0:
+        seat_note = f"附近暂时看到 {seats} 把空椅子。"
     social_note = game_context.system_note(POSE_STATE, own_uuid, map_id)
     # No confirmed room: do not infer a live opponent or promise a match.
     room = pose_doc.get("room")
@@ -2059,7 +2061,12 @@ class Companion:
         local_topic = game_context.query_intent(said)
         if local_topic:
             return self._reply_game_state(sender, ch, local_topic)
-        if "坐" in said and re.fullmatch(r"[/／]?(?:请|你)?(?:坐下|坐椅子|坐上去|坐到椅子上)[吧呀啊呗！!。]*", said):
+        # 一秒内连续两条明确口令仍只下发一次；不把聊天片段拼成新指令。
+        if "坐" in said and all(re.fullmatch(
+                r"[/／]?(?:小光[，, ]*)?(?:请你?|你|麻烦你)?(?:过来|来|去)?"
+                r"(?:坐下(?:来)?|坐上去|坐到?(?:这把|那个|那把|这个)?(?:椅子|凳子|座位)(?:上|上去)?|"
+                r"(?:到|在)?我(?:的)?(?:旁边|身边|边上)坐(?:下|一下)?|坐(?:到|在)?我(?:的)?(?:旁边|身边|边上))"
+                r"[吧呀啊呗嘛啦！!。～~]*", (m["text"] if isinstance(m, dict) else m).strip()) for m in msgs):
             self.reply_local.context = {"sender": sender, "ch": ch}
             self.emote("坐下", sender)
             self.last_reply[sender] = self.global_last = time.monotonic()
@@ -2814,51 +2821,59 @@ class Companion:
 
     # ---------- T23-8：坐下后的真实结果 ----------
     def _start_sit_watch(self, sender, ch="local", started=None):
-        """sit 命令写下去后开始盯 pose.state.json（最多 20 s）。"""
-        if getattr(self, "_sit_watch_active", False):
-            return None
-        if _pose_sitting(_pose_state()):
-            return None
-        self._sit_watch_active = True
+        """每次新命令接管观察权；旧线程不能发送结果或清掉新线程。"""
+        watch = {"request": self._sit_request, "sender": sender}
+        with self.send_lock:
+            self._sit_watch_active = watch
         started = time.time() if started is None else float(started)
         thread = threading.Thread(target=self._watch_sit_result,
-                                  args=(sender, ch, started), daemon=True,
-                                  name="sit-result-watch")
+                                  args=(sender, ch, started), kwargs={"watch": watch},
+                                  daemon=True, name="sit-result-watch")
         thread.start()
         return thread
 
     def _watch_sit_result(self, sender, ch, started,
-                          *, timeout=SIT_WATCH_TIMEOUT, interval=SIT_WATCH_INTERVAL):
-        """sitting=true 补一句坐好啦；sit_failed 如实说没坐上；最多等 timeout 秒。"""
+                          *, timeout=SIT_WATCH_TIMEOUT, interval=SIT_WATCH_INTERVAL, watch=None):
+        """仅接受本次 pose 文件的回执；老式无版本调用也不认早于请求的失败。"""
         from seat_feedback import message
         deadline = time.monotonic() + max(0.0, float(timeout))
+        limit = deadline + 25.0  # 已确认的预热/飞行/提交可能比聊天侧先计时的 20 秒晚。
         try:
-            while time.monotonic() < deadline:
+            while True:
+                if watch and self._sit_watch_active is not watch:
+                    return "superseded"
                 doc = _pose_state()
-                if _pose_sitting(doc):
-                    self.send(f"{OWNER_TITLE}，坐好啦～", ch, recipient=sender)
-                    log("sit_watch", result="sitting", seat=doc.get("sitting_seat") or doc.get("seat"))
-                    return "sitting"
-                failed = doc.get("sit_failed")
-                if failed:
-                    reason = failed.get("reason") if isinstance(failed, dict) else failed
-                    at = failed.get("at") if isinstance(failed, dict) else None
-                    try:
-                        fresh = at is None or float(at) >= float(started) - 0.75
-                    except (TypeError, ValueError):
-                        fresh = True
-                    if fresh:
-                        self._sit_retry_until = time.monotonic() + 8.0
-                        self.send(message(failed), ch, recipient=sender)
-                        log("sit_watch", result="sit_failed", reason=reason)
-                        return "sit_failed"
+                now = time.monotonic()
+                result = None
+                if not watch or doc.get("sit_request") == watch["request"]:
+                    failed = doc.get("sit_failed")
+                    if _pose_sitting(doc):
+                        result = "sitting"
+                    elif doc.get("sit_pending"):
+                        if watch:
+                            deadline = min(limit, max(deadline, now + 2.0))
+                    elif isinstance(failed, dict):
+                        at = failed.get("at")
+                        if watch or (type(at) in (int, float) and at >= started):
+                            result = "sit_failed"
+                if result is None and now >= deadline:
+                    result = "timeout"
+                if result:
+                    text = (f"{OWNER_TITLE}，坐好啦～" if result == "sitting" else
+                            message(failed if result == "sit_failed" else "unconfirmed"))
+                    delivery = self.send(text, ch, recipient=sender, sit_receipt=(watch, result))
+                    if not (isinstance(delivery, dict) and delivery.get("status") == "superseded"):
+                        log("sit_watch", result=result, seat=doc.get("sitting_seat"),
+                            reason=failed.get("reason") if result == "sit_failed" else None)
+                        return result
+                    if now >= limit:
+                        return "superseded"
                 time.sleep(max(0.01, float(interval)))
-            self._sit_retry_until = time.monotonic() + 8.0
-            self.send(message("timeout"), ch, recipient=sender)
-            log("sit_watch_timeout", seconds=round(float(timeout), 1))
-            return "timeout"
         finally:
-            self._sit_watch_active = False
+            if watch:
+                with self.send_lock:
+                    if self._sit_watch_active is watch:
+                        self._sit_watch_active = None
 
     # ---------- 动作 ----------
     def move(self, kind, sender):
@@ -2881,14 +2896,30 @@ class Companion:
                "idle": {"pose": "idle"},
                "home": {"pose": "walk"},
                "release": {"pose": "release"}}[kind]
-        if kind == "sit" and (getattr(self, "_sit_watch_active", False)
-                              or time.monotonic() < getattr(self, "_sit_retry_until", 0.0)):
-            return
+        if kind != "sit":
+            return self.control(cmd, kind=kind, target=sender[:8])
+        ctx = getattr(getattr(self, "reply_local", None), "context", None) or {}
+        ch = "local"
+        if ctx.get("sender") == sender:
+            if ctx.get("sit_requested"):
+                return  # 同一个回复回合不自动重试；下一次原话会创建新 context。
+            ctx["sit_requested"] = True
+            ch = ctx.get("ch") or ch
+        watch = getattr(self, "_sit_watch_active", None)
+        if isinstance(watch, dict) and watch["sender"] == sender:
+            doc = _pose_state()
+            stamp = doc.get("generated_at")
+            if (doc.get("sit_request") == watch["request"] and doc.get("sit_pending")
+                    and type(stamp) in (float, int) and 0 <= time.time() - stamp <= 3):
+                return  # 仅合并本人的同一条、仍在执行且刚刚确认过的命令，保留结果观察。
         result = self.control(cmd, kind=kind, target=sender[:8])
-        if kind == "sit":
-            ctx = getattr(getattr(self, "reply_local", None), "context", None) or {}
-            ch = ctx.get("ch") if ctx.get("sender") == sender else "local"
-            self._start_sit_watch(sender, ch or "local")
+        if result is False:
+            self.send("坐下指令没能送到，请再试一次吧", ch, recipient=sender)
+            return
+        if result is None and getattr(self, "dry_run", False):
+            return
+        self._sit_request = result
+        self._start_sit_watch(sender, ch)
         return result
 
     def control(self, cmd, **info):
@@ -2899,15 +2930,19 @@ class Companion:
             return
         try:
             POSE_CONTROL.parent.mkdir(parents=True, exist_ok=True)
-            if cmd.get("pose") in ("ground_sit", "minigame"):
-                _write_t116_pose(cmd)
+            if cmd.get("pose") in ("ground_sit", "minigame", "sit"):
+                revision = _write_t116_pose(cmd)
             else:
                 POSE_CONTROL.write_text(json.dumps(cmd, ensure_ascii=False), encoding="utf-8")
             log("control", pose=cmd.get("pose"), **info)
+            if cmd.get("pose") == "sit":
+                return revision
             if cmd.get("pose") == "minigame":
                 return True
         except OSError as exc:
             log("control_failed", error=str(exc)[:120], **info)
+            if cmd.get("pose") == "sit":
+                return False
 
     def _poll_minigame_result(self):
         # Share the existing feedback tick, not the minigame enable switch.
@@ -3063,7 +3098,7 @@ class Companion:
         return not r.get("error") and result in (None, "ok", "success"), result
 
     def send(self, text, ch="local", *, recipient=None, escort_acceptance_guard=None,
-             unaccepted_travel_payloads=None, escort_rejection=None, remember=True):
+             unaccepted_travel_payloads=None, escort_rejection=None, remember=True, sit_receipt=None):
         """Record only the final submitted text. API success is not proof of recipient visibility."""
         with self.send_lock:
             from chat_output import visible_text
@@ -3076,7 +3111,13 @@ class Companion:
             # T23-8：发送前兜底。pose.state 还不是 sitting 时，任何“坐下了/
             # 坐好了/坐着了”都改成“我这就过去坐”，避免回复先于动作谎报完成。
             # 只改这类完成态断言，普通聊天/其它动作不受影响。
-            if not _pose_sitting(_pose_state()):
+            from seat_feedback import contradicts_sitting
+            if _pose_sitting(_pose_state()):
+                if not sit_receipt and contradicts_sitting(text):
+                    if getattr(self, "_sit_watch_active", None):
+                        return {"ok": False, "status": "superseded", "text": ""}
+                    text = "我已经坐好啦～"
+            elif not sit_receipt:
                 before = text
                 text, changed = rewrite_sit_claim(text)
                 if changed:
@@ -3096,6 +3137,20 @@ class Companion:
                         return {"ok": False, "status": "superseded", "text": ""}
                 except Exception:
                     return {"ok": False, "status": "superseded", "text": ""}
+            # 审核可能排队或改写文本；收口时再核对回执，旧失败绝不能盖过新坐姿。
+            if sit_receipt:
+                watch, result = sit_receipt
+                if watch:
+                    latest = _pose_state()
+                    same = latest.get("sit_request") == watch["request"]
+                    if (getattr(self, "_sit_watch_active", None) is not watch
+                            or (result != "timeout" and not same)
+                            or (_pose_sitting(latest) != (result == "sitting"))
+                            or (result == "sit_failed" and (
+                                latest.get("sit_pending") or not latest.get("sit_failed")))):
+                        return {"ok": False, "status": "superseded", "text": ""}
+            if contradicts_sitting(text) and _pose_sitting(_pose_state()):
+                return {"ok": False, "status": "superseded", "text": ""}
             if self.dry_run:
                 log("would_say", msg=text)
                 return {"ok": True, "status": "dry_run", "text": text}
@@ -3212,6 +3267,7 @@ def main():
 
 def _run_chat(args, llm, account, cancel):
     bot = Companion(account, args.map, llm, dry_run=args.dry_run)
+    ingress_lock = threading.Lock()
     import xg_account
     import xg_proc
     import xg_runtime
@@ -3237,15 +3293,13 @@ def _run_chat(args, llm, account, cancel):
             bot.wanderer.start()
 
         def watch_memory_reset():
-            """后台“清空记忆”：control/memory_reset 出现就照做（{"scope": "chat"|"all"}）。"""
-            f = ROOT / "control/memory_reset"
+            """后台清空记忆：不打断当前聊天，落盘并清完缓存后再回执。"""
             while not cancel.wait(2):
                 try:
-                    scope = json.loads(f.read_text(encoding="utf-8")).get("scope", "chat")
-                    f.unlink()
-                except (OSError, ValueError):
+                    memory_mod.consume_reset(bot, ingress_lock)
+                except (OSError, TypeError, ValueError):
+                    # Transient I/O failures must not kill the watcher.
                     continue
-                bot.memory.reset("all" if scope == "all" else "chat")
         threading.Thread(target=watch_memory_reset, daemon=True, name="memory-reset").start()
     log("start", model=llm.model, map_id=args.map, dry_run=args.dry_run, friends=len(bot.names))
 
@@ -3254,7 +3308,8 @@ def _run_chat(args, llm, account, cancel):
             return
         t = ev.get("type")
         if t == "chat":
-            bot.on_chat(ev.get("sender_id", ""), ev.get("msg", ""), ev.get("ch", "local"))
+            with ingress_lock:
+                bot.on_chat(ev.get("sender_id", ""), ev.get("msg", ""), ev.get("ch", "local"))
         elif t in ("online", "offline"):
             log("friend_" + t, friend=bot.name_of(ev.get("friend_id", "")))
         elif t == "accept_invite":                     # 对方接受了小光的好友邀请：刷新名单，排队的备注随即生效

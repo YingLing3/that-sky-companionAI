@@ -22,15 +22,63 @@ p{margin:.5em 0}#result{min-height:1.5em}fieldset{min-width:0;border:0;border-to
 <script>
 'use strict';
 const pane=document.querySelector('#menu'),statusBox=document.querySelector('#result'),api='/api/special-actions';
-async function call(action,payload){
+async function requestJSON(url,opts={}){
+ const controller=typeof AbortController==='function'?new AbortController():null;
+ let timer;
+ async function read(){
+  const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...opts,...(controller?{signal:controller.signal}:{})});
+  let d;
+  try{d=await r.json();}catch{throw Error('本地接口返回格式错误（HTTP '+r.status+'）');}
+  if(!r.ok||!d||d.ok!==true)throw Error(d&&(d.message||d.error)||('HTTP '+r.status));
+  return d;
+ }
  try{
-   const r=await fetch(api+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-   const d=await r.json();statusBox.textContent=d.message||(d.ok?'已排队':'未排队');
- }catch{statusBox.textContent='本地控制接口无响应。'}
+  // Bound the response body too; an unanswered save must not hold any button.
+  return await Promise.race([read(),new Promise((_,reject)=>{
+   timer=setTimeout(()=>{reject(Error('本地接口响应超时'));if(controller)controller.abort();},5000);
+  })]);
+ }finally{clearTimeout(timer);}
+}
+const actions=[];
+let actionSeq=0,posting=false;
+function watchAction(id,seq){
+ const until=Date.now()+19000;
+ let remaining=24;
+ async function check(){
+  if(seq!==actionSeq)return;
+  try{
+   const {notice}=await requestJSON(api+'/status');
+   if(seq!==actionSeq)return;
+   if(notice&&notice.request_id===id){
+    statusBox.textContent=notice.message;
+    if(notice.status!=='pending')return;
+   }
+   if(--remaining>0&&Date.now()<until)setTimeout(check,800);
+   else statusBox.textContent='已排队，未收到处理结果。请确认小光在线并检查当前房间后重试。';
+  }catch(e){
+   if(seq===actionSeq)statusBox.textContent='已排队，处理状态未确认：'+e.message;
+  }
+ }
+ setTimeout(check,300);
+}
+async function call(b,label,action,payload){
+ if(posting||b.disabled)return;
+ posting=true;const seq=++actionSeq;
+ for(const [button] of actions)button.disabled=true;
+ b.textContent='正在提交…';statusBox.textContent='正在提交「'+label+'」…';
+ try{
+  const d=await requestJSON(api+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  statusBox.textContent=d.message||'已排队，等待小光处理。';
+  if(d.request_id)watchAction(d.request_id,seq);
+ }catch(e){statusBox.textContent='「'+label+'」提交未确认：'+(e.message||'本地控制接口无响应');}
+ finally{
+  posting=false;b.textContent=label;
+  for(const [button,enabled] of actions)button.disabled=!enabled;
+ }
 }
 function button(parent,label,action,data,enabled){
  const b=document.createElement('button');b.type='button';b.className='btn btn-quiet';b.textContent=label;b.disabled=!enabled;
- b.onclick=()=>call(action,data);parent.append(b);
+ actions.push([b,enabled]);b.onclick=()=>call(b,label,action,data);parent.append(b);
 }
 function gameSettings(){
  const boxes=document.querySelectorAll('input[name="allow_others"],input[name="autojoin"]');
@@ -43,8 +91,7 @@ function gameSettings(){
   try{
    const opts={method:changed?'POST':'GET',credentials:'same-origin',cache:'no-store'};
    if(changed){opts.headers={'Content-Type':'application/json'};opts.body=JSON.stringify({[changed.name]:changed.checked});}
-   const r=await fetch(api+'/settings',opts),d=await r.json();
-   if(!r.ok||!d.ok)throw Error(d.message||d.error||('HTTP '+r.status));
+   const d=await requestJSON(api+'/settings',opts);
    for(const box of boxes){
     const key=box.name,source=d.source&&d.source[key];
     if(typeof d[key]!=='boolean'||!['file','default','env','invalid'].includes(source))throw Error('开关数据无效');
@@ -107,11 +154,12 @@ function speedControls(card){
   try{
    const opts={method:writing?'POST':'GET',credentials:'same-origin',cache:'no-store'};
    if(writing){opts.headers={'Content-Type':'application/json'};opts.body=JSON.stringify(payload);}
-   const r=await fetch(api+'/speed',opts),d=await r.json();
-   if(!r.ok||!d.ok)throw Error(d.message||d.error||('HTTP '+r.status));
+   const d=await requestJSON(api+'/speed',opts);
    describe(d);notice.textContent=writing?'已保存，下局生效。':'';
   }catch(e){
-   loaded=null;current.textContent='当前设置尚未确认。';
+   // Keep a previously validated list usable, but don't claim a saved value.
+   if(loaded)loaded={setting:null,file_state:'unconfirmed'};
+   current.textContent='当前设置尚未确认。';
    notice.textContent=(writing?'保存未确认：':'读取失败：')+(e.message||'本地接口无响应')+'。可重新读取。';
   }finally{busy=false;sync();}
  }
@@ -121,7 +169,7 @@ function speedControls(card){
  refresh.onclick=()=>request();
  request(); // 首次打开只读；不覆盖环境设置或其他端保存的自定义 hz。
 }
-fetch(api).then(r=>r.json()).then(d=>{
+requestJSON(api).then(d=>{
  if(!Array.isArray(d.items))throw Error('menu');
  for(const row of d.items){
   const card=document.createElement('section'),heading=document.createElement('h2'),im=document.createElement('img');

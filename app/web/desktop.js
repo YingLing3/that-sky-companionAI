@@ -97,7 +97,7 @@
 })();
 // CLIENT_UPDATE_UI_END
 // RESOURCE_WORKFLOW_MODEL_BEGIN
-const parity = {personas:[],active:null,editing:null,dirty:false,loaded:false,friends:[],aiDirty:false,aiHydrated:false,prefixDirty:false,loading:null,confirm:null,resourceTimer:null,logTimer:null,resourceBusy:false,resourceLoading:null,starter:null,offer:null};
+const parity = {personas:[],active:null,editing:null,dirty:false,loaded:false,friends:[],aiDirty:false,aiHydrated:false,prefixDirty:false,loading:null,confirm:null,resourceTimer:null,logTimer:null,logVersion:0,memoryBusy:false,resourceBusy:false,resourceLoading:null,starter:null,offer:null};
 function parityMsg(id,text,bad=false){const n=byId(id);if(n){n.textContent=text||'';n.classList.toggle('is-error',bad);n.setAttribute('role',bad?'alert':'status');}}
 async function parityApi(path,body){const duration=path==='/api/old-data'?600000:(path.endsWith('/wizard/starter/plan')||path.endsWith('/wizard/starter'))?8000:path.endsWith('/chat/restart')||path.endsWith('/ai/models')||path.endsWith('/ai/test')?120000:path.endsWith('/renew')?420000:30000;const r=await request(path,body===undefined?{timeoutMs:duration}:{method:'POST',body,timeoutMs:duration});if(r.ok===false)throw new ApiError(messageFrom(r,'操作没有完成。'),200,r);return r;}
 
@@ -237,7 +237,59 @@ function wireLocalChat(){
     finally{send.disabled=false;}
   });
 }
-async function refreshLogs(){try{const r=await parityApi('/xiaoguang/logs?limit=80');const list=byId('desktop-chat-logs');clearNode(list);for(const row of r.rows||[]){const li=el('li');li.append(el('span','mini-note',(row.ts||'')+' · '+(row.who||row.event||'小光')),el('p','',row.text||''));list.append(li);}if(!list.children.length)list.append(el('li','mini-note','暂无聊天记录。'));parityMsg('chat-log-feedback','记录已刷新。');}catch(e){parityMsg('chat-log-feedback',friendlyError(e),true);}}
+function renderChatLogs(rows){
+  const list=byId('desktop-chat-logs');
+  clearNode(list);
+  for(const row of rows){
+    const li=el('li');
+    li.append(el('span','mini-note',(row.ts||'')+' · '+(row.who||row.event||'小光')),el('p','',row.text||''));
+    list.append(li);
+  }
+  if(!list.children.length)list.append(el('li','mini-note','暂无聊天记录。'));
+}
+async function refreshLogs(){
+  if(parity.memoryBusy)return;
+  const version=++parity.logVersion;
+  try{
+    const r=await parityApi('/xiaoguang/logs?limit=80');
+    if(version!==parity.logVersion)return;
+    renderChatLogs(r.rows||[]);
+    return true;
+  }catch(e){
+    if(version===parity.logVersion)parityMsg('chat-log-feedback',friendlyError(e),true);
+  }
+}
+async function resetChatMemory(scope){
+  if(parity.memoryBusy)return;
+  const all=scope==='all';
+  const other=byId(all?'memory-chat-clear':'memory-all-clear');
+  const title=all?'清空全部记忆？':'清空聊天上下文？';
+  const copy='将清空近期对话、摘要和事件，'+(all?'同时删除人物记忆。':'保留人物记忆。')+'本页将不再显示此前记录。此操作无法撤销。';
+  parity.memoryBusy=true;
+  other.disabled=true;
+  ++parity.logVersion; // Ignore any GET that started before the confirmation.
+  try{
+    parityMsg('chat-log-feedback','请确认是否清空。');
+    if(!await parityConfirm(title,copy)){
+      parityMsg('chat-log-feedback','已取消清空。');
+      return;
+    }
+    parityMsg('chat-log-feedback','正在清空，请稍候…');
+    const r=await parityApi('/xiaoguang/memory/reset',{scope});
+    if(!r||r.ok!==true||r.scope!==scope)throw new Error('未收到清空确认，请刷新后重试。');
+    renderChatLogs([]);
+    const message=r.message||'记忆已清空。';
+    parityMsg('chat-log-feedback',message);
+    showToast(message,'success');
+  }catch(e){
+    const message=friendlyError(e);
+    parityMsg('chat-log-feedback',message,true);
+    showToast(message,'error');
+  }finally{
+    parity.memoryBusy=false;
+    other.disabled=false;
+  }
+}
 function syncParityLogPoll(){window.clearTimeout(parity.logTimer);if(state.page==='chat'&&!document.hidden)parity.logTimer=window.setTimeout(async()=>{await refreshLogs();syncParityLogPoll();},10000);}
 async function maintenance(path,body,message,title,copy){if(title&&!await parityConfirm(title,copy))return;parityMsg('maintenance-feedback','正在处理…');try{const r=await parityApi(path,body);parityMsg('maintenance-feedback',r.message||message);await refreshStatus({silent:true});}catch(e){parityMsg('maintenance-feedback',friendlyError(e),true);throw e;}}
 async function refreshDevice(body){const r=await parityApi(body?'/xiaoguang/api/device/ensure':'/xiaoguang/api/device',body);const d=r.current||r.device||{};parityMsg('device-feedback',r.message||d.message||(d.registered?'登录设备已就绪。':'设备由登录服务托管。'));}
@@ -388,7 +440,9 @@ function wireParity(){
  wireLocalChat();
  syncPersonaButtons();syncResourceButtons();
  document.addEventListener('visibilitychange',()=>{window.clearTimeout(parity.resourceTimer);window.clearTimeout(parity.logTimer);if(!document.hidden&&state.page==='resources')loadResources();if(!document.hidden&&state.page==='chat'){refreshLogs();syncParityLogPoll();}});
- parityButton('parity-confirm-accept',()=>parityConfirmDone(true));parityButton('parity-confirm-cancel',()=>parityConfirmDone(false));byId('parity-confirm-dialog').addEventListener('cancel',e=>{e.preventDefault();parityConfirmDone(false);});
+ parityButton('parity-confirm-accept',()=>parityConfirmDone(true));parityButton('parity-confirm-cancel',()=>parityConfirmDone(false));const confirmDialog=byId('parity-confirm-dialog');
+ confirmDialog.addEventListener('cancel',e=>{e.preventDefault();parityConfirmDone(false);});
+ confirmDialog.addEventListener('close',()=>{if(!confirmDialog.open&&parity.confirm)parityConfirmDone(false);});
  byId('persona-form').addEventListener('input',()=>{parity.dirty=true;});byId('persona-form').addEventListener('submit',e=>{e.preventDefault();withBusy(byId('persona-save'),()=>savePersona().catch(e=>parityMsg('persona-feedback',friendlyError(e),true))).finally(syncPersonaButtons);});
  parityButton('persona-save-copy',()=>savePersona(true));parityButton('persona-new',async()=>{if(parity.dirty&&!await parityConfirm('放弃未保存的修改？','当前人设编辑内容尚未保存。'))return;openPersona(null);byId('persona-name').focus();});
  parityButton('personas-refresh',async()=>{await loadPersonas();});parityButton('persona-select',async()=>{if(!parity.editing)return;if(parity.dirty&&!await parityConfirm('使用已保存的人设？','当前编辑还没保存，这次只启用此前保存的内容。'))return;const r=await parityApi('/xiaoguang/personas/select',{persona:parity.editing.id});await loadPersonas();byId('persona-select').disabled=true;parityMsg('persona-feedback',r.message||'人设已切换，下一句话生效。');});
@@ -399,7 +453,8 @@ function wireParity(){
  parityButton('owner-refresh',loadFriends);parityButton('owner-bind',async()=>{const uuid=selectedOwner();const f=parity.friends.find(f=>f.uuid===uuid);if(!await parityConfirm('更换绑定好友？','将“'+(f?(f.nickname||f.name||f.alias||uuid):uuid)+'”设为主人，下次上线生效。'))return;const r=await parityApi('/xiaoguang/owner',{uuid});parityMsg('owner-feedback',r.message||'绑定已保存。');await loadFriends();});
  byId('owner-select').addEventListener('change',()=>{byId('owner-uuid-input').value='';});byId('owner-title-input').addEventListener('input',()=>parityMsg('owner-feedback','称呼已修改，保存前会重新审核。'));parityButton('owner-title-check',async()=>{try{await checkTitle();}catch(e){parityMsg('owner-feedback',friendlyError(e),true);}});parityButton('owner-title-save',async()=>{try{await saveTitle();}catch(e){parityMsg('owner-feedback',friendlyError(e),true);}});
  parityButton('owner-title-restart',async()=>{const r=await parityApi('/xiaoguang/chat/restart',{});byId('owner-title-restart').hidden=true;byId('ai-chat-restart').hidden=true;parityMsg('owner-feedback',r.message||'聊天已重启，新的称呼已生效。');});
- parityButton('chat-log-refresh',refreshLogs);for(const scope of ['chat','all'])parityButton('memory-'+scope+'-clear',async()=>{if(!await parityConfirm(scope==='all'?'清空全部记忆？':'清空聊天上下文？',scope==='all'?'将清除聊天摘要和人物记忆，无法撤销。':'将清除近期聊天上下文，人物记忆保留。'))return;const r=await parityApi('/xiaoguang/memory/reset',{scope});parityMsg('chat-log-feedback',r.message||'记忆已清空。');});
+ parityButton('chat-log-refresh',async()=>{if(await refreshLogs())parityMsg('chat-log-feedback','记录已刷新。');});
+ for(const scope of ['chat','all'])parityButton('memory-'+scope+'-clear',()=>resetChatMemory(scope));
  parityButton('session-renew',()=>maintenance('/xiaoguang/renew',{},'游戏会话刷新请求已完成。','刷新游戏会话？','将向验证服务请求续期当前游戏会话。'));parityButton('runner-reconnect',()=>maintenance('/xiaoguang/restart',{},'重连请求已发送。','原地重连？','当前游戏连接将短暂中断。'));parityButton('backend-restart',()=>maintenance('/xiaoguang/api/restart_service',{},'后台重启请求已发送，稍后可刷新。','重启本机后台？','本地接口会短暂中断，请先完成正在编辑的内容。'));parityButton('runtime-quit',()=>maintenance('/xiaoguang/api/quit',{},'退出请求已发送。','退出小光与后台？','将停止小光并关闭本机后台。重新使用时需要再次打开 EXE。'));parityButton('device-refresh',()=>refreshDevice());parityButton('device-ensure',()=>refreshDevice({platform:byId('device-platform').value}));
  parityButton('resources-refresh',loadResources);
  parityButton('resource-starter-plan',()=>resourceAction('plan'));

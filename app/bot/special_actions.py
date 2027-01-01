@@ -80,10 +80,61 @@ def queue(control_file, action, data):
             json.dump(doc,f,ensure_ascii=False,separators=(",",":"))
             f.flush()
             os.fsync(f.fileno())
+        # The desktop poller consumes this exact file revision. Keep the
+        # legacy pose document unchanged and avoid JS rounding of ns timestamps.
+        revision=str(tmp.stat().st_mtime_ns)
         os.replace(tmp,dst)
     finally:
         if tmp is not None: tmp.unlink(missing_ok=True)
-    return {"ok":True,"status":"queued","message":"已写入本地意图，是否执行以小光当前房间状态为准。"}
+    result={"ok":True,"status":"queued","message":"已写入本地意图，是否执行以小光当前房间状态为准。"}
+    if doc["pose"]=="minigame":result["request_id"]=revision
+    return result
+
+
+_ACTION_MESSAGES = {
+    "accepted": {"host": "发起请求已受理，等待对方加入。", "join": "加入请求已受理，等待对方确认。",
+                 "leave": "离开请求已处理，已取消待执行的小游戏请求。"},
+    "pending": {"finishing_match": "上一局正在结算，结束后会重试。",
+                "not_idle": "小光正在收尾或忙于其他动作，稍后自动重试。",
+                "peer_busy_in_game": "对方还在上一局，等待退出后重试。",
+                "peer_not_inviting": "暂未收到对方的邀请，正在等待。"},
+    "rejected": {"bad_sender": "主人信息不可用或小游戏未启用。",
+                 "no_matching_game": "没有对应的小游戏或待执行请求。",
+                 "already_in_match": "正在游戏中，请等本局结束或先离开。",
+                 "request_pending": "已有请求在等待。",
+                 "peer_not_valid": "对方不在当前房间或状态已过期。",
+                 "cooldown": "操作太快，请稍后重试。",
+                 "peer_too_far": "距离过远，请靠近对方后重试。",
+                 "peer_not_inviting": "对方还未发出邀请。",
+                 "game_kind_mismatch": "对方邀请的是另一种小游戏。",
+                 "invite_already_used": "这个邀请已使用，请等待新邀请。",
+                 "peer_busy_in_game": "对方正在游戏中，请等对方退出后再发起。",
+                 "binding_lost": "房间或对方状态已变化，请重新发起。",
+                 "pending_timeout": "等待超时，请确认双方空闲或已发出邀请后重试。"},
+}
+
+
+def read_action_status(state_file):
+    """Return only this panel's acknowledgement, never account or room data."""
+    result={"ok":True,"notice":None}
+    try:
+        with Path(state_file).open("rb") as f:
+            raw=f.read(1024*1024+1)
+        if len(raw)>1024*1024:return result
+        doc=json.loads(raw)
+    except FileNotFoundError:
+        return result
+    except (ValueError,RecursionError):
+        return result
+    info=doc.get("minigame_notice") if isinstance(doc,dict) else None
+    if not isinstance(info,dict):return result
+    rid,status,reason=(info.get(key) for key in ("request_id","status","reason"))
+    if not (isinstance(rid,str) and 1<=len(rid)<=20 and rid.isascii() and rid.isdigit()
+            and isinstance(status,str) and isinstance(reason,str)):return result
+    message=_ACTION_MESSAGES.get(status,{}).get(reason)
+    if message:
+        result["notice"]=dict(request_id=rid,status=status,reason=reason,message=message)
+    return result
 
 
 # Same file format and ranges as the runner's minigame_speed.py. The App

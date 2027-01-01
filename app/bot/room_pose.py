@@ -1101,6 +1101,16 @@ def _home_seat_action(function):
                     with self.__dict__.setdefault("_solo_lock", threading.RLock()):
                         if self._solo_defer(type(self)._apply, (cmd,), {}):
                             return True
+                if cmd.get("action") == "leave" and cmd.get("sender_uuid", game.owner) == game.owner:
+                    with self.__dict__.setdefault("_solo_lock", threading.RLock()):
+                        gate = getattr(self, "_solo_gate", None)
+                        pending = gate.get("pending") if isinstance(gate, dict) else None
+                        if (pending and len(pending) > 1 and pending[1]
+                                and isinstance(pending[1][0], dict)
+                                and pending[1][0].get("pose") == "minigame"
+                                and pending[1][0].get("action") in ("host", "join")):
+                            gate["pending"] = None
+                            self.log("solo_pending_cancelled", action="minigame_leave")
                 return game.command(cmd)
             if cmd.get("pose") == "ground_sit":
                 # Bail before chair cancellation, solo exits, or any route mutation.
@@ -1112,6 +1122,15 @@ def _home_seat_action(function):
                     return False
             home_wander_sit = (cmd.get("pose") == "sit" and ("home_seat_context" in cmd
                                or (cmd.get("src") == "wander" and self._is_home_map())))
+            if cmd.get("pose") == "sit" and not home_wander_sit and cmd.get("src") != "wander":
+                # 重复的选座命令只确认当前坐姿；不能先让 seat_command 把摆件坐姿切到起身。
+                with self.__dict__.setdefault("_solo_lock", threading.RLock()):
+                    prop = getattr(self, "_prop_seat_state", None)
+                    if self.sitting is not None and (not prop or (
+                            prop.get("phase") == "seated" and prop.get("seat") == self.sitting)):
+                        self._sit_request = cmd.get("_sit_request")
+                        self._last_sit_failure = None
+                        return
             if cmd.get("pose") == "_sit_now" and ("home_request" in cmd or self._is_home_map()):
                 # 旧到达回调必须在 solo/active/command_seq/route 的任何副作用之前丢弃。
                 with self.__dict__.setdefault("_solo_lock", threading.RLock()):
@@ -3514,6 +3533,8 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
 
     def _start_sit(self, cmd):
         """两处入口保留各自命令门禁，共用选座、地形预热和入座处理。"""
+        self._sit_request = cmd.get("_sit_request")
+        self._last_sit_failure = None
         if self.sitting is not None:
             return
         air = getattr(self, "_air_motion", None)
@@ -3540,21 +3561,59 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             if isinstance(cmd["near"], str) and "-" in cmd["near"] and ref != cmd["near"]:
                 self._sit_failed("seat_target_missing")
                 return
+        wait = None
+        if (self._is_home_map() and self._sit_request and ref and cmd.get("src") != "wander"
+                and self.motion is None and not self.follow and not self.holding):
+            # 仅显式聊天请求可等一轮真人起身/见证采样；不重放命令或推断座号。
+            t = self.tracker
+            with t.lock:
+                version = t._slot_versions.get(near_slot)
+                if (t.ready and t.confirmed_map_id == HOME_MAP_ID and version is not None
+                        and t.slots.get(near_slot) == ref):
+                    wait = dict(selecting=True, since=time.monotonic(), command_seq=self._command_seq,
+                                room=(t.home_session, t.room_generation, t.seat_epoch),
+                                slot=near_slot, version=version, ref=ref)
+        return self._select_sit(here, near, near_slot, ref, cmd.get("home_seat_context"), wait)
+
+    def _select_sit(self, here, near, near_slot, ref, context, wait):
         try:
             seat, info = self._pick_seat(near)
         except LookupError as exc:
             # 找不到空座位：状态里写 sit_failed，聊天侧不能再说“坐下了”。
             reason = getattr(exc, "reason", "no_seat")
+            if wait is not None and reason in ("no_seat", "seat_taken"):
+                self._sit_pending = wait
+                return
             if self._is_home_map():
                 self._home_sit_failed(reason, None, str(exc)[:120])
             else:
                 self._sit_failed(reason, detail=str(exc)[:120])
             return
-        if self._is_home_map() and not self._home_prepare_sit(seat, info, context=cmd.get("home_seat_context")):
+        if self._is_home_map() and not self._home_prepare_sit(seat, info, context=context):
             return
         if self._prop_seat_wait_terrain(seat, info, near_slot, ref):
             return
         return self._approach_seat(seat, info, here, near, ref)
+
+    def _seat_selection_tick(self, pending, now):
+        if (pending["command_seq"] != self._command_seq or self.motion is not None
+                or self.sitting is not None or self._home_sit_taken_over()):
+            if self._sit_pending is pending:
+                self._sit_pending = None
+            return
+        t, slot = self.tracker, pending["slot"]
+        with t.lock:
+            current = (self._is_home_map() and t.ready and t.confirmed_map_id == HOME_MAP_ID
+                       and pending["room"] == (t.home_session, t.room_generation, t.seat_epoch))
+            near = (t.origins.get(slot) if t.slots.get(slot) == pending["ref"]
+                    and t._slot_versions.get(slot) == pending["version"] else None)
+        self._sit_pending = None
+        if not current or near is None:
+            self._sit_failed("seat_room_changed" if not current else "seat_target_missing")
+            return
+        # 末次仍无空位才报告实际原因。沿用同一轮控制请求，绝不跨房间/槽位。
+        wait = pending if now - pending["since"] < 2 * SEAT_SCAN_SECONDS else None
+        self._select_sit(self.position, near[:3], slot, pending["ref"], None, wait)
 
     def _approach_seat(self, seat, info, here, near, ref, *, since=None):
         if self._prop_seat_try_interact(seat, info, here, takeover=True):
@@ -3888,6 +3947,9 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         pending = getattr(self, "_sit_pending", None)
         if pending is None:
             return False
+        if pending.get("selecting"):
+            self._seat_selection_tick(pending, now)
+            return True
         if pending.get("warming"):
             return self._prop_seat_warm_tick(pending, now)
         if self._prop_seat_approach_air_wait(pending):
@@ -6819,8 +6881,15 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
         mtime = self.path.stat().st_mtime_ns
         if mtime == self.last_mtime:
             return
-        self.last_mtime = mtime
         cmd = json.loads(self.path.read_text(encoding="utf-8"))
+        # 文件为单槽队列，原子替换可能恰好在 stat 与 read 之间。不能给新指令套旧回执。
+        if self.path.stat().st_mtime_ns != mtime:
+            return
+        self.last_mtime = mtime
+        if cmd.get("pose") == "sit" and cmd.get("src") != "wander" and cmd.get("near"):
+            cmd["_sit_request"] = str(mtime)
+        if cmd.get("pose") == "minigame" and "sender_uuid" not in cmd:
+            cmd["_panel_request"] = str(mtime)
         if (source and source.template and cmd.get("pose") == "outfit"
                 and mtime < self._stance_boot_ns and isinstance(cmd.get("outfit"), dict)):
             if self._profile and self._desktop_account:
@@ -6998,18 +7067,34 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
             self._level_owner_logged = key
             self.log("level_owner", map_id=key[0], slot=lo.get("slot"), is_me=lo.get("is_me"),
                      own_slot=lo.get("own_slot"), kind=lo.get("kind"))
-        state = dict(self.state, room=room, offers=self.tracker.offers_to_me(), seats_here=seats_here,
+        with self.__dict__.setdefault("_solo_lock", threading.RLock()):
+            state = dict(self.state)
+            # self.state 可能还是上轮 idle 的字符串失败；仅发布同一快照内的一个结果。
+            state.pop("sit_failed", None)
+            state.pop("sit_pending", None)
+            prop = getattr(self, "_prop_seat_state", None)
+            seat = self.sitting if not prop or prop.get("phase") == "seated" else None
+            pending = (getattr(self, "_sit_pending", None)
+                       or getattr(self, "_prop_seat_pending_commit", None)
+                       or getattr(self, "_prop_seat_pending_air", None))
+            failure = getattr(self, "_last_sit_failure", None)
+            request = getattr(self, "_sit_request", None)
+            if request:
+                state["sit_request"] = request
+            state.update(sitting=seat is not None, sitting_seat=seat)
+            if seat is None and pending:
+                now = time.monotonic()
+                state["sit_pending"] = {"seat": pending.get("seat"),
+                                        "elapsed": round(now - pending.get("since", pending.get("created", now)), 1)}
+            elif seat is None and failure:
+                state["sit_failed"] = dict(failure)
+        state.update(room=room, offers=self.tracker.offers_to_me(), seats_here=seats_here,
                      ts=time.strftime("%H:%M:%S"), generated_at=room["generated_at"])
         if home_seat_status is not None:
             state["home_seat_status"] = home_seat_status
-            failure = getattr(self, "_last_sit_failure", None)
-            if failure is not None and self.sitting is None:
-                state["sit_failed"] = dict(failure)
-        # T23-4：pose/sitting 必须和真实 sitting 字段一致，聊天进程只看这里。
-        # 坐着时 state["pose"] 永远是 "sit"；已经站起来时绝不会残留 "sit"。
-        if self.sitting is not None:
+        if seat is not None:
             state["pose"] = "sit"
-            state["seat"] = self.sitting
+            state["seat"] = seat
         elif state.get("pose") == "sit":
             state["pose"] = "idle"
         ground = self.event
@@ -7028,19 +7113,13 @@ class PoseController(SeatTiltControllerMixin, threading.Thread):
                      desktop_account=getattr(self, "_desktop_account", None),
                      desktop_voice_result=getattr(self, "_desktop_voice_result", None),
                      attitude=getattr(self, "_confirmed_attitude", None))
-        state["sitting"] = self.sitting is not None
-        state["sitting_seat"] = self.sitting
-        pending = getattr(self, "_sit_pending", None)
-        if pending is not None:
-            state["sit_pending"] = {"seat": pending.get("seat"),
-                                    "elapsed": round(time.monotonic() - pending.get("since", time.monotonic()), 1)}
-        failure = getattr(self, "_last_sit_failure", None)
-        if failure is not None and self.sitting is None:
-            state["sit_failed"] = dict(failure)
         game = getattr(self,"_minigame",None)
         if game is not None:
             with game.lock:
                 if game.public(): state["minigame"] = game.public()
+                notice = getattr(game, "notice", None)
+                if notice:
+                    state["minigame_notice"] = dict(notice)
                 if game.result and game.result.get("map_id")==getattr(self,"map_id",None):
                     state["minigame_result"] = dict(game.result)
         if getattr(self, "_active_outcome", None) is not None:

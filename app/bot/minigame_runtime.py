@@ -172,6 +172,10 @@ class Game:
         self.consumed=set()
         self.cooldown={}
         self.pending_cmd=None
+        self._pending_until=0.
+        self._arm_tail=None
+        self._panel_id=None
+        self.notice=None
         self.latest_frame=None
         self.cleanup=None
 
@@ -210,6 +214,9 @@ class Game:
 
     def _remember(self,p):
         self.peers[p.uuid]=p
+        if (self._arm_tail and self._arm_tail[0].uuid==p.uuid and p.body is None
+                and not self._arm_tail_live(p,p.observed)):
+            self._arm_tail=None  # once withdrawn, a later busy Actor is not our old match
         if p.body is None and not self._inviting(p):
             self.consumed.discard(p.binding)
         if _same(p,self.peer) or (not self.active() and p.uuid==self.owner):
@@ -298,16 +305,33 @@ class Game:
                 and not getattr(c,"_home_sit_pending",None) and not getattr(c,"candle_reply",None)
                 and not isinstance(c.event,(ap.ContinuousEmoteEvent,ap.GroundSitEvent))
                 and not (isinstance(c.event,ap.AnimEvent) and c.event.phase(self.mono())[0]!="idle"))
-    def _reject(self,cmd,reason,retry=None):
+
+    def _arm_tail_live(self,p,now):
+        if not self._arm_tail:return False
+        previous,role,until=self._arm_tail
+        if now>until or not _same(previous,p) or p.fields["game_kind"]!=2:return False
+        phase,ref=p.fields["game_phase"],p.fields["game_host_ref_wire"]
+        return (phase==0 and ref==p.binding.own) if role=="host" else (phase==4 and not ref)
+
+    def _notify(self,cmd,status,reason):
+        # Desktop feedback only. Keep the original file revision across retries;
+        # a different pose command can already have advanced ctl.last_mtime.
+        if self._panel_id and "sender_uuid" not in cmd and cmd.get("_panel_id")==self._panel_id:
+            self.notice=dict(request_id=self._panel_id,status=status,reason=reason)
+
+    def _reject(self,cmd,reason,retry=None,*,wait=5.):
         # Only a single, already resolved request can retry. Pin its incarnation,
         # not just its UUID; a new room or slot needs a new request.
         pend=self.pending_cmd
         if retry is not None:
             if pend is None or pend[0] is not cmd:
                 self.pending_cmd=(cmd,self.mono(),retry)
+                self._pending_until=self.pending_cmd[1]+wait
                 self.c.log("minigame_pending",action=cmd.get("action"),game=cmd.get("game"),reason=reason)
+            self._notify(cmd,"pending",reason)
             return True
         if pend is not None and pend[0] is cmd:self.pending_cmd=None
+        self._notify(cmd,"rejected",reason)
         self.c.log("minigame_reject",action=cmd.get("action"),game=cmd.get("game"),reason=reason)
         return False
 
@@ -333,19 +357,25 @@ class Game:
             now=self.mono()
             # Only legacy local panel commands omit sender_uuid. Chat never
             # accepts a target, slot or override from the message text.
+            pend=self.pending_cmd
+            retry=pend and pend[0] is cmd
+            panel="sender_uuid" not in cmd
+            if panel and not retry and cmd.get("pose")=="minigame":
+                self._panel_id=str(cmd.get("_panel_request") or getattr(self.c,"last_mtime",0))
+                cmd=dict(cmd,_panel_id=self._panel_id)
             who=cmd.get("sender_uuid",self.owner)
             if not isinstance(who,str) or not self.accepts(who):return self._reject(cmd,"bad_sender")
             owner=who==self.owner
             m=self.match
-            pend=self.pending_cmd
-            retry=pend and pend[0] is cmd
             if "issued_at" in cmd and not retry:
                 ts=cmd["issued_at"]
                 if type(ts) not in (float,int) or not 0<=self.wall()-ts<=5:
                     return self._reject(cmd,"expired_command")
             role=cmd.get("action")
             if role=="leave":
-                if "game" in cmd and (not m or cmd["game"]!=m["game"]):return False
+                current=m or (pend[0] if pend else None)
+                if "game" in cmd and (not current or cmd["game"]!=current.get("game")):
+                    return self._reject(cmd,"no_matching_game")
                 bound=m["peer"] if m else pend[2] if pend else None
                 if bound and (cmd.get("room_generation",int(bound.binding.room))!=int(bound.binding.room)
                               or cmd.get("own_uuid",bound.own_uuid)!=bound.own_uuid):return False
@@ -357,9 +387,13 @@ class Game:
                 self.pending_cmd=None
                 if m and owner and m["peer"].uuid!=who:self._finish("interrupted")
                 self._drop("user_leave")
+                self._notify(cmd,"accepted","leave")
                 return True
             if role not in ("host","join"):return self._reject(cmd,"bad_action")
-            if m and (not owner or m["peer"].uuid==who):return self._reject(cmd,"already_in_match")
+            arm_request=panel and (cmd.get("game")=="ArmWrestle" or (role=="join" and "game" not in cmd))
+            finishing=(arm_request and m and m["peer"].uuid==who and m["game"]=="ArmWrestle"
+                       and m["state"]=="result" and m["terminal"])
+            if m and not finishing and (not owner or m["peer"].uuid==who):return self._reject(cmd,"already_in_match")
             if pend and not retry and not owner:return self._reject(cmd,"request_pending")
             p=self._candidate(who,now)
             if (not p or (retry and not _same(p,pend[2])) or
@@ -368,6 +402,12 @@ class Game:
                 return self._reject(cmd,"peer_not_valid")
             if self.cooldown.get(who,0)>now:return self._reject(cmd,"cooldown")
             if not self._distance(p)<=12:return self._reject(cmd,"peer_too_far")
+            if finishing:
+                if not _same(m["peer"],p):return self._reject(cmd,"binding_lost")
+                # Don't preempt a result, synthesize End, or use its speed for a
+                # rematch. Allow the existing result watchdog plus 5s to clear.
+                remaining=(4.8 if m["role"]=="host" else 12.)-(now-m["since"])
+                return self._reject(cmd,"finishing_match",retry=p,wait=5.+max(0.,remaining))
             game=cmd.get("game")
             if role=="join":
                 if not self._inviting(p):
@@ -377,7 +417,8 @@ class Game:
                 if p.binding in self.consumed:return self._reject(cmd,"invite_already_used")
             if game not in KINDS:return self._reject(cmd,"unknown_game")
             if role=="host" and (p.fields["game_phase"] or p.fields["game_host_ref_wire"]):
-                return self._reject(cmd,"peer_busy_in_game")
+                tail=arm_request and not m and self._arm_tail_live(p,now)
+                return self._reject(cmd,"peer_busy_in_game",retry=p if tail else None)
             if m:
                 # Only a viable owner request reaches here. Let any published
                 # guest match finish its normal two clean frames before takeover.
@@ -386,6 +427,7 @@ class Game:
             if self.cleanup or not self._idle():return self._reject(cmd,"not_idle",retry=p)
             if not self._valid(p,self.mono()):return self._reject(cmd,"binding_lost")
             self.pending_cmd=None
+            self._arm_tail=None
             self.peer=p
             # Accepted host/join is the match boundary: sample once, never in a tap,
             # Score handler, refresh, or round transition. Seek has no tap-speed file.
@@ -403,6 +445,7 @@ class Game:
             if role=="join":self.consumed.add(p.binding)
             self.cooldown[who]=now+5.
             self.c._set_override(self.c.base)
+            self._notify(cmd,"accepted",role)
             return True
 
     def _clip(self,name,mode,hold,state,fx=0):
@@ -448,6 +491,9 @@ class Game:
             # Two outgoing clean frames precede returning to the ordinary stream.
             m["clean_reason"]=reason
             self.cleanup=(m,2)
+            if (m["game"]=="ArmWrestle" and reason in ("host_end","peer_end")
+                    and self.result and self.result["id"]==m["id"]):
+                self._arm_tail=(m["peer"],m["role"],self.mono()+5.)
             if m["anim"] is not None and self.c.sitting is None and self.c.social is None:
                 if m["role"]=="host" and m["state"]=="offer":
                     self.c.event=ap.EmoteExitEvent(ap.anim_key(WAIT[m["game"]].replace("Enter","Exit")),
@@ -470,6 +516,7 @@ class Game:
             self.cleanup=None
             if reason in ("switch_map","reset","relocate"):
                 self.peer=self.result=self.pending_cmd=None
+                self._arm_tail=self._panel_id=self.notice=None
                 self.peers.clear()
                 self.consumed.clear()
                 self.cooldown.clear()
@@ -695,16 +742,23 @@ class Game:
             if role=="host" and age>=1 and m["clip"] and m["clip"][0]==A1:self._clip(A1,0,1,0)
             if n in (1,2):w.poll(now)
             # Guest keys rounds to published host round, not to a private wall clock.
-            due=run >= ARM_WARMUP+5*n if role=="host" else f["wrestle_round_u8"]==n+1
+            # A result/clear Actor can still carry the last round. It is NOT a
+            # live scoring window; never let it bypass the result/timeout below.
+            due=run >= ARM_WARMUP+5*n if role=="host" else (
+                f["game_phase"]==3 and f["wrestle_round_u8"]==n+1)
             if n<3 and due:
-                if role=="host":
+                advance=role=="host"
+                if advance:
                     w.close(now,role="host")
                     m["counts"][n]=w.count
                 else:
                     packet=w.close_game(now,role="join")
-                    if packet is None or not self._send(packet):return
-                m["round"]+=1
-                if m["round"]<3:w.begin(m["round"],now)
+                    advance=packet is not None
+                    if advance and not self._send(packet):
+                        self._drop("score_unconfirmed",restore=False);return
+                if advance:
+                    m["round"]+=1
+                    if m["round"]<3:w.begin(m["round"],now)
             if role=="host":
                 while m["applied"] in m["counts"] and m["applied"] in m["scores"]:
                     i=m["applied"];before=m["adv"]
@@ -745,12 +799,12 @@ class Game:
                 self.peers={u:p for u,p in self.peers.items() if self._binding_locked(p)}
             self.consumed.intersection_update(p.binding for p in self.peers.values())
             self.cooldown={u:t for u,t in self.cooldown.items() if t>now}
+            if self._arm_tail and now>self._arm_tail[2]:self._arm_tail=None
             pend=self.pending_cmd
-            if pend is not None and not self.match:
-                if self.mono()-pend[1]>5.0:
-                    self.pending_cmd=None
-                    self.c.log("minigame_reject",action=pend[0].get("action"),game=pend[0].get("game"),reason="pending_timeout")
-                else:
+            if pend is not None:
+                if now>self._pending_until:
+                    self._reject(pend[0],"pending_timeout")
+                elif not self.match:
                     self.command(pend[0])
             if not self.active() and not pend and self.autojoin and enabled() and self._idle():
                 # No queued automatic commands. Prefer an inviting owner, then

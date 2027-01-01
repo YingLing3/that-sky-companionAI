@@ -1,7 +1,7 @@
 {
   "base_version": "1.0.5",
-  "release": "1.0.5-desktop-ui.10.2-terrainfix.43",
-  "client_revision": "r10.2-terrainfix.43",
+  "release": "1.0.5-desktop-ui.10.2-terrainfix.44",
+  "client_revision": "r10.2-terrainfix.44",
   "frontend": "Twilight cloud-sea redesign (night/dawn themes, starfield, motion layer) over preserved r9 controls and APIs",
   "baseline_source_commit": "78f1d73e7b3e73b3f32d0d706405346dc196c590",
   "current_revision_verification": {
@@ -10,8 +10,8 @@
     "external_services_used": false,
     "published": false,
     "source_tests_status": "completed_with_skips",
-    "source_unittest_cases_run": 1486,
-    "source_unittest_cases_passed": 1445,
+    "source_unittest_cases_run": 1519,
+    "source_unittest_cases_passed": 1478,
     "source_unittest_cases_failed": 0,
     "source_unittest_cases_skipped": 41,
     "candidate_live_game_retested": false,
@@ -1837,6 +1837,22 @@
       "failing_modules": []
     },
     "summary": "修复 0.17.1 热更（79853）：同步三图标签与场景数据；旧版已迁移目录自动升级，免重新导入开局数据",
+    "finished_by": "Codex + Claude",
+    "deployed": false,
+    "published": false
+  },
+  "terrainfix.44": {
+    "date": "2027-01-01",
+    "release": "1.0.5-desktop-ui.10.2-terrainfix.44",
+    "tests": {
+      "modules": 1,
+      "run": 1519,
+      "failed": 0,
+      "skipped": 41,
+      "passed": 1478,
+      "failing_modules": []
+    },
+    "summary": "修复桌椅坐下多次才坐/坐上仍报找不到、掰手腕改速度后卡住、清空上下文旧记录残留",
     "finished_by": "Codex + Claude",
     "deployed": false,
     "published": false
